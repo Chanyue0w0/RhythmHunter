@@ -6,7 +6,7 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightCombatController
     {
         private sealed class MageGuard
-        { public FightUnitSlot actor; public long start, end, fireBeat; public int version; public bool blocked; }
+        { public FightUnitSlot actor, receiver; public long start, end, fireBeat; public int version; public bool blocked; }
         private sealed class SlimeReduction
         { public FightUnitSlot target; public long until; public float amount, minimum; public GameObject visual; public Vector3 offset; public Transform foot; }
         private readonly List<MageGuard> mageGuards = new();
@@ -17,7 +17,8 @@ namespace RhythmHunter.FightDemo
             if (!UsesEqualBeats || actor.CharacterDefinition == null || !actor.CharacterDefinition.EnableUnusedGuardSlime) return;
             if (GetComponent<FightTutorialController>()?.SuppressMageRetaliation == true) return;
             if (mageGuards.Exists(g => g.actor == actor && g.start == beat)) return;
-            mageGuards.Add(new MageGuard { actor = actor, start = beat, end = beat + actor.CharacterDefinition.BasicGuardBeats, version = rosterVersion });
+            mageGuards.Add(new MageGuard { actor = actor, receiver = tankSlot != null ? tankSlot : actor,
+                start = beat, end = beat + actor.CharacterDefinition.BasicGuardBeats, version = rosterVersion });
         }
         private void RecordMageGuardBlock(long beat)
         {
@@ -47,20 +48,18 @@ namespace RhythmHunter.FightDemo
                 if (!guard.blocked && enemyHits.Exists(h => h.hitBeat >= guard.start && h.hitBeat < guard.end)) continue;
                 if (!guard.blocked && pendingEnemyAttack && pendingAttackGlobalBeat >= guard.start && pendingAttackGlobalBeat < guard.end) continue;
                 mageGuards.RemoveAt(i);
-                if (guard.blocked) CastMageRetaliation(guard.actor);
+                if (guard.blocked) CastMageRetaliation(guard.actor, guard.receiver);
             }
         }
-        private void CastMageRetaliation(FightUnitSlot actor)
+        private void CastMageRetaliation(FightUnitSlot actor, FightUnitSlot receiver)
         {
             int version = rosterVersion;
             var target = FindFrontLivingEnemy();
-            if (target == null) return;
+            if (target == null || !IsCurrentHero(version, receiver)) return;
             var data = actor.CharacterDefinition;
-            // Launch on the next ordinary beat, independently of visual animation completion.
-            actor.PlayCombatAnimation(FightCharacterCombatAnimator.CombatAnimation.Skill, null, null, null,
-                effect => { if (IsCurrentHero(version, actor) && effect.location == FightCharacterCombatAnimator.EffectLocation.Self) actor.PlayFrameEffect(effect); });
+            // The shield retaliates from its recipient without interrupting either hero's animation.
             if (data.QteProjectilePrefab == null) return;
-            var visual = Instantiate(data.QteProjectilePrefab, actor.CastEffectAnchor.position, data.QteProjectilePrefab.transform.rotation);
+            var visual = Instantiate(data.QteProjectilePrefab, receiver.CastEffectAnchor.position, data.QteProjectilePrefab.transform.rotation);
             visual.transform.localScale *= data.RetaliationProjectileScale;
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(visual, gameObject.scene);
             visual.SetActive(true);

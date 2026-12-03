@@ -22,7 +22,7 @@ namespace RhythmHunter.FightDemo.Editor
             {
                 if (state != PlayModeStateChange.EnteredEditMode || SessionState.GetInt(Original, -1) < 0) return;
                 var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
-                if (planner) { var so = new SerializedObject(planner); so.FindProperty("stageIndex").intValue = SessionState.GetInt(Original, 0); so.ApplyModifiedPropertiesWithoutUndo(); }
+                if (planner) { var so = new SerializedObject(planner); so.FindProperty("chapter").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>(SessionState.GetString(Original + ".Chapter", "")); so.FindProperty("stageIndex").intValue = SessionState.GetInt(Original, 0); so.ApplyModifiedPropertiesWithoutUndo(); }
                 SessionState.EraseInt(Original);
             };
         }
@@ -36,15 +36,16 @@ namespace RhythmHunter.FightDemo.Editor
                 {
                     if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                     var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
-                    Assert(planner && planner.Chapter.Stages.Count == 5, "Chapter 1 must have five stages");
+                    Assert(planner != null, "Open the battle scene");
+                    var chapter = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>("Assets/FightDemo/Levels/Chapter01.asset");
                     for (int i = 0; i < 5; i++)
                     {
-                        var stage = planner.Chapter.Stages[i]; Assert(stage.Validate(out string error), error);
+                        var stage = chapter.Stages[i]; Assert(stage.Validate(out string error), error);
                         Assert(stage.TutorialFullParty == (i >= 3), "Solo/full party classification changed");
                     }
-                    Assert(planner.Chapter.Stages[4].TutorialLesson == null && !planner.Chapter.Stages[4].TeachesFever, "Reserved Fever stage implemented unexpectedly");
-                    SessionState.SetInt(Original, planner.StageIndex);
-                    var so = new SerializedObject(planner); so.FindProperty("stageIndex").intValue = 3; so.ApplyModifiedPropertiesWithoutUndo();
+                    Assert(chapter.Stages[4].TutorialLesson == null && chapter.Stages[4].TeachesFever, "Missing Fever tutorial");
+                    SessionState.SetInt(Original, planner.StageIndex); SessionState.SetString(Original + ".Chapter", AssetDatabase.GetAssetPath(planner.Chapter));
+                    var so = new SerializedObject(planner); so.FindProperty("chapter").objectReferenceValue = chapter; so.FindProperty("stageIndex").intValue = 3; so.ApplyModifiedPropertiesWithoutUndo();
                     EditorApplication.isPlaying = true; return;
                 }
                 Application.runInBackground = true;
@@ -56,6 +57,22 @@ namespace RhythmHunter.FightDemo.Editor
                 if (!checkedState)
                 {
                     Assert(fight.RosterManager.ActiveHeroes.Count == 3 && !fight.RosterManager.IsSoloTutorialStage, "Full party did not spawn");
+                    var mage = fight.SecondHero.UnitSlot;
+                    var receiver = fight.TankSlot;
+                    Assert(receiver == fight.FrontHero.UnitSlot && receiver != mage, "Expected separate shield recipient");
+                    var mageAnimation = mage.CombatAnimator.ActiveAnimation;
+                    var receiverAnimation = receiver.CombatAnimator.ActiveAnimation;
+                    bool magePlaying = mage.CombatAnimator.IsPlaying, receiverPlaying = receiver.CombatAnimator.IsPlaying;
+                    var existing = UnityEngine.Object.FindObjectsByType<FightBeatProjectile>(FindObjectsSortMode.None);
+                    typeof(FightCombatController).GetMethod("CastMageRetaliation", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(fight, new object[] { mage, receiver });
+                    var shot = UnityEngine.Object.FindObjectsByType<FightBeatProjectile>(FindObjectsSortMode.None).Except(existing).Single();
+                    Assert(Vector3.Distance(shot.transform.position, receiver.CastEffectAnchor.position) < .001f, "Slime did not launch from shield recipient");
+                    Assert(mage.CombatAnimator.ActiveAnimation == mageAnimation && mage.CombatAnimator.IsPlaying == magePlaying && receiver.CombatAnimator.ActiveAnimation == receiverAnimation && receiver.CombatAnimator.IsPlaying == receiverPlaying, "Retaliation changed a hero animation");
+                    if (File.ReadAllText(Request).Trim() == "retaliation")
+                    {
+                        Finish("PASS: full-party shield recipient launches slime at its shield anchor; mage and recipient animations unchanged.");
+                        return;
+                    }
                     var buttons = (RectTransform[])typeof(FightTutorialController).GetField("positionButtons", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(tutorial);
                     Assert(buttons.All(b => b != null && b.gameObject.activeInHierarchy), "Missing occupied-position buttons");
                     for (int i = 0; i < 3; i++)
@@ -82,7 +99,7 @@ namespace RhythmHunter.FightDemo.Editor
                     }
                     if (fight.NormalBattleBeatCount < finishBeat + 5) return;
                     Assert(fight.ScheduledEnemyHitCount == 0 && finishAttacks == fight.BlockedAttackCount + fight.ReceivedAttackCount, "Goblin kept attacking after block practice");
-                    Finish("PASS: five stages; first three solo; full-party stage 4; occupied X/Y/B buttons below feet; enemy/player survive lethal damage; 5 charged hits at locked HP; 3 real blocks; 4 follow-up contacts; enemy attacks stopped after defense; Fever stage reserved."); return;
+                    Finish("PASS: five stages; first three solo; full-party stage 4; occupied X/Y/B buttons below feet; enemy/player survive lethal damage; 5 charged hits at locked HP; 3 real blocks; 4 follow-up contacts; enemy attacks stopped after defense; Fever stage configured; shield recipient launches retaliation without hero animation."); return;
                 }
                 if (previousStep != tutorial.StepIndex) { previousStep = tutorial.StepIndex; nextPage = EditorApplication.timeSinceStartup + .6; shots = 0; }
                 if (tutorial.Reading)
