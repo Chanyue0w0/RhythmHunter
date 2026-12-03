@@ -6,7 +6,7 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightCombatController
     {
         private sealed class MageGuard
-        { public FightUnitSlot actor, receiver; public long start, end; public int version; public bool blocked; }
+        { public FightUnitSlot actor, receiver; public long start, end; public int version; public bool blocked, suppressRetaliation; }
         private sealed class SlimeReduction
         { public FightUnitSlot target; public long until; public float amount, minimum; public GameObject visual; public Vector3 offset; public Transform foot; }
         private readonly List<MageGuard> mageGuards = new();
@@ -15,9 +15,9 @@ namespace RhythmHunter.FightDemo
         private void TrackMageGuard(FightUnitSlot actor, long beat)
         {
             if (!UsesEqualBeats || actor.CharacterDefinition == null || !actor.CharacterDefinition.EnableUnusedGuardSlime) return;
-            if (GetComponent<FightTutorialController>()?.SuppressMageRetaliation == true) return;
             if (mageGuards.Exists(g => g.actor == actor && g.start == beat)) return;
             mageGuards.Add(new MageGuard { actor = actor, receiver = tankSlot != null ? tankSlot : actor,
+                suppressRetaliation = GetComponent<FightTutorialController>()?.SuppressMageRetaliation == true,
                 start = beat, end = beat + actor.CharacterDefinition.BasicGuardBeats, version = rosterVersion });
         }
         private void RecordMageGuardBlock(long beat)
@@ -27,7 +27,8 @@ namespace RhythmHunter.FightDemo
                 {
                     // Mark before launching so simultaneous blocked hits cannot fire twice.
                     guard.blocked = true;
-                    CastMageRetaliation(guard.actor, guard.receiver);
+                    if (guard.suppressRetaliation) SpawnShieldLiquidEffect(guard.actor, guard.receiver, null, false);
+                    else CastMageRetaliation(guard.actor, guard.receiver);
                 }
         }
         private void ShiftMageGuards(long beats)
@@ -58,19 +59,8 @@ namespace RhythmHunter.FightDemo
         {
             int version = rosterVersion;
             var target = FindFrontLivingEnemy();
-            if (target == null || !IsCurrentHero(version, receiver)) return;
-            var data = actor.CharacterDefinition;
-            // The shield retaliates from its recipient without interrupting either hero's animation.
-            if (data.QteProjectilePrefab == null) return;
-            var visual = Instantiate(data.QteProjectilePrefab, receiver.CastEffectAnchor.position, data.QteProjectilePrefab.transform.rotation);
-            visual.transform.localScale *= data.RetaliationProjectileScale;
-            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(visual, gameObject.scene);
-            visual.SetActive(true);
-            visual.GetComponent<FightCameraFacingEffect>()?.Bind(statusIconCamera != null ? statusIconCamera : Camera.main);
-            var flight = visual.GetComponent<FightBeatProjectile>() ?? visual.AddComponent<FightBeatProjectile>();
-            flight.Initialize(this, target.ImpactEffectAnchor, Mathf.Min(.12f, data.QteProjectileFlightBeats),
-                () => IsCurrentHeroAction(version, actor, target) && target.CurrentHp > 0 && !battleEnded && !WaveTransitionActive,
-                () => ApplyMageSlime(actor, target), arcHeight: data.QteProjectileArcHeight);
+            if (!IsCurrentHero(version, receiver)) return;
+            SpawnShieldLiquidEffect(actor, receiver, target, true);
         }
         private void ApplyMageSlime(FightUnitSlot actor, FightUnitSlot target)
         {

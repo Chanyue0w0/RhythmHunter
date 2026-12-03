@@ -32,7 +32,7 @@ namespace RhythmHunter.FightDemo
             owner.Configure(slot != null ? slot.CombatController : null,
                 slot != null && slot.Team == FightUnitSlot.UnitTeam.Enemy, lifetime);
         }
-        public void SpawnConfiguredAbility(
+        public GameObject SpawnConfiguredAbility(
             GameObject effectPrefab,
             Transform anchor,
             float lifetime,
@@ -40,7 +40,7 @@ namespace RhythmHunter.FightDemo
             Color color)
         {
             if (effectPrefab == null)
-                return;
+                return null;
 
             Transform spawn = anchor != null ? anchor : transform;
             var settings = effectPrefab.GetComponent<FightEffectSettings>();
@@ -62,12 +62,13 @@ namespace RhythmHunter.FightDemo
             {
                 attackEffect.PlayInPlace(lifetime, style, color);
                 TrackEffect(effect);
-                return;
+                return effect;
             }
 
             // Particle/VFX-pack prefabs are presentation only. They never report hits.
             // A zero lifetime lets a self-destroying prefab own its cleanup.
             TrackEffect(effect, lifetime);
+            return effect;
         }
 
         public void SpawnFrameEffect(FightCharacterCombatAnimator.FrameEffect entry, Transform anchor)

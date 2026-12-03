@@ -16,6 +16,7 @@ namespace RhythmHunter.FightDemo
         private bool paused;
         private ParticleSystem[] completionParticles;
         public bool Frozen => fight != null && (fight.IsPaused || fight.TimingCalibrationActive || fight.FeverBattleSuspended || (enemy && fight.EnemyActionsPaused));
+        internal void RetainForFade() { remaining = 0; completionParticles = null; }
         public void Configure(FightCombatController controller, bool isEnemy, float lifetime)
         {
             fight = controller; enemy = isEnemy; remaining = lifetime;

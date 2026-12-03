@@ -12,9 +12,9 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private Sprite hpFull;
         [SerializeField] private Sprite armorEmpty;
         [SerializeField] private Sprite armorFull;
-        [SerializeField, Min(1)] private float iconSize = 64;
-        [SerializeField, Min(0)] private float iconGap = 8;
-        [SerializeField, Min(0)] private float rowGap = 12;
+        [SerializeField, Min(1)] private float iconSize = 96;
+        [SerializeField, Min(0)] private float iconGap = 12;
+        [SerializeField, Min(0)] private float rowGap = 18;
         [Header("Beat Bounce")]
         [SerializeField] private bool beatBounceEnabled = true;
         [Tooltip("輕跳高度，單位為 Canvas 參考解析度的像素。")]

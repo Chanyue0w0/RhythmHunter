@@ -552,6 +552,13 @@ namespace RhythmHunter.FightDemo
             guardPlayCount++;
             FightUnitSlot receiver = protectedUnit != null ? protectedUnit : this;
             Color guardColor = new(0.2f, 1f, 0.58f, 0.72f);
+            if (NormalAttackEffectPrefab != null && !skill && CharacterDefinition?.EnableUnusedGuardSlime == true)
+            {
+                var visual = EffectPlayer.SpawnConfiguredAbility(NormalAttackEffectPrefab, receiver.CastEffectAnchor,
+                    CharacterDefinition.AbilityEffectLifetime, FightAttackEffect.VisualStyle.Light, guardColor);
+                receiver.RegisterShieldVisual(visual);
+                return;
+            }
             if (SpawnConfiguredAbilityEffects(
                     skill,
                     skill ? FightAttackEffect.VisualStyle.Skill : FightAttackEffect.VisualStyle.Light,

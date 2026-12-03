@@ -20,7 +20,7 @@ namespace RhythmHunter.FightDemo
         public void Configure(FmodBeatClock source, Canvas canvas, Font font)
         {
             clock = source;
-            var button = FightMenuUi.Button(canvas.transform, "PAUSE  [START / ESC]", new Vector2(-24,-236),new Vector2(270,36),font,TogglePause);
+            var button = FightMenuUi.Button(canvas.transform, "PAUSE  [START / ESC]", new Vector2(-24,-270),new Vector2(270,36),font,TogglePause);
             toggle = button.gameObject;
             var r = (RectTransform)button.transform;
             r.anchorMin = r.anchorMax = r.pivot = Vector2.one;

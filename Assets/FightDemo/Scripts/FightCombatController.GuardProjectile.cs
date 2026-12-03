@@ -5,8 +5,9 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightCombatController
     {
-        private void PlayGuardProjectileVisual(FightUnitSlot actor, bool skill, FightUnitSlot receiver)
+        private void PlayGuardProjectileVisual(FightUnitSlot actor, bool skill, FightUnitSlot receiver, System.Func<bool> shieldValid = null)
         {
+            if (shieldValid != null && !shieldValid()) return;
             var data = actor.CharacterDefinition;
             if (skill || data == null || data.GuardProjectilePrefab == null || beatClock == null || !beatClock.HasTimingAnchor)
             { actor.PlayGuardAt(skill, receiver); return; }
@@ -36,8 +37,8 @@ namespace RhythmHunter.FightDemo
             effect.GetComponent<FightCameraFacingEffect>()?.Bind(statusIconCamera != null ? statusIconCamera : Camera.main);
             var projectile = effect.GetComponent<FightBeatProjectile>() ?? effect.AddComponent<FightBeatProjectile>();
             projectile.Initialize(this, to, data.GuardProjectileFlightBeats,
-                () => IsCurrentHero(version, actor) && receiver != null && receiver.HasCharacter && !battleEnded,
-                () => actor.PlayGuardAt(false, receiver), data.GuardProjectileFadeBeats, data.GuardProjectileFinalScale,
+                () => IsCurrentHero(version, actor) && receiver != null && receiver.HasCharacter && !battleEnded && (shieldValid == null || shieldValid()),
+                () => { if (shieldValid == null || shieldValid()) actor.PlayGuardAt(false, receiver); }, data.GuardProjectileFadeBeats, data.GuardProjectileFinalScale,
                 data.GuardProjectileTargetOffset, data.GuardEffectDelayAfterImpactBeats);
         }
 

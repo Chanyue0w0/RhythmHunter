@@ -743,11 +743,13 @@ namespace RhythmHunter.FightDemo
                     return $"{abilityName} restores shared armor according to its configured recovery";
                 case FightCharacterDefinition.AbilityBehavior.Guard:
                     if (!skill) TrackMageGuard(actor, globalBeat);
+                    var mageGuard = !skill ? mageGuards.FindLast(g => g.actor == actor && g.start == globalBeat) : null;
                     ArmGuard(globalBeat, skill ? 1 : actor.CharacterDefinition?.BasicGuardBeats ?? 1);
                     PlayAnimatedHeroUtility(
                         actor,
                         UsesEqualBeats ? animation : FightCharacterCombatAnimator.CombatAnimation.Guard,
-                        () => PlayGuardProjectileVisual(actor, skill, UsesEqualBeats ? tankSlot : actor),
+                        () => PlayGuardProjectileVisual(actor, skill, UsesEqualBeats ? tankSlot : actor,
+                            () => mageGuard == null || !mageGuard.blocked),
                         null);
                     return UsesEqualBeats ? $"{abilityName} blocks one enemy hit on this beat"
                         : $"{abilityName} blocks all damage from the next enemy attack";

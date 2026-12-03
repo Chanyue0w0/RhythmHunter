@@ -63,10 +63,10 @@ namespace RhythmHunter.FightDemo.Editor
                     var mageAnimation = mage.CombatAnimator.ActiveAnimation;
                     var receiverAnimation = receiver.CombatAnimator.ActiveAnimation;
                     bool magePlaying = mage.CombatAnimator.IsPlaying, receiverPlaying = receiver.CombatAnimator.IsPlaying;
-                    var existing = UnityEngine.Object.FindObjectsByType<FightBeatProjectile>(FindObjectsSortMode.None);
+                    var existing = UnityEngine.Object.FindObjectsByType<FightLiquidRetaliation>(FindObjectsSortMode.None);
                     typeof(FightCombatController).GetMethod("CastMageRetaliation", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(fight, new object[] { mage, receiver });
-                    var shot = UnityEngine.Object.FindObjectsByType<FightBeatProjectile>(FindObjectsSortMode.None).Except(existing).Single();
-                    Assert(Vector3.Distance(shot.transform.position, receiver.CastEffectAnchor.position) < .001f, "Slime did not launch from shield recipient");
+                    var shot = UnityEngine.Object.FindObjectsByType<FightLiquidRetaliation>(FindObjectsSortMode.None).Except(existing).Single();
+                    Assert(Vector3.Distance(shot.ShieldOrigin, receiver.CastEffectAnchor.position) < .001f, "Slime did not launch from shield recipient");
                     Assert(mage.CombatAnimator.ActiveAnimation == mageAnimation && mage.CombatAnimator.IsPlaying == magePlaying && receiver.CombatAnimator.ActiveAnimation == receiverAnimation && receiver.CombatAnimator.IsPlaying == receiverPlaying, "Retaliation changed a hero animation");
                     if (File.ReadAllText(Request).Trim() == "retaliation")
                     {
