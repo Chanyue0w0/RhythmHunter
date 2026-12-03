@@ -17,14 +17,14 @@ MonoBehaviour:
   enemyAttackIntervalBeats: 4
   steps:
   - title: "能量法師-瑞緹絲與路克"
-    text: "對拍按下 <b><color=#FFD879>X</color></b>，施放護盾，為前衛勇者<b><color=#FFD879>格擋一次傷害</color></b>！"
+    text: "對拍按下 <b><color=#FFD879>{HERO_KEY}</color></b>，施放護盾，為隊伍<b><color=#FFD879>格擋一次傷害</color></b>！"
     goal: 0
     required: 1
     allowSwordCharge: 0
     allowEnemyAttacks: 0
     suppressMageRetaliation: 1
   - title: "練習防禦"
-    text: "觀察哥布林的警告，對拍按 <b><color=#FFD879>X</color></b>，<b><color=#FFD879>成功格擋 3 次</color></b>。"
+    text: "觀察哥布林的警告，對拍按 <b><color=#FFD879>{HERO_KEY}</color></b>，<b><color=#FFD879>成功格擋 3 次</color></b>。"
     goal: 5
     required: 3
     allowSwordCharge: 0

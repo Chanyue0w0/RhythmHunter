@@ -32,10 +32,10 @@ namespace RhythmHunter.FightDemo.Editor
                 void Page(string title, string text, bool charge = false) => lesson.steps.Add(new() { title = title, text = text, allowSwordCharge = charge });
                 void Goal(string title, string text, FightTutorialLesson.Goal goal, int required, bool charge = false) => lesson.steps.Add(new() { title = title, text = text, goal = goal, required = required, allowSwordCharge = charge });
                 Page("歡迎來到《對拍勇者》", "本教學使用 " + Mark("Xbox 搖桿") + "。\n跟著音樂節奏，呼喚勇者一起戰鬥吧！");
-                Page("先學會對拍", "當拍點往中間寶石接近時，\n對拍按下 " + Mark("X") + "，讓勇者跳起來！");
-                Goal("對拍呼喚勇者", "對拍按 " + Mark("X") + "。", FightTutorialLesson.Goal.OnBeatCalls, 8);
-                Page("做得好！", "這隻角色是「" + Mark("戰士-艾力克斯") + "」\n\n對拍按下 " + Mark("X") + "，揮劍攻擊" + Mark("最前方的敵人") + "！");
-                Goal("普通攻擊命中", "對拍按 " + Mark("X") + "，攻擊假人。", FightTutorialLesson.Goal.NormalHits, 4);
+                Page("先學會對拍", "當拍點往中間寶石接近時，\n對拍按下 " + Mark("{HERO_KEY}") + "，讓勇者跳起來！");
+                Goal("對拍呼喚勇者", "對拍按 " + Mark("{HERO_KEY}") + "。", FightTutorialLesson.Goal.OnBeatCalls, 8);
+                Page("做得好！", "這隻角色是「" + Mark("戰士-艾力克斯") + "」\n\n對拍按下 " + Mark("{HERO_KEY}") + "，揮劍攻擊" + Mark("最前方的敵人") + "！");
+                Goal("普通攻擊命中", "對拍按 " + Mark("{HERO_KEY}") + "，攻擊假人。", FightTutorialLesson.Goal.NormalHits, 4);
                 Page("戰士-艾力克斯", "<b>技能： 節拍共振</b>\n\n攻擊可以" + Mark("充能") + "，滿能量時斬擊更強，並造成" + Mark("追加傷害") + "！", true);
                 Goal("共振攻擊命中", "持續對拍攻擊，使出強化斬擊。", FightTutorialLesson.Goal.ChargedHits, 8, true);
                 Goal("訓練完成！", "自由練習，或按 " + Mark("RB") + " 進入下一關教學。", FightTutorialLesson.Goal.FreePractice, 1, true);

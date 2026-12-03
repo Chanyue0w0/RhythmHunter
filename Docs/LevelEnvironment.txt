@@ -5,7 +5,7 @@ Rhythm Hunter > Level Planner:
 - Chapter01 defaults to Forest. Chapter01_Stage01_Tutorial is selected in Art2.
 - Tutorial is a tag; guided tutorial steps are not implemented yet.
 - Chapter01 Stages 1/2/3 teach LongSwordWarrior_Weapon / Mage / Skeleton respectively.
-- Each Tutorial asset requires Tutorial Hero: only Front is populated. Formation swaps
+- Each Tutorial asset requires Tutorial Hero: only its Tutorial Position is populated. Formation swaps
   are disabled for tutorials. Normal stages retain the scene-authored three hero order.
 - Warrior and Skeleton tutorial waves use TrainingDummy (99999 HP, no attacks).
 - Mage retains Goblin_Normal for guard practice; no Pressure or deadline.
@@ -89,8 +89,8 @@ Alex guided lesson (active on Chapter01/Stage01):
   directly loading Mage. Practice/completion screenshot layout checked at Y=210.
 
 Remaining lesson proposals (not active gameplay):
-- One objective card: ability description, current task, progress, active Front key.
-  Resolve key labels from the position/input profile; Mage and Skeleton are also Front.
+- One objective card: ability description, current task, progress, active position key.
+  Resolve key labels from the position/input profile; Warrior uses Front/X, Mage Middle/Y, Skeleton Back/B.
 - Warrior: 3 successful calls; reach full charge once; land 3 empowered attacks.
   Explain each normal hit raises charge one stage, two hits reach full, duration 5 beats.
 - Mage: call shield once; block 3 real hits; block 2 hits within one shield beat.
@@ -179,8 +179,8 @@ Team training and position buttons (2026-11-20):
 - Play validation passed: chapter classification, all three badges below feet, lethal-hit protection, 5 charged hits at 1 enemy HP, 3 blocks, 4 follow-up contacts, and five beats without enemy attacks after completion.
 
 Billy guided lesson implemented (2026-11-20; replaces the earlier proposal):
-- Chapter01_Stage03_Tutorial references Tutorial_Billy.asset; solo Front, TrainingDummy.
-- Confirmed five-step copy: 遊俠－死亡比利 / 連續兩拍按下 X，先瞄準，再射擊！
+- Chapter01_Stage03_Tutorial references Tutorial_Billy.asset; solo Back/B, TrainingDummy.
+- Confirmed five-step copy: 遊俠－死亡比利 / 連續兩拍按下 B，先瞄準，再射擊！
   -> 3 actual shots -> 技能：追擊 / 射擊會標記敵人，隊友攻擊時，比利會同步追擊！
   -> refresh an existing gold mark 3 times -> free practice, RB next lesson.
 - New appended goal types AimedShotHits / AimedRefreshHits preserve old enum values.
@@ -260,3 +260,10 @@ Fever 手感與文案調整（2026-11-20）
 - 驗證完成：三名敵人各承受 20 點射擊傷害（60 次命中），炸彈無傷害；確認相同浮空高度、射擊中暫停、法師降攻凍結、落地還原與 Idle／教學結算。另以浮空中取消 Fever 驗證所有敵人位置還原及戰鬥解除暫停；兩輪 Play Mode 均通過。
 - 斬擊期間保留被擊倒敵人的顯示；結束後解除保留，接續既有死亡演出與波次判定。
 - 驗證完成：Unity Play Mode 三名敵人各承受 50 點基礎傷害；確認 10 次主刀／10 次延遲刀、最後兩拍 Idle、殘影回收重用、演出中暫停與低血量敵人提前歸零時不中斷演出。已檢視連斬與 Idle 畫面。
+
+教學站位一致化（2026-12-03）
+- 單人教學依 Tutorial Position 保留正式戰鬥位置：戰士第一位 X、法師第二位 Y、射手第三位 B，其餘位置留空。
+- 教學文字以 {HERO_KEY} 對應站位，練習輸入、命中進度與腳下按鍵提示使用相同位置。
+- 修正單人教學開戰檢查；第一位空缺時，敵人攻擊及格擋效果指向實際教學角色。
+- 團隊及 Fever 教學仍沿用戰士、法師、射手完整隊伍。
+- 驗證：Unity 編譯通過；Play Mode 法師第二位 Y 完成 3 次格擋及 3 次黏液反擊；射手第三位 B 完成 3 次射擊與 3 次標記刷新，並成功進入下一關恢復完整隊伍與原站位。已檢視兩位角色腳下按鍵畫面。

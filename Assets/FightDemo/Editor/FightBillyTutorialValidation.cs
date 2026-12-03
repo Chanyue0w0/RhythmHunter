@@ -20,7 +20,7 @@ namespace RhythmHunter.FightDemo.Editor
             {
                 if (state != PlayModeStateChange.EnteredEditMode || SessionState.GetInt(Original, -1) < 0) return;
                 var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
-                if (planner) { var so = new SerializedObject(planner); so.FindProperty("stageIndex").intValue = SessionState.GetInt(Original, 0); so.ApplyModifiedPropertiesWithoutUndo(); }
+                if (planner) { var so = new SerializedObject(planner); so.FindProperty("chapter").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>(SessionState.GetString(Original + ".Chapter", "")); so.FindProperty("stageIndex").intValue = SessionState.GetInt(Original, 0); so.ApplyModifiedPropertiesWithoutUndo(); }
                 SessionState.EraseInt(Original);
             };
         }
@@ -34,9 +34,9 @@ namespace RhythmHunter.FightDemo.Editor
                 {
                     if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                     var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
-                    Check(planner && planner.Chapter.Stages.Count >= 4, "Open Chapter 1");
-                    SessionState.SetInt(Original, planner.StageIndex);
-                    var so = new SerializedObject(planner); so.FindProperty("stageIndex").intValue = 2; so.ApplyModifiedPropertiesWithoutUndo();
+                    Check(planner != null, "Open Chapter 1");
+                    SessionState.SetInt(Original, planner.StageIndex); SessionState.SetString(Original + ".Chapter", AssetDatabase.GetAssetPath(planner.Chapter));
+                    var so = new SerializedObject(planner); so.FindProperty("chapter").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>("Assets/FightDemo/Levels/Chapter01.asset"); so.FindProperty("stageIndex").intValue = 2; so.ApplyModifiedPropertiesWithoutUndo();
                     EditorApplication.isPlaying = true; return;
                 }
                 Application.runInBackground = true;
@@ -50,10 +50,12 @@ namespace RhythmHunter.FightDemo.Editor
                 {
                     if (level.StageIndex != 3 || tutorial == null || tutorial.StepIndex < 0) return;
                     Check(fight.RosterManager.ActiveHeroes.Count == 3, "Next lesson lost full party");
+                    Check(fight.SecondHero.UnitSlot.CharacterDefinition.CharacterId == AssetDatabase.LoadAssetAtPath<FightStageDefinition>("Assets/FightDemo/Levels/Chapter01_Stage02_Tutorial.asset").TutorialHero.CharacterId && fight.ThirdHero.UnitSlot.CharacterDefinition.CharacterId == AssetDatabase.LoadAssetAtPath<FightStageDefinition>("Assets/FightDemo/Levels/Chapter01_Stage03_Tutorial.asset").TutorialHero.CharacterId, "Next lesson reordered mage/shooter");
                     Finish("PASS: Billy five-step lesson; consecutive shots only; duplicate and missed beat do not complete shot; expired mark reapplication does not count as refresh; 3 shots and 3 refreshes; free practice; next lesson loads full team."); return;
                 }
                 if (!tutorial || tutorial.StepIndex < 0 || fight.WaveTransitionActive) return;
                 Check(fight.RosterManager.ActiveHeroes.Count == 1, "Billy lesson not solo");
+                Check(!fight.FrontHero.UnitSlot && !fight.SecondHero.UnitSlot && fight.ThirdHero.UnitSlot && tutorial.TutorialCommand == FightInputRouter.HeroCommand.Back, "Billy must occupy only Back/B");
                 if (tutorial.Completed)
                 {
                     Check(skipTested && expiredTested && reacquired && !fight.BattleEnded, "Incomplete coverage");
@@ -78,8 +80,8 @@ namespace RhythmHunter.FightDemo.Editor
                 {
                     if (skipBeat == long.MinValue)
                     {
-                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Front);
-                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Front);
+                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Back);
+                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Back);
                         Check(tutorial.Progress == 0, "Preparation/duplicate counted as shot"); skipBeat = beat + 1; return;
                     }
                     if (beat <= skipBeat) return;
@@ -91,7 +93,7 @@ namespace RhythmHunter.FightDemo.Editor
                     Check(!fight.RosterManager.ActiveEnemies.First().HasGoldAimed && tutorial.Progress == 0, "Expected mark expiry");
                     expiredTested = true;
                 }
-                fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Front);
+                fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Back);
             }
             catch (Exception e) { Finish("FAIL: " + e); }
         }

@@ -1159,6 +1159,8 @@ namespace RhythmHunter.FightDemo
             secondHero.BindUnitSlot(HeroAtPosition(heroes, FightRosterManager.PartyPosition.Middle), true);
             thirdHero.BindUnitSlot(HeroAtPosition(heroes, FightRosterManager.PartyPosition.Back), true);
             tankSlot = frontHero.UnitSlot;
+            if (tankSlot == null && rosterManager != null && rosterManager.IsSoloTutorialStage)
+                tankSlot = rosterManager.GetHeroAtPosition(rosterManager.SoloTutorialPosition);
             activeEnemySlot = FindFrontLivingEnemy();
             enemyAttackIntervalBeats = Mathf.Max(1, enemyAttackIntervalBeats);
             ResetBattleStateForRoster();

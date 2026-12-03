@@ -47,6 +47,7 @@ namespace RhythmHunter.FightDemo
         private FightCharacterDefinition[] defaultStageHeroes;
         public bool IsTutorialStage { get; private set; }
         public bool IsSoloTutorialStage { get; private set; }
+        public PartyPosition SoloTutorialPosition { get; private set; }
         private FightEnemyPressureSettings[] stagePressure;
         private FightStageDefinition.WaveKind[] stageWaveKinds;
         public bool UsesStageDeadline { get; private set; }
@@ -91,9 +92,9 @@ namespace RhythmHunter.FightDemo
             defaultStageHeroes ??= (FightCharacterDefinition[])heroPrefabs.Clone();
             IsTutorialStage = stage.Tutorial;
             IsSoloTutorialStage = stage.Tutorial && !stage.TutorialFullParty;
-            heroPrefabs = IsSoloTutorialStage
-                ? new[] { stage.TutorialHero, null, null }
-                : (FightCharacterDefinition[])defaultStageHeroes.Clone();
+            SoloTutorialPosition = stage.TutorialPosition;
+            heroPrefabs = IsSoloTutorialStage ? new FightCharacterDefinition[3] : (FightCharacterDefinition[])defaultStageHeroes.Clone();
+            if (IsSoloTutorialStage) heroPrefabs[(int)SoloTutorialPosition] = stage.TutorialHero;
             stagePressure = pressureSnapshot;
             stageWaveKinds = kindSnapshot;
             IsBossStage = stage.BossStage;
@@ -198,7 +199,7 @@ namespace RhythmHunter.FightDemo
 
         public bool TrySwapHeroes(PartyPosition first, PartyPosition second)
         {
-            if (IsTutorialStage) return false; // A solo lesson always teaches the Front position.
+            if (IsTutorialStage) return false; // Lessons keep their authored positions.
             int a = (int)first, b = (int)second;
             if ((fightController != null && fightController.BattleEntranceRunning) || FormationLocked || a < 0 || b < 0 || a >= heroPrefabs.Length ||
                 b >= heroPrefabs.Length || a == b) return false;
@@ -210,9 +211,11 @@ namespace RhythmHunter.FightDemo
         internal bool TryLockFormation()
         {
             if (!requireBattlePreparation || BattleStarted) return false;
-            for (int i = 0; i < (IsSoloTutorialStage ? 1 : 3); i++)
-                if (GetHeroAtPosition((PartyPosition)i) == null) return false;
-            if (IsSoloTutorialStage && (GetHeroAtPosition(PartyPosition.Middle) != null || GetHeroAtPosition(PartyPosition.Back) != null)) return false;
+            for (int i = 0; i < 3; i++)
+            {
+                bool expected = !IsSoloTutorialStage || i == (int)SoloTutorialPosition;
+                if ((GetHeroAtPosition((PartyPosition)i) != null) != expected) return false;
+            }
             BattleStarted = true;
             return true;
         }

@@ -20,22 +20,22 @@ MonoBehaviour:
     allowSwordCharge: 0
   - title: "\u5148\u5B78\u6703\u5C0D\u62CD"
     text: "\u7576\u62CD\u9EDE\u5F80\u4E2D\u9593\u5BF6\u77F3\u63A5\u8FD1\u6642\uFF0C\n\u5C0D\u62CD\u6309\u4E0B
-      <b><color=#FFD879>X</color></b>\uFF0C\u8B93\u52C7\u8005\u8DF3\u8D77\u4F86\uFF01"
+      <b><color=#FFD879>{HERO_KEY}</color></b>\uFF0C\u8B93\u52C7\u8005\u8DF3\u8D77\u4F86\uFF01"
     goal: 0
     required: 1
     allowSwordCharge: 0
   - title: "\u5C0D\u62CD\u547C\u559A\u52C7\u8005"
-    text: "\u5C0D\u62CD\u6309 <b><color=#FFD879>X</color></b>\u3002"
+    text: "\u5C0D\u62CD\u6309 <b><color=#FFD879>{HERO_KEY}</color></b>\u3002"
     goal: 1
     required: 8
     allowSwordCharge: 0
   - title: "做得好！"
-    text: "這隻角色是「<b><color=#FFD879>戰士-艾力克斯</color></b>」\n\n對拍按下 <b><color=#FFD879>X</color></b>，揮劍攻擊<b><color=#FFD879>最前方的敵人</color></b>！"
+    text: "這隻角色是「<b><color=#FFD879>戰士-艾力克斯</color></b>」\n\n對拍按下 <b><color=#FFD879>{HERO_KEY}</color></b>，揮劍攻擊<b><color=#FFD879>最前方的敵人</color></b>！"
     goal: 0
     required: 1
     allowSwordCharge: 0
   - title: "\u666E\u901A\u653B\u64CA\u547D\u4E2D"
-    text: "\u5C0D\u62CD\u6309 <b><color=#FFD879>X</color></b>\uFF0C\u653B\u64CA\u5047\u4EBA\u3002"
+    text: "\u5C0D\u62CD\u6309 <b><color=#FFD879>{HERO_KEY}</color></b>\uFF0C\u653B\u64CA\u5047\u4EBA\u3002"
     goal: 2
     required: 4
     allowSwordCharge: 0

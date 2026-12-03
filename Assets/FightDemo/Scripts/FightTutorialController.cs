@@ -32,6 +32,13 @@ namespace RhythmHunter.FightDemo
         public bool RhythmOnly => Active && index >= 0 && Step.goal == FightTutorialLesson.Goal.OnBeatCalls;
         public bool SuppressMageRetaliation => Active && (index < 0 || Step.suppressMageRetaliation || Reading);
         private FightTutorialLesson.Step Step => lesson.steps[index];
+        public FightInputRouter.HeroCommand TutorialCommand => (FightInputRouter.HeroCommand)
+            (GetComponent<FightLevelPlanner>()?.ActiveStage?.TutorialPosition ?? FightRosterManager.PartyPosition.Front);
+        private string LessonText(string text)
+        {
+            string key = TutorialCommand == FightInputRouter.HeroCommand.Middle ? "Y" : TutorialCommand == FightInputRouter.HeroCommand.Back ? "B" : "X";
+            return (text ?? "").Replace("{HERO_KEY}", key);
+        }
 
         private void Start()
         {
@@ -119,7 +126,7 @@ namespace RhythmHunter.FightDemo
             }
             if (command == FightInputRouter.HeroCommand.TeamSkill) return false;
             bool heroCommand = command >= FightInputRouter.HeroCommand.Front && command <= FightInputRouter.HeroCommand.Back;
-            return advancePending || (lesson.allowAllHeroCommands ? !heroCommand : command != FightInputRouter.HeroCommand.Front);
+            return advancePending || (lesson.allowAllHeroCommands ? !heroCommand : command != TutorialCommand);
         }
         public void AdvanceDialogue()
         {
@@ -139,7 +146,7 @@ namespace RhythmHunter.FightDemo
             if (Step.goal == FightTutorialLesson.Goal.FreePractice)
             { BeginFreePractice(Step.title, Step.text); return; }
             modal.SetActive(Reading); objective.SetActive(!Reading);
-            title.text = Step.title; body.text = Step.text; RefreshObjective();
+            title.text = LessonText(Step.title); body.text = LessonText(Step.text); RefreshObjective();
         }
         private void BeginFreePractice(string heading, string description)
         {
@@ -169,7 +176,7 @@ namespace RhythmHunter.FightDemo
         }
         private void SetObjectiveText(string text)
         {
-            counter.text = text;
+            counter.text = LessonText(text);
             // Multi-line instructions must leave room for the final progress line.
             float height = Mathf.Max(140f, counter.preferredHeight + 12f);
             counter.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
@@ -178,13 +185,13 @@ namespace RhythmHunter.FightDemo
         private void OnHeroCalled(FightCombatController.HeroCallResult call)
         {
             if (!Active || !started || Reading || advancePending || Step.goal != FightTutorialLesson.Goal.OnBeatCalls) return;
-            if (call.Command == FightInputRouter.HeroCommand.Front && !call.RhythmResult.DuplicateBeat &&
+            if (call.Command == TutorialCommand && !call.RhythmResult.DuplicateBeat &&
                 call.RhythmResult.Judgement == FmodRhythmJudge.Grade.Perfect) Count();
         }
         private void OnSwordHit(FightUnitSlot actor, bool charged, int issuedFrame)
         {
             // An attack queued before a reading pause must not complete the next objective.
-            if (!Active || !started || Reading || advancePending || issuedFrame < enteredFrame || fight.GetHeroForCommand(FightInputRouter.HeroCommand.Front)?.UnitSlot != actor) return;
+            if (!Active || !started || Reading || advancePending || issuedFrame < enteredFrame || fight.GetHeroForCommand(TutorialCommand)?.UnitSlot != actor) return;
             if (Step.goal == FightTutorialLesson.Goal.NormalHits && !charged || Step.goal == FightTutorialLesson.Goal.ChargedHits && charged) Count();
         }
         private void OnEnemyHit(FightCombatController.EnemyAttackResult hit)
@@ -196,7 +203,7 @@ namespace RhythmHunter.FightDemo
         private void OnAimedShotHit(FightUnitSlot actor, bool refreshed, int issuedFrame)
         {
             if (!Active || !started || Reading || advancePending || issuedFrame < enteredFrame ||
-                fight.GetHeroForCommand(FightInputRouter.HeroCommand.Front)?.UnitSlot != actor) return;
+                fight.GetHeroForCommand(TutorialCommand)?.UnitSlot != actor) return;
             if (Step.goal == FightTutorialLesson.Goal.AimedShotHits ||
                 Step.goal == FightTutorialLesson.Goal.AimedRefreshHits && refreshed) Count();
         }

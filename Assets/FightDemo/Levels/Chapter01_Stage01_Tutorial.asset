@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Chapter 1 - Stage 1 - LongSwordWarrior_Weapon Tutorial
   tutorial: 1
   tutorialHero: {fileID: 1698642025307986667, guid: bd3b0004258f3ef40ac6017ec0694d53, type: 3}
+  tutorialPosition: 0
   tutorialLesson: {fileID: 11400000, guid: be5f200e8fd354d4e9ea0079f1b15f37, type: 2}
   environment: {fileID: 0}
   bossStage: 0

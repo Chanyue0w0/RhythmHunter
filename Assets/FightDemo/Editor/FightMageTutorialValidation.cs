@@ -23,7 +23,7 @@ namespace RhythmHunter.FightDemo.Editor
             {
                 if (state != PlayModeStateChange.EnteredEditMode || SessionState.GetInt(Original, -1) < 0) return;
                 var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
-                if (planner) { var so = new SerializedObject(planner); so.FindProperty("stageIndex").intValue = SessionState.GetInt(Original, 0); so.ApplyModifiedPropertiesWithoutUndo(); }
+                if (planner) { var so = new SerializedObject(planner); so.FindProperty("chapter").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>(SessionState.GetString(Original + ".Chapter", "")); so.FindProperty("stageIndex").intValue = SessionState.GetInt(Original, 0); so.ApplyModifiedPropertiesWithoutUndo(); }
                 SessionState.EraseInt(Original);
             };
         }
@@ -38,9 +38,9 @@ namespace RhythmHunter.FightDemo.Editor
                 {
                     if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                     var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
-                    Assert(planner && planner.Chapter.Stages.Count >= 2, "Open Chapter 1 in Art2.");
-                    SessionState.SetInt(Original, planner.StageIndex);
-                    var so = new SerializedObject(planner); so.FindProperty("stageIndex").intValue = 1; so.ApplyModifiedPropertiesWithoutUndo();
+                    Assert(planner != null, "Open Chapter 1 in Art2.");
+                    SessionState.SetInt(Original, planner.StageIndex); SessionState.SetString(Original + ".Chapter", AssetDatabase.GetAssetPath(planner.Chapter));
+                    var so = new SerializedObject(planner); so.FindProperty("chapter").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>("Assets/FightDemo/Levels/Chapter01.asset"); so.FindProperty("stageIndex").intValue = 1; so.ApplyModifiedPropertiesWithoutUndo();
                     EditorApplication.isPlaying = true; return;
                 }
                 Application.runInBackground = true;
@@ -53,7 +53,9 @@ namespace RhythmHunter.FightDemo.Editor
                 if (!checkedState)
                 {
                     Assert(tutorial.Reading && fight.ScheduledEnemyHitCount == 0, "Enemy attacked before practice");
-                    var hero = fight.GetHeroForCommand(FightInputRouter.HeroCommand.Front).UnitSlot;
+                    var hero = fight.GetHeroForCommand(FightInputRouter.HeroCommand.Middle).UnitSlot;
+                    Assert(hero && fight.RosterManager.ActiveHeroes.Count == 1 && !fight.FrontHero.UnitSlot && !fight.ThirdHero.UnitSlot, "Mage must occupy only Middle/Y");
+                    Assert(tutorial.TutorialCommand == FightInputRouter.HeroCommand.Middle, "Wrong mage tutorial key");
                     var enemy = fight.RosterManager.ActiveEnemies.First();
                     Assert(hero.CharacterDefinition.EnableUnusedGuardSlime, "Mage ability disabled");
                     var lessonField = typeof(FightTutorialController).GetField("lesson", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -119,7 +121,7 @@ namespace RhythmHunter.FightDemo.Editor
                 if (!clock.TryGetTimelinePositionMs(out int ms) || clock.LatestBeat.GlobalBeat == inputBeat) return;
                 if (Math.Abs(ms - clock.LatestBeat.TimelinePositionMs) > 35) return;
                 inputBeat = clock.LatestBeat.GlobalBeat;
-                fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Front);
+                fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
             }
             catch (Exception e) { Finish("FAIL: " + e); }
         }

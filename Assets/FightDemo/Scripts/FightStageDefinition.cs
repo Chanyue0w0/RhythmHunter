@@ -28,9 +28,11 @@ namespace RhythmHunter.FightDemo
         [Header("Stage Classification / Environment")]
         [Tooltip("Marks this as a tutorial Stage. Does not automatically change damage, music, Pressure or victory rules.")]
         [SerializeField] private bool tutorial;
-        [Tooltip("Tutorial only: this hero occupies Front; Middle and Back stay empty. Normal stages retain the scene's default party.")]
+        [Tooltip("Solo tutorial hero. Only the selected tutorial position is occupied.")]
         [SerializeField] private FightCharacterDefinition tutorialHero;
-        [Tooltip("Tutorial with the scene's full default party, instead of one hero in Front.")]
+        [SerializeField] private FightRosterManager.PartyPosition tutorialPosition;
+        public FightRosterManager.PartyPosition TutorialPosition => tutorialPosition;
+        [Tooltip("Tutorial with the scene's full default party, instead of one hero.")]
         [SerializeField] private bool tutorialFullParty;
         public bool TutorialFullParty => tutorial && tutorialFullParty;
         public FightCharacterDefinition TutorialHero => tutorialHero;
@@ -150,6 +152,8 @@ namespace RhythmHunter.FightDemo
 
         public bool Validate(out string error)
         {
+            if (tutorial && !tutorialFullParty && ((int)tutorialPosition < 0 || (int)tutorialPosition > 2))
+            { error = "Tutorial position must be Front, Middle or Back."; return false; }
             if (tutorial && !tutorialFullParty && (tutorialHero == null || tutorialHero.Team != FightUnitSlot.UnitTeam.Hero))
             { error = "Tutorial requires a hero prefab in Tutorial Hero."; return false; }
             if (string.IsNullOrWhiteSpace(stageId)) { error = "Stage ID is empty."; return false; }
