@@ -28,6 +28,8 @@ namespace RhythmHunter.FightDemo
         private float phaseTime, pulse, overshoot, displayProgress;
         private double lastBeat;
         private Vector2 gemOrigin;
+        private readonly System.Collections.Generic.List<FightCharacterCombatAnimator> chargingAnimators = new();
+        private double idleBeats;
 
         private void Start()
         {
@@ -72,6 +74,22 @@ namespace RhythmHunter.FightDemo
             fight.SetFeverMana(false); fight.SetFeverSuspended(true);
             presenter.SetFeverHudHidden(true);
             BeginStage(); SetPhase(Phase.Flight);
+            chargingAnimators.Clear(); idleBeats = 0;
+            foreach (var hero in fight.FeverHeroes)
+            {
+                var animator = hero ? hero.CombatAnimator : null;
+                if (!animator) continue;
+                var idle = animator.FindSequence(animator.IdleAnimationName) ?? animator.FindSequence(FightCharacterCombatAnimator.CombatAnimation.OpeningIdle);
+                if (idle == null || idle.Frames.Count == 0)
+                {
+                    idle = new FightCharacterCombatAnimator.Sequence();
+                    idle.Configure(FightCharacterCombatAnimator.CombatAnimation.OpeningIdle, animator.Frames, 16, -1, -1, -1);
+                }
+                if (idle.Frames.Count == 0) continue;
+                animator.SetPlaybackPaused(false);
+                animator.PlayVisualSequence(animator.TargetRenderer, FitSequence(idle, 2), true, true, true);
+                chargingAnimators.Add(animator);
+            }
             show.gameObject.SetActive(true); dialogue.gameObject.SetActive(false);
             hint.rectTransform.anchoredPosition = new Vector2(0, -270);
             gem.sprite = presenter.FeverFullGem; gem.gameObject.SetActive(true);
@@ -92,7 +110,7 @@ namespace RhythmHunter.FightDemo
         private void Press()
         {
             AdvanceChargeClock();
-            if (CurrentPhase != Phase.Charging || !charge.Press()) return;
+            if (CurrentPhase != Phase.Charging || !charge.Press(Math.Min(.18, 120d / fight.BeatClock.MillisecondsPerBeat))) return;
             pulse = 1; overshoot = .035f + charge.Progress * .02f;
             rumble.Pulse(Mathf.Lerp(.2f, .65f, charge.Progress));
             if (charge.Won)
@@ -116,8 +134,17 @@ namespace RhythmHunter.FightDemo
                 SetPhase(Phase.Introduction); page = 0; ShowPage();
             }
             phaseTime += Time.unscaledDeltaTime;
+            if (CurrentPhase == Phase.Flight || CurrentPhase == Phase.Charging || CurrentPhase == Phase.Released)
+            {
+                idleBeats += Time.unscaledDeltaTime * 1000 / Math.Max(1, fight.BeatClock.MillisecondsPerBeat);
+                foreach (var animator in chargingAnimators) if (animator) animator.SampleVisualSequenceBeats(idleBeats % 2);
+            }
             if (CurrentPhase == Phase.Flight && phaseTime >= flightSeconds)
-            { SetPhase(Phase.Charging); lastBeat = BeatPosition(); barRoot.gameObject.SetActive(true); }
+            {
+                SetPhase(Phase.Charging); lastBeat = BeatPosition();
+                charge.Reset(Math.Ceiling(lastBeat) + 1 - lastBeat);
+                barRoot.gameObject.SetActive(true);
+            }
             if (CurrentPhase == Phase.Charging) AdvanceChargeClock();
             if (CurrentPhase == Phase.Released && phaseTime >= .6f) BeginPerformances();
             if (CurrentPhase == Phase.Performing) AdvancePerformance();
@@ -162,7 +189,7 @@ namespace RhythmHunter.FightDemo
             if (++page < 2) { enteredFrame = Time.frameCount; ShowPage(); return; }
             dialogue.gameObject.SetActive(false); SetPhase(Phase.Idle); fight.SetFeverSuspended(false);
             hint.rectTransform.anchoredPosition = new Vector2(0, 210);
-            hint.text = "魔力已充滿！按 A 啟動 Fever，再連打 A 解放能量。";
+            hint.text = "魔力已充滿！按 A 啟動 Fever，再對拍按 A 解放能量。";
         }
         private void Abort()
         {

@@ -25,6 +25,9 @@ namespace RhythmHunter.FightDemo
         private FightVfxOpacity gemOpacity;
         private readonly Vector3 stageOffset = new(16000, 16000, 16000);
         private bool particlesPaused;
+        private RectTransform beatLane;
+        private Image beatGate, leftBeatGate;
+        private readonly List<Image> beatNotes = new();
         private static RectTransform Rect(Transform parent, string name, Vector2 position, Vector2 size)
         {
             var r = FightMenuUi.Rect(name, parent, position, size);
@@ -71,6 +74,12 @@ namespace RhythmHunter.FightDemo
             aIcon = Text(barRoot, "A", new Vector2(0, 55), new Vector2(56, 56), 38);
             var disk = Image(barRoot, "AButtonBackground", new Vector2(0, 55), new Vector2(58, 58), new Color(.025f, .22f, .18f));
             disk.transform.SetSiblingIndex(aIcon.transform.GetSiblingIndex()); aIcon.transform.SetAsLastSibling();
+            beatLane = Rect(show, "FeverBeatLane", Vector2.zero, new Vector2(660, 60));
+            foreach (int side in new[] { -1, 1 })
+                Image(beatLane, "Track" + side, new Vector2(side * 192.5f, 0), new Vector2(275, 3), new Color(.2f, .45f, .65f));
+            beatGate = Image(beatLane, "RightHitGate", new Vector2(55, 0), new Vector2(6, 48), Color.white);
+            leftBeatGate = Image(beatLane, "LeftHitGate", new Vector2(-55, 0), new Vector2(6, 48), Color.white);
+            for (int i = 0; i < 16; i++) beatNotes.Add(Image(beatLane, "Beat" + i, Vector2.zero, new Vector2(5, 28), Color.cyan));
             flash = Image(show, "ReleaseFlash", Vector2.zero, Vector2.zero, Color.clear); Stretch(flash.rectTransform);
             hint = Text(ui.transform, "", new Vector2(0, -270), new Vector2(1100, 90), 25);
             hint.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2, -2);
@@ -100,7 +109,7 @@ namespace RhythmHunter.FightDemo
             else if (page == 0)
             { heading.text = "累積魔力"; body.text = "每次呼叫勇者，都會累積魔力。\n魔力儲存在寶石中，充滿時就會亮起！\n左：未充能　　　　　右：充能已滿"; }
             else
-            { heading.text = "解放Fever能量"; body.text = "寶石充滿後，按A啟動\"團隊共鳴\"。\n連續擊打解放寶石力量，施放強力絕招。"; }
+            { heading.text = "解放Fever能量"; body.text = "寶石充滿後，按 A 啟動「團隊共鳴」。\n左右拍點抵達寶石兩側白線時按 A！\n每對拍點按一次；錯拍不扣能量。"; }
         }
         private Vector2 ScreenToUi(Vector2 screen)
         { RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)ui.transform, screen, null, out var p); return p; }
@@ -211,7 +220,27 @@ namespace RhythmHunter.FightDemo
             float veilWeight = CurrentPhase == Phase.Flight ? Mathf.SmoothStep(0, 1, phaseTime / .25f) : weight;
             mask.color = new Color(0, 0, 0, veilWeight);
             heroesImage.color = new Color(1, 1, 1, veilWeight);
-            if (CurrentPhase == Phase.Charging) hint.text = "連打 A　解放能量！";
+            beatLane.gameObject.SetActive(CurrentPhase == Phase.Charging);
+            if (CurrentPhase == Phase.Charging)
+            {
+                hint.text = "對拍按 A　解放能量！";
+                beatLane.anchoredPosition = target;
+                leftBeatGate.color = beatGate.color = Color.Lerp(Color.white, Color.cyan, pulse);
+                int visible = 0;
+                foreach (var note in charge.Notes)
+                {
+                    double ahead = note.Beat - charge.Elapsed;
+                    if (note.Hit || ahead < -.18 || ahead > 1.25 || visible + 1 >= beatNotes.Count) continue;
+                    // Both markers represent one note, so one A press resolves the pair.
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var marker = beatNotes[visible++]; marker.gameObject.SetActive(true);
+                        marker.rectTransform.anchoredPosition = new Vector2(side * (55 + (float)ahead * 220), 0);
+                        marker.color = ahead < 0 ? new Color(.2f, .45f, .65f, .4f) : Color.cyan;
+                    }
+                }
+                for (; visible < beatNotes.Count; visible++) beatNotes[visible].gameObject.SetActive(false);
+            }
             if (CurrentPhase == Phase.Returning) hint.text = lastSuccess ? "" : "能量解放失敗";
             flash.color = new Color(.75f, .9f, 1, CurrentPhase == Phase.Released ? Mathf.Max(0, .85f - phaseTime * 3) : 0);
             if (gemEffect)
@@ -246,6 +275,8 @@ namespace RhythmHunter.FightDemo
         }
         private void CleanupStage()
         {
+            foreach (var animator in chargingAnimators) if (animator) animator.InterruptPlayback();
+            chargingAnimators.Clear();
             CleanupPerformance();
             cameraRig?.SetFeverFocus(Vector3.zero, 0, 0); cameraRig?.SetFeverShake(Vector2.zero);
             if (stageCamera) stageCamera.targetTexture = null;

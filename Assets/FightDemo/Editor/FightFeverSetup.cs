@@ -14,6 +14,12 @@ namespace RhythmHunter.FightDemoEditor
         static FightFeverSetup() => EditorApplication.update += Poll;
         static void Poll()
         {
+            if (File.Exists("Temp/FeverRhythm.request") && !EditorApplication.isCompiling && !EditorApplication.isUpdating)
+            {
+                File.Delete("Temp/FeverRhythm.request");
+                try { ValidateCharge(); File.WriteAllText("Temp/FeverRhythm.result", "PASS: timed hits, duplicate/off-beat rejection, no decay, subdivisions, deadline and reset."); }
+                catch (Exception e) { File.WriteAllText("Temp/FeverRhythm.result", "FAIL: " + e); }
+            }
             if (File.Exists("Temp/FeverTuning.request") && !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling && !EditorApplication.isUpdating)
             {
                 File.Delete("Temp/FeverTuning.request");
@@ -25,9 +31,7 @@ namespace RhythmHunter.FightDemoEditor
                     var fever = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<FightFeverController>(true)).Single();
                     var data = new SerializedObject(fever);
                     var charge = data.FindProperty("charge");
-                    charge.FindPropertyRelative("initialGain").floatValue = .053f;
-                    charge.FindPropertyRelative("finalGain").floatValue = .018f;
-                    charge.FindPropertyRelative("decayPerBeat").floatValue = .022f;
+                    charge.FindPropertyRelative("requiredHits").intValue = 16;
                     charge.FindPropertyRelative("limitBeats").floatValue = 16;
                     data.ApplyModifiedProperties();
                     EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
@@ -77,19 +81,36 @@ namespace RhythmHunter.FightDemoEditor
         public static void ValidateCharge()
         {
             var c = new FightFeverCharge();
-            c.Reset(); c.Press(); float first = c.Progress;
-            for (int i = 0; i < 12; i++) c.Press();
-            float before = c.Progress; c.Press();
-            Check(c.Progress - before < first, "Resistance must grow");
-            before = c.Progress; c.Advance(1); Check(c.Progress < before, "Idle progress must decay");
-            c.Reset(); c.Advance(15.99); Check(!c.Expired, "Must allow input before 16 beats");
-            c.Advance(.01); Check(c.Expired && !c.Press() && !c.Won, "16-beat deadline rejects input");
-            c.Reset(); int presses = 0;
-            while (!c.Won && !c.Expired) { c.Advance(.2); c.Press(); presses++; }
-            Check(c.Won && c.Elapsed < 16 && presses > 20, "Rapid input must win with resistance");
-            c.Reset(); while (!c.Expired && !c.Won) { c.Advance(2); c.Press(); }
-            Check(c.Expired, "Slow input should fail");
-            c.Reset(); Check(c.Progress == 0 && !c.Won && !c.Expired, "Retry reset");
+            c.Reset(); Check(!c.Press() && c.Progress == 0, "Off-beat must not add progress");
+            c.Advance(1); Check(c.Press(), "Main beat must count");
+            float before = c.Progress;
+            Check(!c.Press() && c.Progress == before, "Duplicate must not count");
+            c.Advance(.5); Check(!c.Press() && c.Progress == before, "Miss must not drain progress");
+            c.Reset(); int accepted = 0;
+            while (!c.Won && !c.Expired)
+            {
+                var note = c.Notes.FirstOrDefault(n => !n.Hit && n.Beat >= c.Elapsed);
+                Check(note != null, "Enough notes must fit in 16 beats");
+                c.Advance(note.Beat - c.Elapsed);
+                Check(c.Press(), "Displayed beat must count"); accepted++;
+                if (accepted == 6) Check(c.Notes.Any(n => Math.Abs(n.Beat - 8.5) < .001), "Half-beat upgrade missing");
+            }
+            Check(c.Won && accepted == 16 && c.Elapsed < 16, "16 timed hits must win");
+            Check(c.Notes.Zip(c.Notes.Skip(1), (a,b) => b.Beat-a.Beat).Any(d => Math.Abs(d-.25)<.001), "Quarter-beat upgrade missing");
+            Check(c.Notes.Zip(c.Notes.Skip(1), (a,b) => b.Beat-a.Beat).All(d => d >= .25-.001), "Density must not exceed quarter beats");
+            c.Reset(); c.Advance(1.15); Check(c.Press(), "Relaxed main-beat window must accept a late hit");
+            c.Reset(); int attempts = 0;
+            while (!c.Won && !c.Expired)
+            {
+                var note = c.Notes.FirstOrDefault(n => !n.Hit && n.Beat > c.Elapsed);
+                Check(note != null, "Missing notes for imperfect play");
+                c.Advance(note.Beat - c.Elapsed);
+                if (++attempts % 5 != 0) Check(c.Press(), "Expected timed hit");
+                c.Advance(.001);
+            }
+            Check(c.Won && c.Elapsed < 16, "Missing one in five notes should still allow success");
+            c.Reset(); c.Advance(16); Check(c.Expired && !c.Press(), "Deadline rejects input");
+            c.Reset(); Check(c.Progress == 0 && c.Hits == 0 && !c.Expired, "Retry reset");
         }
         static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
     }

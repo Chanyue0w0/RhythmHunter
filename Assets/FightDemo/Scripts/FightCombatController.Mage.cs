@@ -6,7 +6,7 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightCombatController
     {
         private sealed class MageGuard
-        { public FightUnitSlot actor, receiver; public long start, end, fireBeat; public int version; public bool blocked; }
+        { public FightUnitSlot actor, receiver; public long start, end; public int version; public bool blocked; }
         private sealed class SlimeReduction
         { public FightUnitSlot target; public long until; public float amount, minimum; public GameObject visual; public Vector3 offset; public Transform foot; }
         private readonly List<MageGuard> mageGuards = new();
@@ -23,11 +23,15 @@ namespace RhythmHunter.FightDemo
         private void RecordMageGuardBlock(long beat)
         {
             foreach (var guard in mageGuards)
-                if (!guard.blocked && beat >= guard.start && beat < guard.end)
-                { guard.blocked = true; guard.fireBeat = beat + 1; }
+                if (!guard.blocked && guard.version == rosterVersion && IsCurrentHero(guard.version, guard.actor) && beat >= guard.start && beat < guard.end)
+                {
+                    // Mark before launching so simultaneous blocked hits cannot fire twice.
+                    guard.blocked = true;
+                    CastMageRetaliation(guard.actor, guard.receiver);
+                }
         }
         private void ShiftMageGuards(long beats)
-        { foreach (var guard in mageGuards) { guard.start += beats; guard.end += beats; if (guard.blocked) guard.fireBeat += beats; } }
+        { foreach (var guard in mageGuards) { guard.start += beats; guard.end += beats; } }
         private void UpdateMageAbility()
         {
             for (int i = slimeReductions.Count - 1; i >= 0; i--)
@@ -43,12 +47,11 @@ namespace RhythmHunter.FightDemo
                 var guard = mageGuards[i];
                 if (guard.version != rosterVersion || guard.actor == null || !guard.actor.HasCharacter)
                 { mageGuards.RemoveAt(i); continue; }
-                if (now < (guard.blocked ? guard.fireBeat : guard.end)) continue;
+                if (now < guard.end) continue;
                 // Resolve late-window hits first; one successful shield cast launches at most once.
                 if (!guard.blocked && enemyHits.Exists(h => h.hitBeat >= guard.start && h.hitBeat < guard.end)) continue;
                 if (!guard.blocked && pendingEnemyAttack && pendingAttackGlobalBeat >= guard.start && pendingAttackGlobalBeat < guard.end) continue;
                 mageGuards.RemoveAt(i);
-                if (guard.blocked) CastMageRetaliation(guard.actor, guard.receiver);
             }
         }
         private void CastMageRetaliation(FightUnitSlot actor, FightUnitSlot receiver)
@@ -65,7 +68,7 @@ namespace RhythmHunter.FightDemo
             visual.SetActive(true);
             visual.GetComponent<FightCameraFacingEffect>()?.Bind(statusIconCamera != null ? statusIconCamera : Camera.main);
             var flight = visual.GetComponent<FightBeatProjectile>() ?? visual.AddComponent<FightBeatProjectile>();
-            flight.Initialize(this, target.ImpactEffectAnchor, data.QteProjectileFlightBeats,
+            flight.Initialize(this, target.ImpactEffectAnchor, Mathf.Min(.12f, data.QteProjectileFlightBeats),
                 () => IsCurrentHeroAction(version, actor, target) && target.CurrentHp > 0 && !battleEnded && !WaveTransitionActive,
                 () => ApplyMageSlime(actor, target), arcHeight: data.QteProjectileArcHeight);
         }

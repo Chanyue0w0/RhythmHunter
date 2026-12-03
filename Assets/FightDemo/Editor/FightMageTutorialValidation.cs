@@ -65,12 +65,17 @@ namespace RhythmHunter.FightDemo.Editor
                         lessonField.SetValue(tutorial, null);
                         long beat = fight.BeatClock.LatestBeat.GlobalBeat;
                         Call("TrackMageGuard", hero, beat);
+                        var priorShots = UnityEngine.Object.FindObjectsByType<FightBeatProjectile>(FindObjectsSortMode.None);
                         Call("RecordMageGuardBlock", beat);
                         var guards = (System.Collections.IList)typeof(FightCombatController).GetField("mageGuards", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fight);
                         Assert(guards.Count == 1 && (bool)guards[0].GetType().GetField("blocked").GetValue(guards[0]), "Block did not arm the matching cast");
-                        Assert((long)guards[0].GetType().GetField("fireBeat").GetValue(guards[0]) == beat + 1, "Retaliation not scheduled on next beat");
+                        var shots = UnityEngine.Object.FindObjectsByType<FightBeatProjectile>(FindObjectsSortMode.None).Except(priorShots).ToArray();
+                        Assert(shots.Length == 1, "Block must launch immediately in the same call");
+                        Assert((float)typeof(FightBeatProjectile).GetField("duration", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(shots[0]) <= .12f, "Retaliation flight must be fast");
                         Call("RecordMageGuardBlock", beat);
                         Assert(guards.Count == 1, "Multi-hit block duplicated retaliation");
+                        Assert(UnityEngine.Object.FindObjectsByType<FightBeatProjectile>(FindObjectsSortMode.None).Except(priorShots).Count() == 1, "Duplicate block spawned another projectile");
+                        UnityEngine.Object.DestroyImmediate(shots[0].gameObject);
                         Call("ShiftMageGuards", 16L);
                         Assert((long)guards[0].GetType().GetField("end").GetValue(guards[0]) == beat + 17, "Fever pause lost guard duration");
                         Call("ClearMageAbility");
@@ -108,7 +113,7 @@ namespace RhythmHunter.FightDemo.Editor
                     Assert(!fight.BattleEnded && fight.TutorialPreventsDeath, "Practice protection lost");
                     if (finishedAt == 0) { ScreenCapture.CaptureScreenshot("Temp/MageTutorialComplete.png"); finishedAt = EditorApplication.timeSinceStartup + 1; return; }
                     if (EditorApplication.timeSinceStartup < finishedAt) return;
-                    Finish("PASS: mage lesson; 3 actual blocks and 3 successful-guard slime contacts; next-beat scheduling; multi-hit deduplication; guard pause shift; weaken icon and non-overlapping rows; refresh without stacking; 8-beat expiry; lethal-damage protection; free practice retained."); return;
+                    Finish("PASS: mage lesson; 3 actual blocks and 3 successful-guard slime contacts; immediate same-call launch and <=0.12-beat flight; multi-hit deduplication; guard pause shift; weaken icon and non-overlapping rows; refresh without stacking; 8-beat expiry; lethal-damage protection; free practice retained."); return;
                 }
                 if (step != tutorial.StepIndex) { step = tutorial.StepIndex; pageAt = EditorApplication.timeSinceStartup + .8; }
                 if (tutorial.Reading)

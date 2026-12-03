@@ -4,7 +4,7 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightCharacterDefinition
     {
         [Header("Mage — successful guard retaliation")]
-        [Tooltip("Successful normal shield blocks launch one slime on the next beat. Serialized name retained for existing prefabs.")]
+        [Tooltip("Successful normal shield blocks immediately launch one fast slime from the protected hero. Serialized name retained for existing prefabs.")]
         [SerializeField] private bool enableUnusedGuardSlime;
         [SerializeField, Min(0)] private float slimeAttackReduction = 1;
         [SerializeField, Min(1)] private int slimeAttackReductionBeats = 8;

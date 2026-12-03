@@ -27,7 +27,24 @@ namespace RhythmHunter.FightDemoEditor
         static long mageResumeBeat;
         static bool sawSkeleton, skeletonFinished, skeletonPauseChecked;
         static Vector3[] skeletonGround;
-        static FightFeverValidation() => EditorApplication.update += Poll;
+        const string Original = "FeverValidation.Original";
+        static readonly HashSet<Sprite> chargingFrames = new();
+        static FightFeverValidation()
+        {
+            EditorApplication.update += Poll;
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state != PlayModeStateChange.EnteredEditMode || SessionState.GetInt(Original, -1) < 0) return;
+                var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
+                if (planner)
+                {
+                    var data = new SerializedObject(planner);
+                    data.FindProperty("chapter").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>(SessionState.GetString(Original + ".Chapter", ""));
+                    data.FindProperty("stageIndex").intValue = SessionState.GetInt(Original, 0); data.ApplyModifiedPropertiesWithoutUndo();
+                }
+                SessionState.EraseInt(Original);
+            };
+        }
         static void Check(bool valid, string message) { if (!valid) throw new Exception(message); }
         static void Poll()
         {
@@ -37,7 +54,17 @@ namespace RhythmHunter.FightDemoEditor
                 if (!EditorApplication.isPlaying)
                 {
                     if (deadline != 0) { Finish("FAIL: Play Mode ended before validation completed."); return; }
-                    if (!EditorApplication.isPlayingOrWillChangePlaymode) EditorApplication.isPlaying = true;
+                    if (!EditorApplication.isPlayingOrWillChangePlaymode)
+                    {
+                        FightFeverSetup.ValidateCharge();
+                        var planner = UnityEngine.Object.FindFirstObjectByType<FightLevelPlanner>();
+                        SessionState.SetInt(Original, planner.StageIndex);
+                        SessionState.SetString(Original + ".Chapter", AssetDatabase.GetAssetPath(planner.Chapter));
+                        var data = new SerializedObject(planner);
+                        data.FindProperty("chapter").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>("Assets/FightDemo/Levels/Chapter01.asset");
+                        data.FindProperty("stageIndex").intValue = 4; data.ApplyModifiedPropertiesWithoutUndo();
+                        chargingFrames.Clear(); EditorApplication.isPlaying = true;
+                    }
                     return;
                 }
                 Application.runInBackground = true;
@@ -75,6 +102,8 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 if (step == 3)
                 {
+                    if (fever.CurrentPhase == FightFeverController.Phase.Charging && !fight.IsPaused)
+                        chargingFrames.Add(fight.FrontHero.UnitSlot.CombatAnimator.TargetRenderer.sprite);
                     if (fever.Active) Check(fight.NormalBattleBeatCount == frozenBeat && fight.PartyHp == hp, "Combat must remain frozen");
                     if (!pauseChecked && fever.CurrentPhase == FightFeverController.Phase.Charging)
                     {
@@ -91,6 +120,7 @@ namespace RhythmHunter.FightDemoEditor
                     }
                     if (fever.CurrentPhase == FightFeverController.Phase.Idle)
                     {
+                        Check(chargingFrames.Count > 1, "Hero idle frames must animate during charging");
                         Check(!fight.FeverBattleSuspended && fight.TeamSkillGauge == 0, "Failure cleanup");
                         typeof(FightCombatController).GetMethod("SetFeverMana", Flags).Invoke(fight, new object[] { true });
                         targets = UnityEngine.Object.FindObjectsByType<FightUnitSlot>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -123,9 +153,10 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 if (step == 5)
                 {
-                    if (fever.CurrentPhase == FightFeverController.Phase.Charging && EditorApplication.timeSinceStartup >= nextPress)
+                    var rhythm = (FightFeverCharge)typeof(FightFeverController).GetField("charge", Flags).GetValue(fever);
+                    if (fever.CurrentPhase == FightFeverController.Phase.Charging && rhythm.Notes.Any(n => !n.Hit && Math.Abs(n.Beat - rhythm.Elapsed) < .025))
                     {
-                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.TeamSkill); nextPress = EditorApplication.timeSinceStartup + .11;
+                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.TeamSkill);
                         if (fever.Progress > .5f && fever.Progress < .6f) ScreenCapture.CaptureScreenshot("Temp/Fever-charging.png");
                     }
                     if (fever.CurrentPhase == FightFeverController.Phase.Released)
