@@ -113,3 +113,7 @@ InitTestScene*.unity*
 /Assets/Plugins/FMOD/Cache/
 /Assets/Plugins/FMOD/Cache.meta
 /ProjectFMOD/FightSceneTest/.cache/
+
+# Unity recovery scenes are local rescue copies, not project source scenes.
+/Assets/_Recovery/
+/Assets/_Recovery.meta
