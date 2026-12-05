@@ -10,7 +10,7 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightPauseController : MonoBehaviour
     {
         FmodBeatClock clock;
-        GameObject overlay, toggle;
+        GameObject overlay;
         float previousTimeScale;
         bool restarting;
         bool tutorialReading, appliedPause;
@@ -20,10 +20,6 @@ namespace RhythmHunter.FightDemo
         public void Configure(FmodBeatClock source, Canvas canvas, Font font)
         {
             clock = source;
-            var button = FightMenuUi.Button(canvas.transform, "PAUSE  [START / ESC]", new Vector2(-24,-270),new Vector2(270,36),font,TogglePause);
-            toggle = button.gameObject;
-            var r = (RectTransform)button.transform;
-            r.anchorMin = r.anchorMax = r.pivot = Vector2.one;
             var panel = FightMenuUi.Rect("PauseOverlay",canvas.transform,Vector2.zero,Vector2.zero);
             panel.anchorMin = Vector2.zero; panel.anchorMax = Vector2.one; panel.offsetMin = panel.offsetMax = Vector2.zero;
             panel.gameObject.AddComponent<Image>().color = new Color(.01f,.025f,.05f,.9f);
@@ -74,7 +70,6 @@ namespace RhythmHunter.FightDemo
             if (restarting) return;
             if (clock == null || value == IsPaused) return;
             IsPaused = value;
-            if (toggle) toggle.SetActive(!value);
             ApplyPauseState();
             if (overlay != null) { overlay.SetActive(value); if (value) overlay.transform.SetAsLastSibling(); }
         }
@@ -144,7 +139,6 @@ namespace RhythmHunter.FightDemo
             Time.timeScale = previousTimeScale;
             IsPaused = false;
             tutorialReading = appliedPause = false;
-            if (toggle) toggle.SetActive(true);
             if (overlay != null) overlay.SetActive(false);
         }
 
@@ -152,7 +146,6 @@ namespace RhythmHunter.FightDemo
         {
             if (guideFont) Destroy(guideFont);
             if (overlay != null) { if(Application.isPlaying) Destroy(overlay); else DestroyImmediate(overlay); }
-            if (toggle != null) { if(Application.isPlaying) Destroy(toggle); else DestroyImmediate(toggle); }
         }
     }
 }

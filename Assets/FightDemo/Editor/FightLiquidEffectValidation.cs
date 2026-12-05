@@ -69,7 +69,7 @@ namespace RhythmHunter.FightDemo.Editor
                     Check(hud!=null,"Resource HUD missing");
                     hud.Refresh();
                     var icons=hud.GetComponentsInChildren<UnityEngine.UI.Image>(true);
-                    Check(icons.Length>0 && icons.All(icon=>icon.rectTransform.sizeDelta==Vector2.one*96),"HP/armor icons must use 96px dimensions");
+                    Check(icons.Length>0 && icons.All(icon=>icon.rectTransform.sizeDelta==Vector2.one*104),"HP/armor icons must use 104px dimensions");
                     // Keep dialogue from obstructing previews, retain battle suspension via pause.
                     typeof(FightTutorialController).GetField("modal",Flags).GetValue(tutorial).AsGameObject().SetActive(false);
                     var mage=fight.SecondHero.UnitSlot;var receiver=fight.TankSlot;
@@ -130,7 +130,7 @@ namespace RhythmHunter.FightDemo.Editor
                 fight.SecondHero.UnitSlot.PlayGuardAt(false,fight.TankSlot);
                 Check(!effect.gameObject.activeInHierarchy,"Replacement cleanup missing");
                 Check(oldShields.All(x=>!x||!x.activeInHierarchy),"Old shield replacement cleanup missing");
-                Finish("PASS: 96px HUD, original shield and rupture fade and clean up; pause, one impact and debuff.");
+                Finish("PASS: 104px HUD, original shield and rupture fade and clean up; pause, one impact and debuff.");
             }
             catch(Exception e){Finish("FAIL: "+e);}
         }

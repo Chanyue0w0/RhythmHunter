@@ -12,7 +12,7 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private Sprite hpFull;
         [SerializeField] private Sprite armorEmpty;
         [SerializeField] private Sprite armorFull;
-        [SerializeField, Min(1)] private float iconSize = 96;
+        [SerializeField, Min(1)] private float iconSize = 104;
         [SerializeField, Min(0)] private float iconGap = 12;
         [SerializeField, Min(0)] private float rowGap = 18;
         [Header("Beat Bounce")]

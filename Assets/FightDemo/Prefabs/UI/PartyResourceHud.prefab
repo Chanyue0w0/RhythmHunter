@@ -47,7 +47,7 @@ MonoBehaviour:
   hpFull: {fileID: 21300000, guid: 774cb9151c84dd448b674dd1c7a24edb, type: 3}
   armorEmpty: {fileID: 21300000, guid: 6b0d69c8d64178545b215969928d11f8, type: 3}
   armorFull: {fileID: 21300000, guid: ded25b33df1c9ff4990cb09e65b8d3da, type: 3}
-  iconSize: 96
+  iconSize: 104
   iconGap: 12
   rowGap: 18
   beatBounceEnabled: 1
