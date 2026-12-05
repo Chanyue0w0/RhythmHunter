@@ -45,6 +45,9 @@ namespace RhythmHunter.FightDemo
         [Tooltip("Only enable for a lesson that teaches Fever. Other tutorial stages accept A rhythm input without activating Fever.")]
         [SerializeField] private bool teachesFever;
         public bool TeachesFever => tutorial && teachesFever;
+        [Tooltip("Start this stage with full Fever charge, including after restarting. Does not refill on wave changes.")]
+        [SerializeField] private bool startWithFullFever;
+        public bool StartWithFullFever => startWithFullFever;
         public FightEnvironmentDefinition Environment => environment;
         public string EnvironmentId => environment != null ? environment.EnvironmentId : "Cave";
         [Header("Boss Entrance")]

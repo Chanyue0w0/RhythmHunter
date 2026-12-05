@@ -14,7 +14,7 @@ namespace RhythmHunter.FightDemo
         internal void RegisterBrokenLiquid(FightLiquidRetaliation effect) { brokenShieldLiquid = effect; }
         internal void RegisterShieldVisual(GameObject effect)
         {
-            foreach (var old in brokenShieldVisuals) if (old) old.GetComponent<FightBattleEffect>().Cancel();
+            // Existing broken shields finish their fade; their battle-effect owners handle cleanup.
             brokenShieldVisuals.Clear();
             BrokenShieldFrame = null;
             if (brokenShieldLiquid) brokenShieldLiquid.ReleaseShell();
@@ -28,7 +28,7 @@ namespace RhythmHunter.FightDemo
                 if (effect)
                 {
                     var fade = effect.GetComponent<FightShieldFade>() ?? effect.AddComponent<FightShieldFade>();
-                    fade.Begin(.35f);
+                    fade.Begin(.85f, .2f);
                     BrokenShieldFrame = fade;
                     brokenShieldVisuals.Add(effect);
                 }

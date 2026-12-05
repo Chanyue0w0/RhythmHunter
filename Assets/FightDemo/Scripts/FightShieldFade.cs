@@ -16,7 +16,7 @@ namespace RhythmHunter.FightDemo
         FightBattleEffect owner;
         SpriteRenderer[] sprites;
         Color[] spriteColors;
-        float elapsed, duration;
+        float elapsed, duration, holdSeconds;
         bool begun;
         bool held;
         public void Hold() { Begin(1); held = true; }
@@ -37,10 +37,11 @@ namespace RhythmHunter.FightDemo
             return false;
         }
         public float FadeProgress => Mathf.Clamp01(elapsed / Mathf.Max(.001f, duration));
-        public void Begin(float seconds)
+        public void Begin(float seconds, float hold = .05f)
         {
             if (begun) return;
             begun = true; duration = Mathf.Max(.01f, seconds);
+            holdSeconds = Mathf.Clamp(hold, 0, duration - .001f);
             owner = GetComponent<FightBattleEffect>(); owner?.RetainForFade();
             foreach (var ps in GetComponentsInChildren<ParticleSystem>(true))
             {
@@ -63,7 +64,7 @@ namespace RhythmHunter.FightDemo
         internal void Advance(float seconds)
         {
             if (!held) elapsed+=Mathf.Max(0,seconds);
-            float alpha=1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-.05f)/Mathf.Max(.001f,duration-.05f)));
+            float alpha=1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-holdSeconds)/Mathf.Max(.001f,duration-holdSeconds)));
             foreach(var state in states)
             {
                 if(!state.system)continue;

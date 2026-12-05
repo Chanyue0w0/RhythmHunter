@@ -124,6 +124,11 @@ namespace RhythmHunter.FightDemo.Editor
                 Check(impacts==1,"Expected one impact/debuff");
                 Check(fight.HasMageWeaken(target),"Missing weaken");
                 Check(effect.Impacted,"Impact missing");
+                Check(oldShields.All(x=>x&&x.activeInHierarchy),"Shield must still be fading at 0.68 seconds");
+                fight.SecondHero.UnitSlot.PlayGuardAt(false,fight.TankSlot);
+                Check(oldShields.All(x=>x&&x.activeInHierarchy),"Recasting must not cut off the previous shield fade");
+                foreach(var shield in oldShields)
+                    typeof(FightShieldFade).GetMethod("Advance",Flags).Invoke(shield.GetComponent<FightShieldFade>(),new object[]{.2f});
                 Check(oldShields.All(x=>!x||!x.activeInHierarchy),"Original shield fade cleanup missing");
                 typeof(FightLiquidRetaliation).GetMethod("Advance",Flags).Invoke(effect,new object[]{1d,1f});
                 Check(!effect.gameObject.activeInHierarchy,"Rupture cleanup missing");

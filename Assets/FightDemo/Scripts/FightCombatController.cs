@@ -314,7 +314,8 @@ namespace RhythmHunter.FightDemo
             if (BattleEntranceRunning || !AwaitingBattleStart || IsPaused || TimingCalibrationActive || !rosterManager.TryLockFormation()) return false;
             ResetBattleStateForRoster();
             rhythmJudge?.ResetDuplicateTracking();
-            if (startWithFullTeamSkill || GetComponent<FightLevelPlanner>()?.ActiveStage?.TeachesFever == true)
+            var stage = GetComponent<FightLevelPlanner>()?.ActiveStage;
+            if (startWithFullTeamSkill || stage?.TeachesFever == true || stage?.StartWithFullFever == true)
             {
                 teamSkillGauge = TeamSkillGaugeMax;
                 TeamSkillStatus = "READY  A / R";
