@@ -19,6 +19,7 @@ namespace RhythmHunter.FightDemoEditor
         static double started, pauseAt, pauseRequestedAt;
         static int phase, pausedPosition, lastPosition, beats, markers;
         static bool testBossJump;
+        static bool testCombo;
         static int bossJumpRawStart;
         static long lastBeat;
         static EVENT_CALLBACK callback;
@@ -43,7 +44,9 @@ namespace RhythmHunter.FightDemoEditor
                 if (root == null)
                 {
                     if (!File.Exists("Temp/MusicSectionValidation.request")) return;
-                    testBossJump = File.ReadAllText("Temp/MusicSectionValidation.request").Trim() == "boss";
+                    string mode = File.ReadAllText("Temp/MusicSectionValidation.request").Trim();
+                    testBossJump = mode.Contains("boss");
+                    testCombo = mode.Contains("combo");
                     try { File.Delete("Temp/MusicSectionValidation.request"); }
                     catch (IOException) { return; } // Request writer may still hold the file for this editor tick.
                     Begin();
@@ -55,7 +58,8 @@ namespace RhythmHunter.FightDemoEditor
                 Call("Update");
                 if (phase == 2 && !clock.IsPlaying)
                 {
-                    File.WriteAllText(resultFile, $"PASS: native FMOD loop twice, {beats} unique beats, {markers} markers, continuous timeline, pause/resume, fade stop; marker metadata and parameter verified. Boss jump tested: {testBossJump}.");
+                    Check(!clock.MusicProgressionFilterAttached, "Combo DSP survived music shutdown");
+                    File.WriteAllText(resultFile, $"PASS: native FMOD loop twice, {beats} unique beats, {markers} markers, continuous timeline, pause/resume, fade stop; marker metadata and parameter verified. Boss jump tested: {testBossJump}. Combo DSP/gain tested: {testCombo}.");
                     Cleanup(); return;
                 }
                 Check(clock.TryGetTimelinePositionMs(out int now), "Clock missing position");
@@ -63,6 +67,13 @@ namespace RhythmHunter.FightDemoEditor
                 lastPosition = now;
                 if (phase == 0 && clock.CompletedMusicLoops >= 1)
                 {
+                    if (testCombo)
+                    {
+                        Check(clock.MusicProgressionFilterAttached, "Combo filter missing after loop");
+                        var instance = (EventInstance)typeof(FmodBeatClock).GetField("musicInstance", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(clock);
+                        Ok(instance.getVolume(out float volume));
+                        Check(Math.Abs(volume - Mathf.Pow(10, -2.5f * .75f / 20)) < .01f, "Section gain lost combo multiplier");
+                    }
                     Check(clock.SetPaused(true), "Pause failed");
                     system.update();
                     system.flushCommands();
@@ -141,6 +152,7 @@ namespace RhythmHunter.FightDemoEditor
             clock.TryGetMarkerPosition("Overtime_End", out int end);
             Ok(instance.setTimelinePosition(end - 1000));
             clock.SetPlaybackPitch(4);
+            if (testCombo) { clock.SetMusicVolume(1); clock.SetMusicProgression(.25f, true); }
             Check(clock.EnableOvertimeMusic(), "Cannot activate Overtime parameter");
             clock.StartMusic();
         }

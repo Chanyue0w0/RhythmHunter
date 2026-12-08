@@ -21313,8 +21313,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2aaf96685c11ad4eafed2904c2ff534, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightLevelPlanner
-  chapter: {fileID: 11400000, guid: f10b282c4e3349dfbadbfb9bb9823a1e, type: 2}
-  stageIndex: 1
+  chapter: {fileID: 11400000, guid: d42c845434c163849bc67a7a7698645c, type: 2}
+  stageIndex: 5
   roster: {fileID: 2021200331}
   beatClock: {fileID: 2021200329}
   environmentSelector: {fileID: 2021200347}

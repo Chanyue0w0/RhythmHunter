@@ -194,11 +194,12 @@ namespace RhythmHunter.RhythmDemo
                 ReleaseBeatTapping();
             if (beatTappingInstance.isValid())
                 beatTappingInstance.setVolume(Mathf.Clamp01(beatTappingVolume));
-            if (!paused) { ProcessPendingBeats(); UpdateMusicSections(); }
+            if (!paused) { ProcessPendingBeats(); UpdateMusicProgression(); UpdateMusicSections(); }
         }
 
         private void OnDisable()
         {
+            ReleaseProgressionFilter();
             ReleaseBeatTapping();
         }
 
@@ -237,7 +238,7 @@ namespace RhythmHunter.RhythmDemo
             if (!musicInstance.isValid())
                 return;
 
-            RESULT result = musicInstance.setVolume(musicVolume * sectionGain);
+            RESULT result = musicInstance.setVolume(musicVolume * sectionGain * ProgressionGain);
             if (result != RESULT.OK)
                 ReportError($"FMOD failed to set music volume for '{musicEventPath}': {result}");
         }
@@ -477,6 +478,7 @@ namespace RhythmHunter.RhythmDemo
 
         private void ShutdownMusic()
         {
+            ReleaseProgressionFilter();
             ResetMusicSections();
             ReleaseBeatTapping();
             initialized = false;

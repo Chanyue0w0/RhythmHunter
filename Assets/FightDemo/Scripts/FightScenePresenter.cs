@@ -126,6 +126,7 @@ namespace RhythmHunter.FightDemo
             subscribedFight = fight;
             subscribedFight.FightBeat += OnFightBeat;
             subscribedFight.HeroCalled += OnHeroCalled;
+            subscribedFight.MusicComboIncreased += OnMusicComboIncreased;
             subscribedFight.TeamSkillBeatAccepted += OnSuccessfulStoneBeat;
             subscribedFight.TeamSkillPointAccepted += OnTeamSkillPointAccepted;
             subscribedFight.RosterRebuilt += ResetConsumedTimelinePoints;
@@ -203,6 +204,7 @@ namespace RhythmHunter.FightDemo
 
             subscribedFight.FightBeat -= OnFightBeat;
             subscribedFight.HeroCalled -= OnHeroCalled;
+            subscribedFight.MusicComboIncreased -= OnMusicComboIncreased;
             subscribedFight.TeamSkillBeatAccepted -= OnSuccessfulStoneBeat;
             subscribedFight.TeamSkillPointAccepted -= OnTeamSkillPointAccepted;
             subscribedFight.RosterRebuilt -= ResetConsumedTimelinePoints;
@@ -215,6 +217,7 @@ namespace RhythmHunter.FightDemo
 
         private void Update()
         {
+            UpdateComboHud();
             if (fight != null && fight.BattleEnded && !fight.BattleWon)
             {
                 BeginDefeatUi();

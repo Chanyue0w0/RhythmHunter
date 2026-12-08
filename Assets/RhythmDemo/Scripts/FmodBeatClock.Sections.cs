@@ -220,7 +220,7 @@ namespace RhythmHunter.RhythmDemo
                 if (raw >= normalEndMs) { StopMusic(); return; }
             }
             sectionGain = gain;
-            musicInstance.setVolume(musicVolume * sectionGain);
+            musicInstance.setVolume(musicVolume * sectionGain * ProgressionGain);
         }
         private void ResetMusicSections()
         {

@@ -313,3 +313,15 @@ Fever 雙向拍點與降低難度（2026-12-03，取代上方首版調校）
 - Chapter1 Stage6（Chapter01_Stage06_Promo）：非教學、完整預設三人隊伍、單波單隻 Goblin_Normal，沿用 Chapter1 森林環境。
 - StartWithFullFever 為關卡專屬設定，開始／重開戰鬥時滿充能，不在換波或施放後補滿。
 - 由 START／ESC 暫停選單選取；不插入正常通關流程，關閉教學與 Pressure。
+
+Combo 音樂漸進與左上角 UI（2026-12-08）
+- 已實作首版：普通 EqualBeat 戰鬥的勇者呼叫 Perfect 共用 Combo，同一歌曲拍最多增加一次；重複輸入及 NotReady 不改變 Combo。錯拍或漏拍歸零，漏拍依個人判定偏移、晚側窗口與既有安全時間判定。
+- 換波、進場、Team Skill、Ultimate、Fever、教學對話及校準期間不累積、不因無輸入中斷；恢復後從下一個歌曲主拍給予完整輸入窗口。全域暫停凍結時間，重開戰鬥重設。
+- 左上角顯示金色 COMBO 與白色黑邊數字；0 時隱藏。增加時立即更新數字，於接下來主拍向上跳動並微幅放大，使用 FMOD 歌曲拍位置而非獨立計時。Fever 沿用既有玩家 HUD 整體隱藏／恢復規則。
+- 音樂門檻 8／16／32／48，對應強度 0／0.25／0.5／0.75／1。升階從下一主拍起用 2 拍過渡，降階用 4 拍過渡；滿階以上 Combo 可繼續累積。
+- 單一混音首版使用歌曲實例專屬 FMOD LOWPASS_SIMPLE DSP，低階預設截止頻率 6500 Hz、音量 -2.5 dB；滿階旁通濾波、恢復原曲音量。與既有歌曲音量、Boss 跳段及結尾淡出乘算，不影響音效。未改 FMOD 專案或 Bank，未接入原本未使用的 FeverCombo 預設參數。
+- Fever 充能保留原漸進目標；成功釋放／演出升至滿階，結束返回保留的 Combo 對應強度。Boss 二階段音樂升至滿階，普通 Combo 暫停採計。
+- Inspector：Fight Combat Controller → Combo Music Progression 可調開關、門檻、升降拍數；Fight Scene Presenter → Combo HUD 可調位置、跳高、跳動拍數；Fmod Beat Clock → Combo Music Tone 可調低階音色與音量。關閉音樂漸進仍保留 Combo UI。
+- 驗證：Unity 編譯通過；邏輯測試涵蓋 60／120／150 BPM 與 -90／0／+90 ms 偏移。實際 Play Mode 52 次對拍、重複輸入、0 隱藏、拍點跳動、滿階、暫停、Fever 保留／升滿階、漏拍降階、重播與 DSP 清理通過；已檢視左上角畫面。
+- 音樂相容驗證：啟用 Combo DSP／音量後，原生加時循環兩輪、連續拍點、暫停恢復、Boss 跳段與停止淡出通過。主觀音色與跳動幅度仍供使用者試聽／遊玩確認。
+- 驗證入口：Rhythm Hunter/Diagnostics/Validate Combo Music（在一般三人戰鬥場景執行）；原 Music Sections 診斷支援 request 內容 boss-combo。

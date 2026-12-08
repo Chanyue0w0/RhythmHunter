@@ -453,6 +453,7 @@ namespace RhythmHunter.FightDemo
 
         private void Update()
         {
+            UpdateMusicCombo();
             if (DefeatSlowMotionActive)
             {
                 if (IsPaused) return;
@@ -486,6 +487,8 @@ namespace RhythmHunter.FightDemo
 
         private void OnDisable()
         {
+            ResetMusicCombo();
+            if (beatClock != null) beatClock.SetMusicProgression(1, false);
             RestoreDefeatPlayback();
             ResetSwordCharges();
             ResetDamageNumberPool();
@@ -610,6 +613,7 @@ namespace RhythmHunter.FightDemo
         private void ApplyHeroJudgement(HeroBeatSettings hero, FightInputRouter.HeroCommand command,
             FmodRhythmJudge.Result judgement)
         {
+            TrackMusicCombo(judgement);
             bool perfect = judgement.Judgement == FmodRhythmJudge.Grade.Perfect;
             TrackAimedShotJudgement(hero.UnitSlot, judgement);
             TrackSwordJudgement(hero.UnitSlot, judgement);
@@ -1180,6 +1184,7 @@ namespace RhythmHunter.FightDemo
 
         private void ResetBattleStateForRoster()
         {
+            ResetMusicCombo();
             RestoreDefeatPlayback();
             defeatElapsedBeats = 0;
             ResetTeamSkill();
