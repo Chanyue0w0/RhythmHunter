@@ -1,0 +1,1 @@
+PASS: native FMOD loop twice, 39 unique beats, 4 markers, continuous timeline, pause/resume, fade stop; marker metadata and parameter verified. Boss jump tested: True. Combo DSP/gain tested: False. V2 bank: True.

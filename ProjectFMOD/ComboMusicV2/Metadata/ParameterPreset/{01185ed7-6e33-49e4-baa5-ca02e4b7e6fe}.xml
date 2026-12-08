@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.02.00">
+	<object class="ParameterPreset" id="{01185ed7-6e33-49e4-baa5-ca02e4b7e6fe}">
+		<property name="name">
+			<value>GuitarGainDb</value>
+		</property>
+		<relationship name="folder">
+			<destination>{16b513bf-dbd5-447f-8bbd-a8ab9ebbdb40}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{49801b36-ea03-499e-9b74-0949a0afef12}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{49801b36-ea03-499e-9b74-0949a0afef12}">
+		<property name="minimum">
+			<value>-80</value>
+		</property>
+		<property name="maximum">
+			<value>6</value>
+		</property>
+		<property name="initialValue">
+			<value>-80</value>
+		</property>
+	</object>
+</objects>

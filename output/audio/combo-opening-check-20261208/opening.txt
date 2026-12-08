@@ -1,0 +1,48 @@
+0.01s: Start opening; 6000.3.21f1; Editor=False
+1.08s: Opening sample: entrance=True combo=0 intensity=0 state=STARTING/STARTING mix=0,0,0,0,0,1,1
+1.25s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.25s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.26s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.26s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.26s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.26s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.27s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.27s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.27s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002301521
+1.27s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002978619
+1.29s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.002978619
+1.29s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.29s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.30s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.30s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.30s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.30s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.30s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.30s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.31s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.31s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.003854914
+1.31s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+1.31s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+1.31s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+1.32s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+1.32s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+1.32s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+1.32s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+1.33s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.004989016
+2.11s: Opening baseline=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.673
+2.33s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.673
+3.33s: Opening sample: entrance=False combo=3 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.673
+4.33s: Opening sample: entrance=False combo=5 intensity=0.2157418 state=PLAYING/PLAYING mix=-80,-1.67381,-4.444921,-13.29883,-9.997991,0,0.673
+5.33s: Opening sample: entrance=False combo=7 intensity=0.25 state=PLAYING/PLAYING mix=-80,-1.411621,-3.741733,-12.0412,-9.118639,0,0.673
+6.33s: Opening sample: entrance=False combo=9 intensity=0.4736202 state=PLAYING/PLAYING mix=-80,-0.1784874,-1.693261,-6.630399,-4.942121,0,0.673
+7.33s: Opening sample: entrance=False combo=11 intensity=0.5 state=PLAYING/PLAYING mix=-80,0,-1.411621,-6.0206,-4.436975,0,0.673
+8.34s: Opening sample: entrance=False combo=13 intensity=0.7300681 state=PLAYING/PLAYING mix=-80,0,-0.1385784,-2.809786,-2.170408,0,0.673
+9.34s: Opening sample: entrance=False combo=15 intensity=0.75 state=PLAYING/PLAYING mix=-80,0,0,-2.498775,-1.9382,0,0.673
+10.35s: Opening sample: entrance=False combo=16 intensity=0.9859841 state=PLAYING/PLAYING mix=-80,0,0,-0.1723219,-0.1375827,0,0.673
+11.35s: Opening sample: entrance=False combo=16 intensity=1 state=PLAYING/PLAYING mix=-80,0,0,0,0,0,0.673
+11.69s: Full=-80,0,0,0,0,0,0.673
+12.35s: Opening sample: entrance=False combo=0 intensity=0.9751945 state=PLAYING/PLAYING mix=-80,0,0,-0.1642184,-0.1311255,0,0.673
+13.35s: Opening sample: entrance=False combo=0 intensity=0.26875 state=PLAYING/PLAYING mix=-80,-1.198514,-3.373483,-10.89738,-8.286553,0,0.673
+14.35s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.673
+14.71s: After damage=-80,-3.098039,-9.118639,-26.0206,-16.47817,0,0.673
+14.71s: PASS opening; max original/V2 drift=21 ms; beats=28; audio=True

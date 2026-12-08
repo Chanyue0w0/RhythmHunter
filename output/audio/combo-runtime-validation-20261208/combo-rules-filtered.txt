@@ -1,0 +1,1 @@
+PASS: real 16 Perfect inputs; 4/8/12/16 thresholds and two-beat full fade; silence retains combo/music; pause/Fever preserve; zero/disabled damage preserves; armor and HP damage break; duplicate and off-beat Miss break; HUD hide/hop; four-beat fall; restart/DSP cleanup.

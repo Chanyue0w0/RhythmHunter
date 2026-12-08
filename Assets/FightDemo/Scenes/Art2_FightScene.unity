@@ -20934,6 +20934,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightScenePresenter
   showBossSurvivalHud: 1
+  comboHudPosition: {x: 48, y: -48}
+  comboHopHeight: 14
+  comboHopBeats: 0.65
   defeatStoneJumpHeight: 65
   defeatStoneJumpBeats: 0.3
   defeatStoneFallBeats: 1.2
@@ -21098,6 +21101,15 @@ MonoBehaviour:
   defeatPlaybackScale: 0.5
   defeatSlowMotionBeats: 2
   defeatInputGraceBeats: 1
+  comboMusicEnabled: 1
+  musicVersion: 3
+  useSavedMusicSettings: 1
+  musicTestMode: 0
+  manualMusicStage: 1
+  battleMusicVolume: 0.673
+  comboMusicThresholds: 04000000080000000c00000010000000
+  comboMusicRiseBeats: 2
+  comboMusicFallBeats: 4
   enableCharacterPassives: 0
   pressureWarningBeats: 1
   pressureDamagePerPair: 10
@@ -21213,6 +21225,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3814f07b225d8f34084d9aed7684d7c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.RhythmDemo.FmodBeatClock
+  progressionLowCutoffHz: 6500
+  progressionLowGainDb: -2.5
   sectionPreview: 2
   sectionFadeOutSeconds: 0.15
   overtimeParameter: Overtime
@@ -21450,7 +21464,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightBossStageDebug
   fight: {fileID: 2021200326}
   completePhaseOneOnStart: 0
-  skipToPhaseTwoOnStart: 1
+  skipToPhaseTwoOnStart: 0
 --- !u!114 &2021200341
 MonoBehaviour:
   m_ObjectHideFlags: 0

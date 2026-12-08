@@ -1,0 +1,7 @@
+{
+  "event_guid": "{fcf3ae75-47fb-50e1-9ae4-5575af308a93}",
+  "source_sha256": "ad8731eb0bae65c7802d0407232f7940351df1fb8cdc2c7536a4be33dfd3a5dc",
+  "original_event_sha256": "e1ebe94cfb8d5fecbc873bad4a52d78689bb80badb4b803ec31a9b944eaa3512",
+  "model": "htdemucs_6s",
+  "description": "Isolated project; build only ComboMusicV2. Original song/event/banks unchanged."
+}

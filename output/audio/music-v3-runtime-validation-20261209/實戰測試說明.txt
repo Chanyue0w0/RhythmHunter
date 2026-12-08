@@ -1,0 +1,56 @@
+V3 樂器解鎖版與 Combo HUD（2026-12-09）
+分支：codex/music-v3-reward-first
+
+開始測試
+Windows：Builds/CombatMusicV3/RhythmHunter.exe（保留整個資料夾）。
+Unity：Assets/FightDemo/Scenes/Art2_FightScene.unity，場景預設已改 V3。
+ESC → 音樂版本 / 試聽 → V3 樂器解鎖版；正常遊玩使用自動模式。
+原版、濾波版、V2 仍可切換；V2 執行檔資料夾未覆蓋。
+
+四階音樂
+開場：鼓維持完整音量，其餘原曲樂器以 0.18 倍線性增益（約 -14.9 dB）墊底。
+累積 4 次成功：貝斯拉至完整音量。8 次：吉他拉至完整音量。16 次：其餘伴奏全開。
+18% 是音軌振幅比例，不代表主觀聽感音量只有 18%；不額外疊播另一份原曲。
+使用本場累積成功次數，不要求連續；同一拍重按不能重複累積。
+在下一拍開始轉換，V3 預設用 1 拍淡入新樂器；可在 Inspector 或 ESC 調整。
+受傷／Miss 仍清空 Combo，但不清除音樂解鎖進度、不觸發音樂退階。
+未按與普通波次切換保留音樂進度；重開戰鬥或換關歸零。
+原版／濾波／V2 保留各自播放規則，V2 仍會因 Combo 歸零而降階。
+
+Fever 與 Boss
+Fever 暫時全開音樂，結束後回到已解鎖階段；演出不灌入免費成功次數。
+若已經解鎖滿階，Fever 結束仍保持滿階。
+這次未加入前輪未獲確認的拍手／沙鈴小音效或新副歌。
+Boss 二階全開，沿用原 FMOD 的一般循環、轉段、曲尾與戰敗停止流程。
+
+左上角 UI
+COMBO 字樣由 23 放大到 36，數字最大字級由 62 放大到 74。
+第 1 階淡藍、第 2 階綠、第 3 階金、第 4 階粉；轉換開始時短暫亮白，再回到階段色。
+每次 Combo 增加仍於節拍跳動；Combo=0 隱藏標題和數字。
+V3 另外保留「音樂 N/4」提示；斷 Combo 後顯示「已保留」，方便分辨兩種進度。
+手動試聽顯示「試聽」，不把暫時手動階段當作永久解鎖。
+
+設定與資產
+V3 手動測試範圍 1–4，V2 為 1–5。恢復預設回到 V3 自動模式，不清除本場解鎖。
+升階拍數分開保存 V3 與舊版調校；版本、音量與轉場設定會保存。
+舊 schema 1 音樂設定首次讀取時轉入 V3，保留音量與舊版升降拍數；之後尊重已保存版本。
+V3 使用既有獨立分軌銀行，以不同 runtime 混音矩陣播放，沒有重寫原曲或 V2 銀行。
+原曲某些段落的吉他演奏較少，因此實際升階的豐富程度仍受原曲編排影響；
+本次沒有把試聽用的 8 秒片段強制循環成整首歌曲，也未重編原曲。
+
+驗證入口
+Development Player 支援 --music-validation v3 / v3-waves / controls-v3 /
+normal-v3 / boss-early-v3 / boss-overtime-v3 / boss-defeat-v3 / prefs-v3。
+可用 --music-report 指定報告路徑。測試使用獨立偏好資料，不覆蓋玩家設定。
+v3.txt、v3-waves.txt、normal.txt、boss-overtime.txt 等記錄對應實測結果。
+fever.txt 為 Unity Editor 完整三角色 Fever 流程；PNG 為 HUD 與選單畫面。
+手把路徑使用 Input System 虛擬裝置驗證，非實體手把人工試玩。
+
+本輪完成結果
+Windows 建置成功（0 errors）。Editor 的 v3 與完整三角色 Fever 通過。
+Windows Player controls、v3-waves、normal、prefs、boss-overtime、boss-defeat 全數 PASS。
+跨波次使用實際 SpawnNextEnemyWave 路徑；一般戰鬥跑完三次原生循環與場景重載；
+Boss 加時跑到 Boss_End，二階僅觸發一次；戰敗停止雙事件並恢復時間倍率。
+雙事件快照比較出現過單次最大 22 ms 差，未發現持續漂移。
+prefs 模式只測讀取，音訊輸出由其他模式驗證。歷史共用測試訊息中的 V2 指分軌銀行；
+本輪日誌開頭 -v3 模式及 TestVersion 實際選用的是 LayeredV3。

@@ -1,0 +1,88 @@
+{
+  "status": "Offline audition only; no gameplay change",
+  "bpm": 121,
+  "event_start_seconds": 31.735537190082646,
+  "source_start_seconds": 31.78080802341598,
+  "phrase_seconds": 7.933884297520661,
+  "after_starts_seconds": 8.933884297520661,
+  "before": "Drums + bass",
+  "after": "Same drums + bass, plus guitar and texture residual",
+  "additional_synthesized_effects": false,
+  "target_integrated_lufs": -18.0,
+  "measurements": {
+    "after": {
+      "input_i": "-18.00",
+      "input_tp": "-7.97",
+      "input_lra": "1.20",
+      "input_thresh": "-28.00",
+      "output_i": "-17.52",
+      "output_tp": "-7.48",
+      "output_lra": "0.80",
+      "output_thresh": "-27.52",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.48"
+    },
+    "before": {
+      "input_i": "-17.99",
+      "input_tp": "-5.47",
+      "input_lra": "0.50",
+      "input_thresh": "-27.99",
+      "output_i": "-17.83",
+      "output_tp": "-5.46",
+      "output_lra": "0.60",
+      "output_thresh": "-27.83",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.17"
+    },
+    "added": {
+      "input_i": "-20.00",
+      "input_tp": "-8.78",
+      "input_lra": "3.60",
+      "input_thresh": "-30.00",
+      "output_i": "-16.87",
+      "output_tp": "-5.22",
+      "output_lra": "2.80",
+      "output_thresh": "-26.87",
+      "normalization_type": "dynamic",
+      "target_offset": "-1.13"
+    }
+  },
+  "original_files_unchanged": true,
+  "sha256": [
+    {
+      "Algorithm": "SHA256",
+      "Hash": "99A5E1952D532180F9E8F5D39D569D39913281F208E23904101B6D54FE9EEFBA",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\drums.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "DD6028DACABA198BCBC53FA8B755EF01E965DA2F8FD5383B7CEE85B7713C957D",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\bass.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "BB2018030DE3B91EE1E87233339A6677CDEC327AF8674B32FAF79C9ABEAEDCA8",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\guitar.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "0919D5510A2EB7C64F10A0112733FB9023AF3E4368EDFCB091C647843DB89B08",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\texture.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "88A169FD5459645BAB278B38938C926EF9007A5BBD8E5AB7522ECA70AFBFA525",
+      "Path": "D:\\Project2\\RhythmHunter\\Assets\\FightDemo\\Resources\\ComboMusicV2Bank.bytes"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "C07164F06ED87EAC42EC39DCC78D6E060B89D6D7BAD98EF46104767A13F59ED6",
+      "Path": "D:\\Project2\\RhythmHunter\\Assets\\StreamingAssets\\Master.bank"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "AD8731EB0BAE65C7802D0407232F7940351DF1FB8CDC2C7536A4BE33DFD3A5DC",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\FightSceneTest\\Assets\\Ritual Slam _120_3.mp3"
+    }
+  ]
+}

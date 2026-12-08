@@ -20,6 +20,7 @@ namespace RhythmHunter.FightDemoEditor
         static int phase, pausedPosition, lastPosition, beats, markers;
         static bool testBossJump;
         static bool testCombo;
+        static bool testLayers;
         static int bossJumpRawStart;
         static long lastBeat;
         static EVENT_CALLBACK callback;
@@ -47,6 +48,7 @@ namespace RhythmHunter.FightDemoEditor
                     string mode = File.ReadAllText("Temp/MusicSectionValidation.request").Trim();
                     testBossJump = mode.Contains("boss");
                     testCombo = mode.Contains("combo");
+                    testLayers = mode.Contains("layers");
                     try { File.Delete("Temp/MusicSectionValidation.request"); }
                     catch (IOException) { return; } // Request writer may still hold the file for this editor tick.
                     Begin();
@@ -59,7 +61,7 @@ namespace RhythmHunter.FightDemoEditor
                 if (phase == 2 && !clock.IsPlaying)
                 {
                     Check(!clock.MusicProgressionFilterAttached, "Combo DSP survived music shutdown");
-                    File.WriteAllText(resultFile, $"PASS: native FMOD loop twice, {beats} unique beats, {markers} markers, continuous timeline, pause/resume, fade stop; marker metadata and parameter verified. Boss jump tested: {testBossJump}. Combo DSP/gain tested: {testCombo}.");
+                    File.WriteAllText(resultFile, $"PASS: native FMOD loop twice, {beats} unique beats, {markers} markers, continuous timeline, pause/resume, fade stop; marker metadata and parameter verified. Boss jump tested: {testBossJump}. Combo DSP/gain tested: {testCombo}. V2 bank: {testLayers}.");
                     Cleanup(); return;
                 }
                 Check(clock.TryGetTimelinePositionMs(out int now), "Clock missing position");
@@ -133,7 +135,18 @@ namespace RhythmHunter.FightDemoEditor
             Ok(system.loadBankFile(Path.Combine(bankRoot, "Master.bank"), LOAD_BANK_FLAGS.NORMAL, out _));
             const string path = "event:/Ritual Slam _120_3";
             Ok(system.getEvent(path, out var description));
+            if (testLayers)
+            {
+                Ok(system.loadBankFile(Path.GetFullPath("Assets/FightDemo/Resources/ComboMusicV2Bank.bytes"), LOAD_BANK_FLAGS.NORMAL, out _));
+                Ok(system.getEventByID(FMOD.GUID.Parse("{fcf3ae75-47fb-50e1-9ae4-5575af308a93}"),out description));
+            }
             Ok(description.createInstance(out var instance));
+            if (testLayers)
+            {
+                Ok(instance.setParameterByName("OriginalGainDb",-80,true));
+                foreach (string stem in new[] { "Drums", "Bass", "Guitar", "Texture" })
+                    Ok(instance.setParameterByName(stem + "GainDb",0,true));
+            }
             root = new GameObject("MusicSectionValidation") { hideFlags = HideFlags.HideAndDontSave };
             root.SetActive(false);
             clock = root.AddComponent<FmodBeatClock>();

@@ -1,0 +1,46 @@
+0.00s: Start opening; 6000.3.21f1; Editor=True
+1.22s: Opening sample: entrance=True combo=0 intensity=0 state=STARTING/STARTING mix=0,0,0,0,0,1,1
+3.90s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.17s: Opening sample: entrance=True combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.22s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.22s: Opening baseline=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.26s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.28s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.32s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.34s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.36s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.39s: Opening sample: entrance=False combo=0 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.47s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.49s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.52s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.55s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.58s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.61s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.63s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.65s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.69s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.71s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.73s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.75s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.78s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.80s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.82s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.84s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.87s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.89s: Opening sample: entrance=False combo=1 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.91s: Opening sample: entrance=False combo=2 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.93s: Opening sample: entrance=False combo=2 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+5.95s: Opening sample: entrance=False combo=4 intensity=0 state=PLAYING/PLAYING mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+6.95s: Opening sample: entrance=False combo=6 intensity=0.1516634 state=PLAYING/PLAYING mix=-80,3.018346,2.400844,-10.5995,-5.89185,0,0.673
+7.98s: Opening sample: entrance=False combo=8 intensity=0.2575484 state=PLAYING/PLAYING mix=-80,2.569098,2.569098,-7.881309,-4.362828,0,0.673
+9.00s: Opening sample: entrance=False combo=10 intensity=0.5 state=PLAYING/PLAYING mix=-80,1.66,1.66,-3.532746,-2.081734,0,0.673
+10.01s: Opening sample: entrance=False combo=12 intensity=0.5148497 state=PLAYING/PLAYING mix=-80,1.618964,1.618964,-3.403115,-2.006875,0,0.673
+11.01s: Opening sample: entrance=False combo=14 intensity=0.75 state=PLAYING/PLAYING mix=-80,0.7200003,0.7200003,-1.2182,-0.6916208,0,0.673
+12.03s: Opening sample: entrance=False combo=16 intensity=0.7737784 state=PLAYING/PLAYING mix=-80,0.6650156,0.6650156,-1.10892,-0.6303321,0,0.673
+13.05s: Opening sample: entrance=False combo=16 intensity=1 state=PLAYING/PLAYING mix=-80,0,0,0,0,0,0.673
+13.84s: Full=-80,0,0,0,0,0,0.673
+14.08s: Opening sample: entrance=False combo=0 intensity=1 state=PLAYING/PLAYING mix=-80,0,0,0,0,0,0.673
+15.09s: Opening sample: entrance=False combo=0 intensity=0.6714399 state=PLAYING/PLAYING mix=-80,0.9592119,0.9592119,-1.69875,-0.9887227,0,0.673
+16.10s: Opening sample: entrance=False combo=0 intensity=0.03413898 state=PLAYING/PLAYING mix=-80,3.389347,2.225434,-14.14759,-7.581486,0,0.673
+16.91s: After damage=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+16.91s: PASS opening; max original/V2 drift=0 ms; beats=32; audio=True

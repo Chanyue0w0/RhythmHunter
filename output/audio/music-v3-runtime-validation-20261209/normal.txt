@@ -1,0 +1,12 @@
+0.00s: Start normal-v3; 6000.3.21f1; Editor=False
+1.48s: Normal no-deadline loop armed
+5.28s: Pause/resume passed
+65.26s: Native wrap 63468 -> 47621
+65.26s: Loop 1: switching to real original
+66.26s: Back to LayeredV3 without restart
+81.10s: Native wrap 63450 -> 47604
+81.91s: Pause/resume passed
+97.76s: Native wrap 63456 -> 47610
+97.77s: Three natural native wraps; settings saved; reloading scene
+98.63s: Reload, persisted profile, time and V2 playback passed
+98.63s: PASS normal; max original/V2 drift=22 ms; beats=194; audio=True

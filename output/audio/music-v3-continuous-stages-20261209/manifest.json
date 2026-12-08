@@ -1,0 +1,98 @@
+{
+  "phrase_frames": 349884,
+  "note": "Four actual source groups, not five distinct clean instrument stems. Texture is a residual mixture. Each stage held 16 beats for audition, not final gameplay thresholds.",
+  "status": "offline review only; not integrated",
+  "phrase_seconds": 7.933877551020408,
+  "measurements": {
+    "input_i": "-18.00",
+    "input_tp": "-6.59",
+    "input_lra": "4.70",
+    "input_thresh": "-28.03",
+    "output_i": "-16.36",
+    "output_tp": "-4.35",
+    "output_lra": "2.00",
+    "output_thresh": "-26.36",
+    "normalization_type": "dynamic",
+    "target_offset": "-1.64"
+  },
+  "protected_sha256": [
+    {
+      "Algorithm": "SHA256",
+      "Hash": "99A5E1952D532180F9E8F5D39D569D39913281F208E23904101B6D54FE9EEFBA",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\drums.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "DD6028DACABA198BCBC53FA8B755EF01E965DA2F8FD5383B7CEE85B7713C957D",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\bass.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "BB2018030DE3B91EE1E87233339A6677CDEC327AF8674B32FAF79C9ABEAEDCA8",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\guitar.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "0919D5510A2EB7C64F10A0112733FB9023AF3E4368EDFCB091C647843DB89B08",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\ComboMusicV2\\Assets\\texture.wav"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "88A169FD5459645BAB278B38938C926EF9007A5BBD8E5AB7522ECA70AFBFA525",
+      "Path": "D:\\Project2\\RhythmHunter\\Assets\\FightDemo\\Resources\\ComboMusicV2Bank.bytes"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "C07164F06ED87EAC42EC39DCC78D6E060B89D6D7BAD98EF46104767A13F59ED6",
+      "Path": "D:\\Project2\\RhythmHunter\\Assets\\StreamingAssets\\Master.bank"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "AD8731EB0BAE65C7802D0407232F7940351DF1FB8CDC2C7536A4BE33DFD3A5DC",
+      "Path": "D:\\Project2\\RhythmHunter\\ProjectFMOD\\FightSceneTest\\Assets\\Ritual Slam _120_3.mp3"
+    },
+    {
+      "Algorithm": "SHA256",
+      "Hash": "4F0451F1399F7FCAA0E82BC74ECE8128986F8CACF1903E51A4E6F170338BCD5A",
+      "Path": "D:\\Project2\\RhythmHunter\\Assets\\RhythmDemo\\Scripts\\FmodBeatClock.Layers.cs"
+    }
+  ],
+  "transition_beats": 1,
+  "timeline": [
+    {
+      "stage": 1,
+      "seconds": 0,
+      "action": "鼓：節奏基底"
+    },
+    {
+      "stage": 2,
+      "seconds": 7.933877551020408,
+      "action": "加入貝斯，鼓保留"
+    },
+    {
+      "stage": 3,
+      "seconds": 15.867755102040816,
+      "action": "加入吉他，鼓／貝斯保留"
+    },
+    {
+      "stage": 4,
+      "seconds": 23.801632653061223,
+      "action": "加入其他伴奏，完整音樂"
+    },
+    {
+      "stage": 4,
+      "seconds": 31.73551020408163,
+      "action": "模擬受傷：Combo 歸零；音樂不變"
+    },
+    {
+      "stage": 4,
+      "seconds": 47.603265306122445,
+      "action": "試聽結束"
+    }
+  ],
+  "post_damage_phrases_sample_identical": true,
+  "original_and_v2_unchanged": true,
+  "duration_seconds": 47.603265306122445,
+  "bpm": 121,
+  "common_gain_db": -0.4800000000000004
+}

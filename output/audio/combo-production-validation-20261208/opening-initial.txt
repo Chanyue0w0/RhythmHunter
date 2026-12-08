@@ -1,0 +1,19 @@
+0.00s: Start opening; 6000.3.21f1; Editor=True
+0.45s: Opening sample: entrance=True combo=0 intensity=0 mix=0,0,0,0,0,1,1
+2.20s: Opening sample: entrance=True combo=0 intensity=0 mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+2.32s: Opening baseline=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+3.20s: Opening sample: entrance=False combo=2 intensity=0 mix=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+4.20s: Opening sample: entrance=False combo=4 intensity=0.003560682 mix=-80,3.54306,2.142287,-16.33477,-8.449066,0,0.673
+5.21s: Opening sample: entrance=False combo=6 intensity=0.25 mix=-80,2.57,2.57,-7.887575,-4.36575,0,0.673
+6.21s: Opening sample: entrance=False combo=8 intensity=0.25 mix=-80,2.57,2.57,-7.887575,-4.36575,0,0.673
+7.23s: Opening sample: entrance=False combo=10 intensity=0.4209101 mix=-80,1.975272,1.975272,-4.705855,-2.745552,0,0.673
+8.23s: Opening sample: entrance=False combo=12 intensity=0.5 mix=-80,1.66,1.66,-3.532746,-2.081734,0,0.673
+9.24s: Opening sample: entrance=False combo=14 intensity=0.6789561 mix=-80,1.016046,1.016046,-1.822063,-1.064332,0,0.673
+10.24s: Opening sample: entrance=False combo=16 intensity=0.7668124 mix=-80,0.6830935,0.6830935,-1.144507,-0.6503111,0,0.673
+11.25s: Opening sample: entrance=False combo=16 intensity=1 mix=-80,0,0,0,0,0,0.673
+12.04s: Full=-80,0,0,0,0,0,0.673
+12.25s: Opening sample: entrance=False combo=0 intensity=1 mix=-80,0,0,0,0,0,0.673
+13.25s: Opening sample: entrance=False combo=0 intensity=0.7088122 mix=-80,0.817842,0.817842,-1.407582,-0.8091539,0,0.673
+14.26s: Opening sample: entrance=False combo=0 intensity=0.05973059 mix=-80,3.283422,2.279052,-12.94343,-7.047585,0,0.673
+15.05s: After damage=-80,3.55,2.138379,-16.45,-8.491199,0,0.673
+15.05s: PASS opening; max original/V2 drift=21 ms; beats=29; audio=True

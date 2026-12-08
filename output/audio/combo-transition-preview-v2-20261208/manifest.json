@@ -1,0 +1,206 @@
+{
+  "version": "v2-offline-review-only",
+  "source": "ProjectFMOD\\FightSceneTest\\Assets\\Ritual Slam _120_3.mp3",
+  "source_sha256": "ad8731eb0bae65c7802d0407232f7940351df1fb8cdc2c7536a4be33dfd3a5dc",
+  "bpm": 121.0,
+  "model": "htdemucs_6s",
+  "source_start_event_seconds": 7.933884297520661,
+  "source_offset_seconds": 0.04527083333333334,
+  "loop_markers": {
+    "start": 47.6033125,
+    "end": 63.47108333333333
+  },
+  "loop_wrap_preview_seconds": [
+    55.53721088435374,
+    71.40498866213152
+  ],
+  "loop_bridge_ms": 8,
+  "sample_rate": 48000,
+  "common_output_gain_db": -0.4800000000000004,
+  "stage_weights": {
+    "01_Rhythm": [
+      1,
+      0.85,
+      0.1,
+      0.25
+    ],
+    "02_Build": [
+      1,
+      1,
+      0.3,
+      0.45
+    ],
+    "03_Drive": [
+      1,
+      1,
+      0.55,
+      0.65
+    ],
+    "04_High": [
+      1,
+      1,
+      0.8,
+      0.85
+    ],
+    "05_Full": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "stage_compensation_db": {
+    "01_Rhythm": 2.0,
+    "02_Build": 1.0199999999999996,
+    "03_Drive": 0.10999999999999943,
+    "04_High": -0.8299999999999983,
+    "05_Full": -1.5500000000000007
+  },
+  "events": [
+    {
+      "beat": 0,
+      "stage": 1,
+      "transition_beats": 0,
+      "label": "起始／第 1 階",
+      "seconds": 0.0
+    },
+    {
+      "beat": 8,
+      "stage": 2,
+      "transition_beats": 2,
+      "label": "升至第 2 階",
+      "seconds": 3.9669421487603307
+    },
+    {
+      "beat": 16,
+      "stage": 3,
+      "transition_beats": 2,
+      "label": "升至第 3 階",
+      "seconds": 7.933884297520661
+    },
+    {
+      "beat": 32,
+      "stage": 4,
+      "transition_beats": 2,
+      "label": "升至第 4 階",
+      "seconds": 15.867768595041323
+    },
+    {
+      "beat": 48,
+      "stage": 5,
+      "transition_beats": 2,
+      "label": "升至第 5 階／完整編曲",
+      "seconds": 23.801652892561982
+    },
+    {
+      "beat": 64,
+      "stage": 1,
+      "transition_beats": 4,
+      "label": "模擬失誤／4 拍降回第 1 階",
+      "seconds": 31.735537190082646
+    },
+    {
+      "beat": 80,
+      "stage": 3,
+      "transition_beats": 2,
+      "label": "模擬重新累積／回到第 3 階",
+      "seconds": 39.66942148760331
+    },
+    {
+      "beat": 96,
+      "stage": 3,
+      "transition_beats": 0,
+      "label": "Fever 充能／保留第 3 階，持續 16 拍",
+      "seconds": 47.603305785123965
+    },
+    {
+      "beat": 112,
+      "stage": 5,
+      "transition_beats": 2,
+      "label": "Fever 成功／2 拍打開完整編曲",
+      "seconds": 55.53719008264463
+    },
+    {
+      "beat": 114,
+      "stage": 5,
+      "transition_beats": 0,
+      "label": "Fever 高潮／完整編曲維持 30 拍",
+      "seconds": 56.52892561983471
+    },
+    {
+      "beat": 144,
+      "stage": 3,
+      "transition_beats": 4,
+      "label": "Fever 結束／4 拍返回第 3 階",
+      "seconds": 71.40495867768595
+    },
+    {
+      "beat": 160,
+      "stage": 4,
+      "transition_beats": 2,
+      "label": "正常戰鬥繼續／升至第 4 階",
+      "seconds": 79.33884297520662
+    }
+  ],
+  "fever_focus_start_seconds": 43.63636363636364,
+  "exports": {
+    "01_Continuous_Progression_Fever": {
+      "duration_seconds": 87.27272916666666,
+      "frames": 4189091,
+      "wav_lufs": "-18.00",
+      "wav_true_peak": "-5.51",
+      "mp3_lufs": "-17.99",
+      "mp3_true_peak": "-5.50"
+    },
+    "02_Fever_Focus": {
+      "duration_seconds": 31.735541666666666,
+      "frames": 1523306,
+      "wav_lufs": "-17.72",
+      "wav_true_peak": "-6.63",
+      "mp3_lufs": "-17.72",
+      "mp3_true_peak": "-6.77"
+    },
+    "03_Original_SameTimeline": {
+      "duration_seconds": 87.27272916666666,
+      "frames": 4189091,
+      "wav_lufs": "-18.20",
+      "wav_true_peak": "-7.94",
+      "mp3_lufs": "-18.20",
+      "mp3_true_peak": "-7.89"
+    }
+  },
+  "source_reconstruction_max_error": 0.0,
+  "fever_full_reference_max_error": 1.1102230246251565e-16,
+  "protected_files_unchanged": {
+    "ProjectFMOD\\FightSceneTest\\Assets\\Ritual Slam _120_3.mp3": "ad8731eb0bae65c7802d0407232f7940351df1fb8cdc2c7536a4be33dfd3a5dc",
+    "ProjectFMOD\\FightSceneTest\\Metadata\\Event\\{6eee4bf1-1dfb-4dbe-a009-827539738fb6}.xml": "e1ebe94cfb8d5fecbc873bad4a52d78689bb80badb4b803ec31a9b944eaa3512",
+    "output\\audio\\combo-preview-20261208\\00_Original.mp3": "8253f7cdd55d93951e0ac9365fde2809ddd6caf89d9202ea55cb8592ad7224ea",
+    "output\\audio\\combo-preview-20261208\\00_Original.wav": "dc9a7ae4b1ed16e37c0bbb3b9b007699e681ed6eb46c9a6efe057a4dc2247f17",
+    "output\\audio\\combo-preview-20261208\\01_Rhythm.mp3": "91eca92f50cfe5311885027e0da483865b9de3d34c8f217c4ec2894cef0b7f1f",
+    "output\\audio\\combo-preview-20261208\\01_Rhythm.wav": "31b89404cf97cc05f03f951211a90d579e1fc1ddbdda10e8ef081fb5357a88b5",
+    "output\\audio\\combo-preview-20261208\\02_Build.mp3": "59f735eb97fea6cf69a670ef05157bf1f361cf740d940ccd40ee93a57cbd8a17",
+    "output\\audio\\combo-preview-20261208\\02_Build.wav": "2f55478331410927cc98cea44085f8e84c7806da71dd11cdb3a719593c70351d",
+    "output\\audio\\combo-preview-20261208\\03_Drive.mp3": "92728ba41fb64c4c901ac412f726782aceac42f43b28fe061f877ef15f696c2c",
+    "output\\audio\\combo-preview-20261208\\03_Drive.wav": "cc0b05e16996a074ee0c9bb148213a3807f24b26ce9b9510d141503d0dba4060",
+    "output\\audio\\combo-preview-20261208\\04_High.mp3": "06212ca94be6f0f65cccceca603cabcc4193f6dc0398338b41a033007b3a5b8f",
+    "output\\audio\\combo-preview-20261208\\04_High.wav": "e343268406a6c50634fe2252416daff65abb0f535e3fac9931a59f43d4a3a1bd",
+    "output\\audio\\combo-preview-20261208\\05_Full.mp3": "8253f7cdd55d93951e0ac9365fde2809ddd6caf89d9202ea55cb8592ad7224ea",
+    "output\\audio\\combo-preview-20261208\\05_Full.wav": "dc9a7ae4b1ed16e37c0bbb3b9b007699e681ed6eb46c9a6efe057a4dc2247f17",
+    "output\\audio\\combo-preview-20261208\\FiveStage_Comparison.mp3": "83db107303f4ae6b25365c92ef01ee9faca865fc3ac6eee418de99ab2194c492",
+    "output\\audio\\combo-preview-20261208\\FiveStage_Comparison.wav": "b89570e17d7a27769bdc193df065f042fba6240c0ce16604444345503732e009",
+    "output\\audio\\combo-preview-20261208\\manifest.json": "d79d85c7f933b5d61ed8ca6f5564ef01447d30a4981f9c5b156299713a8114fb",
+    "output\\audio\\combo-preview-20261208\\stem-check\\bass.wav": "4a8d1afa5ef046f808441be96303c66a0e0be5c16384e385d473eb9654db4578",
+    "output\\audio\\combo-preview-20261208\\stem-check\\drums.wav": "a58ea0c22306c6173a3904f138017f572341f0b3ddf61e8a5a699ba7afb75fdb",
+    "output\\audio\\combo-preview-20261208\\stem-check\\guitar.wav": "b4764221069fee576616a28b605b7d959ff14dec48197e50adc7b8aa41be0154",
+    "output\\audio\\combo-preview-20261208\\stem-check\\texture.wav": "d9997653df004d6c1d853191bf0de9d39d69baa52e64c0ad11c9f2d349c5c20d",
+    "output\\audio\\combo-preview-20261208\\試聽說明.txt": "f753b16777689f06c079dd3e17afeb1e3df69ebf13c64f812620267428cb225e",
+    "ProjectFMOD\\FightSceneTest\\build\\Desktop\\Master.bank": "c07164f06ed87eac42ec39dcc78d6e060b89d6d7bad98ef46104767a13f59ed6",
+    "ProjectFMOD\\FightSceneTest\\build\\Desktop\\Master.strings.bank": "c7b335c61f30d0d98edc56b507a64f00140f53354a974b830167b0614ae57bc5"
+  },
+  "limitations": [
+    "AI estimates, not original multitracks",
+    "Offline scripted scenario, not gameplay integration",
+    "Fever opens the original full arrangement; no newly composed chorus",
+    "Subjective listening approval pending"
+  ]
+}

@@ -49,7 +49,7 @@ namespace RhythmHunter.RhythmDemo
         public bool DisableOvertimeMusic()
         {
             if (!musicInstance.isValid()) return false;
-            var result = musicInstance.setParameterByName(overtimeParameter, 0, true);
+            var result = SetMusicLoopParameter(0);
             if (result != RESULT.OK) { ReportError("Cannot leave Overtime: " + result); return false; }
             OvertimeMusicEnabled = false;
             return true;
@@ -72,7 +72,7 @@ namespace RhythmHunter.RhythmDemo
             if (musicInstance.getSystem(out var system) != RESULT.OK) return false;
             system.flushCommands();
             if (!TryGetTimelinePositionMs(out int before)) return false;
-            if (!DisableOvertimeMusic() || musicInstance.setTimelinePosition(bossJumpTarget) != RESULT.OK) return false;
+            if (!DisableOvertimeMusic() || SetMusicTimelinePosition(bossJumpTarget) != RESULT.OK) return false;
             system.flushCommands();
             while (pendingBeats.TryDequeue(out _)) { }
             while (pendingMarkers.TryDequeue(out _)) { }
@@ -150,7 +150,7 @@ namespace RhythmHunter.RhythmDemo
         public bool EnableOvertimeMusic()
         {
             if (!musicInstance.isValid() || !HasSectionMarkers) return false;
-            var result = musicInstance.setParameterByName(overtimeParameter, 1, true);
+            var result = SetMusicLoopParameter(1);
             if (result != RESULT.OK) { ReportError("Overtime parameter unavailable; rebuild FMOD banks: " + result); return false; }
             OvertimeMusicEnabled = true;
             return true;
@@ -177,7 +177,7 @@ namespace RhythmHunter.RhythmDemo
             if (bossJumpAwaitingNative)
             {
                 // flushCommands acknowledges command submission, not the mixer timeline snapshot.
-                if (raw < bossJumpTarget) { musicInstance.setVolume(0); return; }
+                if (raw < bossJumpTarget) { SetEventMusicVolume(0); return; }
                 while (pendingBeats.TryDequeue(out _)) { }
                 while (pendingMarkers.TryDequeue(out _)) { }
                 lastRawBeat = bossJumpTarget;
@@ -220,7 +220,7 @@ namespace RhythmHunter.RhythmDemo
                 if (raw >= normalEndMs) { StopMusic(); return; }
             }
             sectionGain = gain;
-            musicInstance.setVolume(musicVolume * sectionGain * ProgressionGain);
+            SetEventMusicVolume(musicVolume * sectionGain * ProgressionGain);
         }
         private void ResetMusicSections()
         {

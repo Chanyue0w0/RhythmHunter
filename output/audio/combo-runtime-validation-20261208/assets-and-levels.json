@@ -1,0 +1,37 @@
+{
+  "protected_files_unchanged": {
+    "ProjectFMOD\\FightSceneTest\\Assets\\Ritual Slam _120_3.mp3": true,
+    "ProjectFMOD\\FightSceneTest\\Metadata\\Event\\{6eee4bf1-1dfb-4dbe-a009-827539738fb6}.xml": true,
+    "output\\audio\\combo-preview-20261208\\00_Original.mp3": true,
+    "output\\audio\\combo-preview-20261208\\00_Original.wav": true,
+    "output\\audio\\combo-preview-20261208\\01_Rhythm.mp3": true,
+    "output\\audio\\combo-preview-20261208\\01_Rhythm.wav": true,
+    "output\\audio\\combo-preview-20261208\\02_Build.mp3": true,
+    "output\\audio\\combo-preview-20261208\\02_Build.wav": true,
+    "output\\audio\\combo-preview-20261208\\03_Drive.mp3": true,
+    "output\\audio\\combo-preview-20261208\\03_Drive.wav": true,
+    "output\\audio\\combo-preview-20261208\\04_High.mp3": true,
+    "output\\audio\\combo-preview-20261208\\04_High.wav": true,
+    "output\\audio\\combo-preview-20261208\\05_Full.mp3": true,
+    "output\\audio\\combo-preview-20261208\\05_Full.wav": true,
+    "output\\audio\\combo-preview-20261208\\FiveStage_Comparison.mp3": true,
+    "output\\audio\\combo-preview-20261208\\FiveStage_Comparison.wav": true,
+    "output\\audio\\combo-preview-20261208\\manifest.json": true,
+    "output\\audio\\combo-preview-20261208\\stem-check\\bass.wav": true,
+    "output\\audio\\combo-preview-20261208\\stem-check\\drums.wav": true,
+    "output\\audio\\combo-preview-20261208\\stem-check\\guitar.wav": true,
+    "output\\audio\\combo-preview-20261208\\stem-check\\texture.wav": true,
+    "output\\audio\\combo-preview-20261208\\\u8a66\u807d\u8aaa\u660e.txt": true,
+    "ProjectFMOD\\FightSceneTest\\build\\Desktop\\Master.bank": true,
+    "ProjectFMOD\\FightSceneTest\\build\\Desktop\\Master.strings.bank": true
+  },
+  "pcm_stage_peaks_at_volume_1": [
+    0.7564454078674316,
+    0.6794413328170776,
+    0.6148160099983215,
+    0.5603191256523132,
+    0.5576158761978149
+  ],
+  "default_music_volume": 0.673,
+  "note": "PCM source-stage peak check before bank codec; actual FMOD output verified by Fever test."
+}

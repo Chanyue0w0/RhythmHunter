@@ -1,0 +1,1 @@
+PASS: Three ten-beat performances; warrior 50 HP, mage 20 HP, skeleton 20 HP per enemy; three zero-damage bombs, common airborne height, twenty three-target volleys; pause; landing/Idle; mage weaken frozen through skeleton; tutorial victory and next stage. Screenshots saved. Layer mode=v3, Fever music full, audio output detected: True

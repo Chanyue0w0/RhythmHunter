@@ -1,0 +1,53 @@
+Ritual Slam V2 實戰測試版（2026-12-08）
+
+啟動
+Builds/CombatMusicV2/RhythmHunter.exe
+直接開啟即可正常遊玩，請保留同資料夾內所有配套檔案。
+Unity 場景：Assets/FightDemo/Scenes/Art2_FightScene.unity。
+
+一般戰鬥循環
+原 FMOD 事件負責節拍與段落；V2 分軌事件同步播放。
+一般戰鬥在約 63.471 秒回到 47.603 秒，重複原生 Overtime 區間。
+無限時關卡也啟用此循環，不會自行落入 Boss 音樂。
+只有 Ritual Slam _120_3 啟用 V2；原 MP3、原事件和原 Master.bank 保留。
+
+漸進與 Fever
+預設 V2。Combo 4／8／12／16 分別提高音樂階段。
+開場低階已套用後續確認的較簡單版本：鼓 70%、貝斯 35%、吉他 5%、背景 15%，
+移除原低階音量補償，隨 Combo 逐步加回樂器；滿階編曲保持不變。
+第 16 次成功對拍達到滿階目標，預設再以 2 拍漸變至完整音樂。
+未按保留 Combo；輸入 Miss 或實際受到護甲／HP 傷害才中斷。
+中斷後預設 4 拍降階。Combo 為 0 時隱藏，增加時於節拍跳動。
+Fever 與 Boss 二階使用完整編曲；沒有新增另一首高潮曲或新副歌。
+
+Inspector 與 ESC 調整
+戰鬥物件的 FightCombatController 可調整 Music Version、Music Testing、
+Manual Music Stage、Battle Music Volume、Music Rise Beats、Music Fall Beats。
+ESC → 音樂版本 / 試聽：原版／濾波版／V2、五階手動測試、Fever 試聽、
+音量、升降拍數與恢復預設；返回戰鬥後聆聽，暫停期間音樂保持暫停。
+正常遊玩請選自動模式，手動／Fever 試聽會覆蓋 Combo 的音樂目標。
+版本、音量、升降拍數會保存至下次遊玩；手動／Fever 試聽模式不保存。
+Inspector 若要固定使用場景數值，關閉 Use Saved Music Settings。
+鍵盤使用方向鍵／Enter／ESC；手把使用方向鍵／A／B，START 開啟暫停。
+
+Boss
+提前清除第一階段：等待原 Normal_End 自然進入第二階段。
+超時：原生循環；加時內清除第一階段後淡出並跳入 Boss 段落。
+第二階段解除循環、音樂滿階；Boss_End 或戰敗停止兩個事件。
+暫停、恢復與戰敗減速同步作用於原事件與 V2。
+
+驗證資料
+同資料夾 switching.txt、fever.txt：Unity Editor 的版本切換與完整 Fever 流程。
+controls.txt：Windows Player 的虛擬 Input System 手把與鍵盤選單路徑。
+normal.txt：Windows Player 三次自然循環、切換、暫停、重開場景。
+boss-early.txt、boss-overtime.txt、boss-defeat.txt：Windows Player Boss 路徑。
+prefs.txt：全新 Player 程序讀取前一次保存的音樂設定。
+audio-audit.json：原檔雜湊與分軌重組／漸變峰值檢查。
+自動驗證偏好與玩家偏好分開儲存，不會把測試音量寫入玩家設定。
+實體手把尚未人工驗證；AI 分軌的主觀聽感仍請實際遊玩確認。
+
+本輪結果
+Windows 建置成功，0 errors。
+switching、fever、controls、normal、boss-early、boss-overtime、boss-defeat、prefs 全數 PASS。
+原事件／V2 的部分讀取出現單次 22 ms 音訊執行緒快照差，未發現持續漂移。
+prefs 僅驗證新程序載入設定，於起播後立即結束；實際音訊輸出由其他流程驗證。

@@ -194,7 +194,7 @@ namespace RhythmHunter.RhythmDemo
                 ReleaseBeatTapping();
             if (beatTappingInstance.isValid())
                 beatTappingInstance.setVolume(Mathf.Clamp01(beatTappingVolume));
-            if (!paused) { ProcessPendingBeats(); UpdateMusicProgression(); UpdateMusicSections(); }
+            if (!paused) { ProcessPendingBeats(); UpdateLayerMix(); UpdateMusicProgression(); UpdateMusicSections(); }
         }
 
         private void OnDisable()
@@ -209,6 +209,7 @@ namespace RhythmHunter.RhythmDemo
             {
                 RESULT result = musicInstance.setPaused(value);
                 if (result != RESULT.OK) { ReportError("FMOD pause failed: " + result); return false; }
+                if (layersInstance.isValid()) layersInstance.setPaused(value);
             }
             paused = value;
             if (paused) ReleaseBeatTapping();
@@ -238,7 +239,7 @@ namespace RhythmHunter.RhythmDemo
             if (!musicInstance.isValid())
                 return;
 
-            RESULT result = musicInstance.setVolume(musicVolume * sectionGain * ProgressionGain);
+            RESULT result = SetEventMusicVolume(musicVolume * sectionGain * ProgressionGain);
             if (result != RESULT.OK)
                 ReportError($"FMOD failed to set music volume for '{musicEventPath}': {result}");
         }
@@ -250,6 +251,7 @@ namespace RhythmHunter.RhythmDemo
                 return;
 
             RESULT result = musicInstance.setPitch(musicPitch);
+            if (layersInstance.isValid()) layersInstance.setPitch(musicPitch);
             if (result != RESULT.OK)
                 ReportError($"FMOD failed to set music pitch for '{musicEventPath}': {result}");
         }
@@ -262,7 +264,9 @@ namespace RhythmHunter.RhythmDemo
             musicInstance.setPaused(paused);
             PrepareMusicSections();
 
+            PrepareLayerMusic();
             RESULT result = musicInstance.start();
+            if (result == RESULT.OK && layersInstance.isValid()) layersInstance.start();
             if (result != RESULT.OK)
             {
                 ReportError($"FMOD failed to start '{musicEventPath}': {result}");
@@ -345,14 +349,14 @@ namespace RhythmHunter.RhythmDemo
                 return;
             }
 
-            musicInstance = RuntimeManager.CreateInstance(musicEventPath);
+            musicInstance = CreateBattleMusicInstance();
             if (!musicInstance.isValid())
             {
                 ReportError($"FMOD event was not found: {musicEventPath}");
                 return;
             }
 
-            RESULT volumeResult = musicInstance.setVolume(musicVolume);
+            RESULT volumeResult = SetEventMusicVolume(musicVolume);
             if (volumeResult != RESULT.OK)
             {
                 ReportError($"FMOD failed to set music volume for '{musicEventPath}': {volumeResult}");
@@ -495,6 +499,7 @@ namespace RhythmHunter.RhythmDemo
                 musicInstance.clearHandle();
             }
 
+            ReleaseLayerBank();
             if (selfHandleAllocated)
             {
                 selfHandle.Free();

@@ -1,0 +1,11 @@
+0.00s: Start v3-waves; 6000.3.21f1; Editor=False
+1.73s: V3 drum-only opening; migration and input model passed
+5.27s: Unlocked stage 2 at successes=4
+10.59s: Pause/resume passed
+13.39s: Damage/silence retained music; Fever full + pause + return to unlocked stage passed
+16.46s: Unlocked stage 3 at successes=8
+17.27s: Pause/resume passed
+22.71s: Unlocked stage 4 at successes=16
+25.90s: Real next-wave spawn retained music unlocks
+31.91s: V2/V3 same-intensity switching, four manual stages, menu/reset and actual V3 output passed
+31.91s: PASS v3-waves; max original/V2 drift=22 ms; beats=58; audio=True

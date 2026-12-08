@@ -1,0 +1,10 @@
+0.00s: Start v3; 6000.3.21f1; Editor=False
+1.48s: V3 drums + quiet full-arrangement bed; migration and input model passed
+5.00s: Unlocked stage 2 at successes=4
+10.31s: Pause/resume passed
+13.12s: Damage/silence retained music; Fever full + pause + return to unlocked stage passed
+16.22s: Unlocked stage 3 at successes=8
+17.02s: Pause/resume passed
+22.47s: Unlocked stage 4 at successes=16
+31.67s: V2/V3 same-intensity switching, four manual stages, menu/reset and actual V3 output passed
+31.67s: PASS v3; max original/V2 drift=21 ms; beats=58; audio=True

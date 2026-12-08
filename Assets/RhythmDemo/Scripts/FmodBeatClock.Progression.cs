@@ -12,6 +12,8 @@ namespace RhythmHunter.RhythmDemo
         private ChannelGroup progressionGroup;
         private bool progressionEnabled, progressionErrorReported;
         private float progressionIntensity = 1;
+        private float appliedProgressionIntensity = float.NaN;
+        private float appliedLowCutoff = float.NaN;
         private float ProgressionGain => progressionEnabled
             ? Mathf.Pow(10, Mathf.Lerp(progressionLowGainDb, 0, progressionIntensity) / 20) : 1;
         public bool MusicProgressionFilterAttached => progressionFilter.hasHandle();
@@ -44,6 +46,9 @@ namespace RhythmHunter.RhythmDemo
                     return;
                 }
             }
+            if (Mathf.Approximately(appliedProgressionIntensity, progressionIntensity) && Mathf.Approximately(appliedLowCutoff, progressionLowCutoffHz)) return;
+            appliedProgressionIntensity = progressionIntensity;
+            appliedLowCutoff = progressionLowCutoffHz;
             float cutoff = Mathf.Exp(Mathf.Lerp(Mathf.Log(progressionLowCutoffHz), Mathf.Log(22000), progressionIntensity));
             progressionFilter.setParameterFloat((int)DSP_LOWPASS_SIMPLE.CUTOFF, cutoff);
             progressionFilter.setBypass(progressionIntensity >= .9999f);
@@ -51,6 +56,7 @@ namespace RhythmHunter.RhythmDemo
 
         private void ReleaseProgressionFilter()
         {
+            appliedProgressionIntensity = float.NaN;
             if (progressionFilter.hasHandle())
             {
                 if (progressionGroup.hasHandle()) progressionGroup.removeDSP(progressionFilter);

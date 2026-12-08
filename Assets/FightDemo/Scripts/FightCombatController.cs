@@ -423,6 +423,7 @@ namespace RhythmHunter.FightDemo
 
         private void Awake()
         {
+            LoadMusicSettings();
             waveEntrance = GetComponent<FightWaveEntrance>();
             bossEntrance = GetComponent<FightBossEntrance>();
             EnsureStatusIconPool();
@@ -487,6 +488,8 @@ namespace RhythmHunter.FightDemo
 
         private void OnDisable()
         {
+            SaveMusicSettings();
+            PlayerPrefs.Save();
             ResetMusicCombo();
             if (beatClock != null) beatClock.SetMusicProgression(1, false);
             RestoreDefeatPlayback();
@@ -530,6 +533,7 @@ namespace RhythmHunter.FightDemo
 
         public void SubmitHeroCommand(FightInputRouter.HeroCommand command)
         {
+            if (GetComponent<FightPauseController>()?.ConsumedMenuInputThisFrame == true) return;
             var fever = GetComponent<FightFeverController>();
             if (fever != null && fever.ConsumeCommand(command)) return;
             var tutorial = GetComponent<FightTutorialController>();
@@ -1252,6 +1256,7 @@ namespace RhythmHunter.FightDemo
             partyHp -= hpDamage;
             if (armorDamage > 0 || hpDamage > 0)
             {
+                musicCombo.Break();
                 ShowDamageNumber(tankSlot, armorDamage + hpDamage, true);
                 PartyDamageTaken?.Invoke(armorDamage, hpDamage);
             }

@@ -1,0 +1,1 @@
+PASS: actual RestartBattle scene reload from pause; time restored; isolated bank reloaded; default version restored; V2 switch and playback after reload.

@@ -1,0 +1,140 @@
+{
+  "source": "ProjectFMOD\\FightSceneTest\\Assets\\Ritual Slam _120_3.mp3",
+  "bpm": 121.0,
+  "source_offset_seconds": 0.04527083333333334,
+  "context_start": 11.946097279614325,
+  "context_beats": 64,
+  "excerpt_event_beat": 48,
+  "excerpt_beats": 32,
+  "excerpt_source_start": 23.846923725895316,
+  "excerpt_seconds": 15.867768595041323,
+  "source_sha256": "ad8731eb0bae65c7802d0407232f7940351df1fb8cdc2c7536a4be33dfd3a5dc",
+  "model": "htdemucs_6s",
+  "model_sources": [
+    "drums",
+    "bass",
+    "other",
+    "vocals",
+    "guitar",
+    "piano"
+  ],
+  "separation_sample_rate": 44100,
+  "model_files": {
+    "5c90dfd2-34c22ccb.th": "34c22ccb381c6f9fdbf324f04e1e2fe21aaaf293f5ded163a162697ff9a02ddd"
+  },
+  "target_lufs": -18.0,
+  "groups": [
+    "drums",
+    "bass",
+    "guitar",
+    "texture"
+  ],
+  "weights": {
+    "01_Rhythm": [
+      1,
+      0.85,
+      0.1,
+      0.25
+    ],
+    "02_Build": [
+      1,
+      1,
+      0.3,
+      0.45
+    ],
+    "03_Drive": [
+      1,
+      1,
+      0.55,
+      0.65
+    ],
+    "04_High": [
+      1,
+      1,
+      0.8,
+      0.85
+    ],
+    "05_Full": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "residual_rms_dbfs": -39.58139894570368,
+  "note": "AI-estimated stems, not original multitracks. Residual level is NOT a separation-quality score.",
+  "versions": {
+    "00_Original": {
+      "gain_db": -1.5500000000000007,
+      "measured_lufs": -18.0,
+      "true_peak_db": -7.67
+    },
+    "01_Rhythm": {
+      "gain_db": 2.0,
+      "measured_lufs": -18.0,
+      "true_peak_db": -6.17
+    },
+    "02_Build": {
+      "gain_db": 1.0199999999999996,
+      "measured_lufs": -18.0,
+      "true_peak_db": -6.51
+    },
+    "03_Drive": {
+      "gain_db": 0.10999999999999943,
+      "measured_lufs": -18.0,
+      "true_peak_db": -7.04
+    },
+    "04_High": {
+      "gain_db": -0.8299999999999983,
+      "measured_lufs": -17.99,
+      "true_peak_db": -7.43
+    },
+    "05_Full": {
+      "gain_db": -1.5500000000000007,
+      "measured_lufs": -18.0,
+      "true_peak_db": -7.67
+    }
+  },
+  "stem_rms_dbfs": {
+    "drums": -23.51831330807294,
+    "bass": -27.866906052245678,
+    "guitar": -34.12614715695141,
+    "texture": -25.729279491462606
+  },
+  "comparison_cues": [
+    {
+      "name": "01_Rhythm",
+      "start_seconds": 0.0
+    },
+    {
+      "name": "02_Build",
+      "start_seconds": 16.467791666666667
+    },
+    {
+      "name": "03_Drive",
+      "start_seconds": 32.935583333333334
+    },
+    {
+      "name": "04_High",
+      "start_seconds": 49.403375
+    },
+    {
+      "name": "05_Full",
+      "start_seconds": 65.87116666666667
+    }
+  ],
+  "comparison_duration": 81.73895833333333,
+  "comparison_mp3_measurements": {
+    "input_i": "-18.17",
+    "input_tp": "-6.06",
+    "input_lra": "1.50",
+    "input_thresh": "-28.18",
+    "output_i": "-17.86",
+    "output_tp": "-5.28",
+    "output_lra": "1.30",
+    "output_thresh": "-27.88",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.14"
+  },
+  "original_full_max_sample_difference": 0.0
+}

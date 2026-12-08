@@ -1,0 +1,8 @@
+0.00s: Start boss-defeat-v3; 6000.3.21f1; Editor=False
+11.66s: Boss phase one started
+12.46s: Pause/resume passed
+12.47s: Boss phase two entered
+13.05s: Phase two native section + chart + finale running
+17.08s: Actual lethal damage: testing defeat slowdown/fade
+19.03s: Boss defeat pitch/fade stopped both events; time restored
+19.03s: PASS boss-defeat; max original/V2 drift=11 ms; beats=33; audio=True

@@ -325,3 +325,90 @@ Combo 音樂漸進與左上角 UI（2026-12-08）
 - 驗證：Unity 編譯通過；邏輯測試涵蓋 60／120／150 BPM 與 -90／0／+90 ms 偏移。實際 Play Mode 52 次對拍、重複輸入、0 隱藏、拍點跳動、滿階、暫停、Fever 保留／升滿階、漏拍降階、重播與 DSP 清理通過；已檢視左上角畫面。
 - 音樂相容驗證：啟用 Combo DSP／音量後，原生加時循環兩輪、連續拍點、暫停恢復、Boss 跳段與停止淡出通過。主觀音色與跳動幅度仍供使用者試聽／遊玩確認。
 - 驗證入口：Rhythm Hunter/Diagnostics/Validate Combo Music（在一般三人戰鬥場景執行）；原 Music Sections 診斷支援 request 內容 boss-combo。
+
+Combo 分層音樂試聽：步驟 1、2（2026-12-08）
+- 原可用版本已 push：94dde3ff；遠端 FightPartyControl 與 codex/backup-combo-music-20261208 指向同一備份。
+- 本輪只產生離線試聽，不改遊戲與 FMOD Bank。使用本機 Demucs htdemucs_6s 對主曲約 32 秒上下文作分離，選原音檔約 23.85–39.71 秒的 8 小節樂句比較。
+- 分離音源組成鼓、貝斯、模型估計吉他、其餘伴奏四組；五階逐步增加伴奏比例，滿階以殘差補回維持原曲片段。這些是 AI 估計音軌，非作曲原始分軌；不保證完全無串音。
+- 交付 output/audio/combo-preview-20261208：原曲對照、五階各約 15.87 秒 WAV／MP3、約 81.74 秒五階對照、四組單獨音軌、試聽說明與 manifest。對照檔各階之間刻意留 0.6 秒空白，尚非升降階轉場示範。
+- 全部階級匹配約 -18 LUFS；立體聲、等長、無削波、MP3 峰值及滿階原曲重組檢查通過。主觀音質待使用者試聽確認；確認後才製作步驟 3 的連續轉場／Fever 試聽，再另行確認遊戲接入。
+- 可重製腳本 Tools/Audio/build_combo_preview.py；依賴與模型放 Temp 隔離環境，原始音檔未修改。
+
+Combo 分層音樂試聽 v2：步驟 3（2026-12-08）
+- 使用者已同意第一批五階試聽，要求製作連續升降階與 Fever 高潮；本輪完成後先確認音訊，再接入戰鬥。
+- 新版獨立放置 output/audio/combo-transition-preview-v2-20261208，保留原音檔、FMOD 事件／Bank 與 v1 試聽。24 個受保護檔案在製作前後 SHA-256 完全一致；Assets 與 ProjectFMOD 無此次變更。
+- 交付 87.27 秒連續版、31.74 秒 Fever 短版、相同時間軸原曲對照，均提供 WAV／MP3。五階權重及相對增益沿用 v1，升階 2 拍、降階 4 拍，Fever 充能 16 拍保留中階，成功後 2 拍開至完整編曲，維持 30 拍後回到中階。
+- 連續版 00:31.74 模擬失誤降階、00:47.60 開始 Fever 充能、00:55.54 成功開啟完整編曲、01:11.40 返回中階。沒有比較用空白；沿用原加時循環位置，在循環點用 8ms 交叉淡化，拍點與音檔長度不位移。
+- 數值驗證通過：各轉場係數連續、過渡後強度正確、滿階重組原曲、Fever 段與同時點原曲一致、立體聲及對照等長、WAV／MP3 無削波。連續版 -18.00 LUFS、WAV 真峰值 -5.51 dBTP；主觀轉場音質待使用者確認。
+- 明確限制：Fever 使用原曲完整編曲形成高潮，未另創作副歌；此為離線腳本示範，尚未實作新遊戲切換或宣稱完成遊戲內測試。
+- 使用者追加並保留至確認後接入：獨立音樂版本，不覆寫原檔；Inspector 與 ESC／START 共用切換及調整，包含原曲／現行濾波版／分層試驗版、自動 Combo／手動第 1–5 階／Fever 音樂強度預覽、音量與升降拍數、恢復預設。音樂測試不改實際 Combo、資源與技能傷害；預設保留現行版本。
+- 接入驗收必須涵蓋遊戲中同位置切換與暫停恢復、版本互斥不重複播放、手動／自動互切、Fever 前後、加時循環、Boss 跳段、重開，以及鍵鼠／搖桿操作。尚待這次試聽確認後才進行。
+- 可重製工具 Tools/Audio/build_combo_transition_preview.py；詳見 v2 資料夾內「試聽與切換規劃.txt」及 manifest.json。
+
+Combo 分層音樂 v2：戰鬥接入（2026-12-08）
+- 使用者已確認連續升降階與 Fever 試聽，授權接入戰鬥。獨立 FMOD 專案 ProjectFMOD/ComboMusicV2，以專用 ComboMusicV2Bank.bytes 載入；原 MP3、原事件、Master.bank／Master.strings.bank 及既有試聽檔均保留。
+- 三版本：Original 原版、Filtered 現行濾波版、LayeredV2 四組分軌。預設仍為 Filtered。原版與分軌放在同一個新事件，原曲音軌與分軌之間以 0.15 秒混音過渡，不重播、不重設節拍；沿用原生 121 BPM、加時循環及 Boss 標記。
+- Inspector：選取 Fight Combat Controller → Combo Music Progression。Music Version 選版本、Music Test Mode 選 Automatic／Manual Stage／Fever Preview，Manual Music Stage 選 1–5，Battle Music Volume 調音量；Rise／Fall Beats 調整升降拍數。
+- ESC／START →「音樂版本 / 試聽」：版本切換、自動／手動／Fever 試聽、階段 ±、音量 ±5%、升降拍數 ±0.5、恢復音樂預設、恢復播放並試聽。ESC／B 先返回主暫停頁；START 可直接恢復。按鈕沿用既有鍵鼠／搖桿導覽。
+- 手動與 Fever Preview 僅覆寫音樂目標，不增加 Combo、魔力或傷害。原版不隨階段改編；比較升降請選濾波版或 V2。實際 Fever 在 Automatic 模式保留充能強度，釋放／演出升滿，結束依 Combo 降回。
+- 暫停凍結歌曲與漸變；設定可以先選，恢復後開始轉場。音量可靜音到 0。預設音量沿用目前 Art2 場景 0.673，升 2 拍／降 4 拍。ESC 中的測試設定只在本次戰鬥有效，重開回 Inspector 預設；未寫入玩家偏好。
+- 支援曲目為 Ritual Slam _120_3；其他歌曲未製作分軌，V2 選項會回退濾波版並在選單顯示。分軌為 AI 估計，Fever 使用完整原曲編曲，並非新作副歌。離線預覽的 8 ms 循環修飾不另套進遊戲；遊戲保持原生 FMOD 循環。
+- Unity Editor 診斷入口新增 Rhythm Hunter/Diagnostics/Validate Layer Music；Music Sections 支援 boss-layers；FeverPlay.request 內容 layers 可檢驗完整 Fever 流程及音訊輸出。
+
+- 接入驗證完成：Unity 編譯、三版本雙向切換、五階手動升降、ESC Fever／升降拍數／恢復預設、音量／靜音、暫停時間軸凍結及恢復、完整三角色 Fever 滿階與實際音訊輸出、兩次原生加時循環及 Boss 跳段、音樂重播清理、實際 RestartBattle 場景重載皆通過。24 個原始／既有檔案雜湊不變。畫面與結果保存在 output/audio/combo-runtime-validation-20261208；本輪驗證限 Windows Unity Editor，按鈕自動呼叫與畫面檢視，未測實體手把或獨立打包版。
+
+Combo 規則調整（2026-12-08，取代先前漏拍歸零規則）
+- 五階門檻由 8／16／32／48 改為 4／8／12／16，並更新 Art2_FightScene 的序列化值；保留使用者目前選擇的 LayeredV2 與其他場景設定。
+- 第 16 次成功對拍將目標提升至完整音樂，沿用下一拍啟動、2 拍漸變；因此約第 16–18 拍完成全開，而非瞬間硬切。濾波版與分軌版共用此門檻。
+- 未按、隔數拍再按、暫停及 Fever 保留既有 Combo。移除漏拍逾時與跨拍自動歸零。
+- 正常戰鬥輸入判定 Miss 時歸零，包括同拍重按被節奏判定器判 Miss；NotReady 不歸零。實際扣除護甲或 HP 時歸零；0 傷害、關閉生命系統及完全擋下不觸發。
+- 中斷後 HUD 隱藏，音樂沿原 4 拍降階；場景重開／戰鬥重設仍初始化 Combo。
+- 本輪驗證：Unity 編譯通過；LayeredV2 與 Filtered 各自通過實際 16 次 Perfect、四個門檻、漏按保留、暫停／Fever 保留、0 傷害／關閉生命系統保留、護甲與 HP 實際損失歸零、重按與離拍 Miss 歸零、HUD 跳動與隱藏、降階及重播清理。結果位於 output/audio/combo-runtime-validation-20261208/combo-rules-v2.txt 與 combo-rules-filtered.txt。
+
+V2 實戰接入完善（2026-12-08）
+- 根因：FightLevelPlanner 原先把 stage.UseNormalEndDeadline 等條件當作是否啟用音樂循環；宣傳／一般無限時關卡傳入 false，使原生 Overtime 循環未啟用，音樂落入 Boss 段落。現在關卡一律啟用既有原生循環，戰鬥限時獨立；BossMusicStage 仍於提前過關解除循環自然接續，或加時過關時跳到 Normal_End。
+- 播放架構改為原 FMOD 事件持有所有節拍／標記／遊戲時間，V2 獨立事件同步啟停、暫停、音高、Overtime 參數與 Boss seek。原版／濾波版現在確實使用原事件；V2 時原事件靜音，分軌事件輸出。沒有第二套遊戲節拍計時器。
+- 主曲仍僅 Ritual Slam _120_3。原 MP3、原 FMOD 事件／Master 銀行未修改。V2 為預設與恢復預設版本；Fever 與 Boss 二階維持已確認的完整編曲高潮，未另創作副歌。
+- 版本、音量、升降拍數透過 PlayerPrefs 保存，重開／換關／重新開啟程式有效；手動階段與 Fever Preview 不儲存，避免測試模式帶入下一場。Inspector 的 Use Saved Music Settings 可關閉以純用場景設定。自動驗證使用獨立偏好 key，不污染玩家設定。
+- 暫停選單關閉當幀消耗輸入，避免 A／B 同時變成戰鬥指令而產生額外 Miss。沿用 4／8／12／16 Combo；漏按保留，Miss／實際護甲或 HP 損失中斷。
+- FMOD 分軌權重、音量與濾波參數僅於值變化時送出；偏好設定亦只在設定改變時更新。
+- 建置前 FightMusicBankGuard 檢查兩個 FMOD 專案的 TempoMarker／NamedMarker／LoopRegion／ParameterCondition，以及全部音軌的長度與 offset，避免不同步的事件設定進入打包版。
+- Windows Development Player：Builds/CombatMusicV2/RhythmHunter.exe。自動測試可加 --music-validation controls|normal|boss-early|boss-overtime|boss-defeat|prefs，並用 --music-report 指定報告資料夾；無參數即正常實戰遊玩。
+- 最新驗證資料：output/audio/combo-production-validation-20261208。41 個漸變位置的 PCM 峰值均低於 1，最高約 0.75645；滿階重組誤差小於 4.7e-7。此為數值音訊檢查，不代表 AI 分軌的主觀音色完全無串音。
+- 最終驗證：Windows 建置成功（0 errors）；獨立 Player 的 controls、normal、boss-early、boss-overtime、boss-defeat、prefs 全數 PASS。一般戰鬥三次自然循環、原版／濾波／V2 切換、暫停恢復、場景重載與跨程序設定保存均通過；Boss 提前／加時路徑完整播放至 Boss_End，二階僅觸發一次，戰敗同步減速淡出並恢復時間。雙事件比較曾有單次 22 ms 音訊執行緒快照差，未出現持續漂移。完整 Fever 另於 Unity Editor 驗證通過且偵測到實際 V2 音訊輸出。手把驗證使用 Input System 虛擬裝置，未宣稱實體硬體測試。使用方式見同資料夾的實戰測試說明.txt。
+
+V2 開場層次調整（2026-12-08，使用者確認試聽後套用）
+- 起播 PLAYING 狀態、入場結束的 0 Combo、滿階受傷後降回 0 Combo，實測分軌設定一致；未重現開場持續誤播滿階。
+- 問題在原低階 +3.55 dB 音量補償，使部分開頭片段的平均音量高於滿階。使用者確認 opening_current_candidate_full.wav 中間候選後，取消所有階段的額外增益補償。
+- 五階的鼓／貝斯／吉他／背景權重改為 [0.7,0.35,0.05,0.15]、[0.85,0.65,0.25,0.35]、[1,0.85,0.5,0.6]、[1,1,0.75,0.8]、[1,1,1,1]；低階與已確認候選相同。
+- 門檻仍為 4／8／12／16；升 2 拍、降 4 拍。Fever／Boss 二階維持滿階。僅調整 runtime 混音，不修改原音檔或 FMOD 銀行。
+- 新版驗證通過：Editor 三版本切換、五階、Fever 與暫停恢復；Windows Player 起播低階、16 次成功輸入升滿、實際扣血後降回相同低階及穩定事件音量。41 個插值位置的最大 PCM 峰值約 0.55762，滿階與原分軌總和相同。Windows 測試版已更新，報告位於 output/audio/combo-opening-check-20261208。
+
+V3 音樂解鎖與 HUD（2026-12-09）
+- BattleMusicVersion 新增 LayeredV3（值 3），保留 Original／Filtered／LayeredV2 的值與混音。
+- 使用同一獨立分軌事件資產，V3 矩陣為 [1,0,0,0]、[1,1,0,0]、[1,1,1,0]、[1,1,1,1]。
+- FightMusicCombo.TotalSuccesses 與 Count 分離；同拍只記一次，Miss／實際傷害只清 Count。
+  本場 4／8／16 次成功解鎖四階；普通波次不重設，重開／重建戰鬥重設。
+- V3 預設升階 1 拍，從下一拍開始。Fever 暫時滿階後回到已解鎖層次，Boss 二階滿階。
+- 分軌參數快取加入版本，確保 V2／V3 在同一強度切換時仍更新實際權重。
+- 音樂偏好升級 schema 2，一次性遷移至 V3，保留總音量與舊版調校；新增獨立 rewardRiseBeats。
+- Combo HUD 標題 36、數字最大 74；階段色淡藍／綠／金／粉，轉換開始時亮白 0.75 拍。
+  Combo=0 仍隱藏 Combo，另有 V3 階段提示表示已保留；手動覆蓋顯示試聽。
+- ESC 增加 V3 選項、本場解鎖與下一階所需成功次數；Inspector 仍支援版本、手動階段與轉場。
+- 建置路徑改為 Builds/CombatMusicV3，舊 V2 執行檔不覆蓋。報告：output/audio/music-v3-runtime-validation-20261209。
+- 原曲／原 FMOD／V2 銀行未改。這次接入完整原曲，不把約 8 秒試聽片段當作整首歌曲；
+  吉他較少的原曲片段，階段差異仍可能較弱，未另行重編或加入未確認的新音效。
+- V3 最終驗證：Editor 的 4／8／16 解鎖、實際受傷／重按 Miss 保留音樂、Fever 進退、
+  暫停、同強度版本切換及 HUD 字級／顏色通過，並檢視實際遊戲截圖；完整三角色 Fever 通過。
+  Windows 建置 0 errors；controls-v3、v3-waves、normal-v3、prefs-v3、boss-overtime-v3、
+  boss-defeat-v3 全部 PASS，涵蓋真實下一波生成、三次自然循環、場景重載、跨程序設定、
+  Boss 加時至曲尾與戰敗減速清理。單次快照差最大 22 ms，無持續漂移。
+
+V3 開場底樂調整（2026-12-09）
+- 使用者希望開場不只鼓聲；V3 未解鎖音軌由靜音改為 0.18 倍線性增益（約 -14.9 dB）。
+  四階矩陣為 [1,.18,.18,.18]、[1,1,.18,.18]、[1,1,1,.18]、[1,1,1,1]。
+- 鼓正常播放，整體原曲編排小聲墊底；升階將對應樂器帶到完整音量，不疊播另一份原曲。
+- Combo 與本場音樂累積分開、4／8／16 門檻、1 拍升階、受傷保留規則均不變。
+- 左上角第 1 階改標「鼓＋底樂」；先前鼓獨奏的離線試聽保留作歷史比較。
+- 更新後 Windows 建置 0 errors，V3 實測通過開場底樂、4／8／16 解鎖、受傷／Miss 保留、
+  Fever 進退、暫停及同強度 V2／V3 切換。結果：output/audio/music-v3-bed-validation-20261209/v3.txt。

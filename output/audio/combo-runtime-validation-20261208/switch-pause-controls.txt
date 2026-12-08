@@ -1,0 +1,1 @@
+PASS: three versions share event in both directions; five manual stages; four-beat fall; ESC Fever/rise/fall/reset buttons; volume/mute; pause freezes timeline/fade; resume to Fever; battle Fever/full and return; bank restart/cleanup.

@@ -1,0 +1,12 @@
+0.00s: Start normal; 6000.3.21f1; Editor=False
+1.47s: Normal no-deadline loop armed
+5.27s: Pause/resume passed
+65.22s: Native wrap 63468 -> 47621
+65.22s: Loop 1: switching to real original
+66.22s: Back to V2 without restart
+81.07s: Native wrap 63450 -> 47604
+81.87s: Pause/resume passed
+97.74s: Native wrap 63456 -> 47610
+97.74s: Three natural native wraps; settings saved; reloading scene
+98.61s: Reload, persisted profile, time and V2 playback passed
+98.61s: PASS normal; max original/V2 drift=22 ms; beats=194; audio=True

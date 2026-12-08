@@ -16,6 +16,8 @@ namespace RhythmHunter.FightDemo
         bool tutorialReading, appliedPause;
         public bool IsPaused { get; private set; }
         public bool MenuReady => overlay != null;
+        int lastMenuCloseFrame = -1;
+        public bool ConsumedMenuInputThisFrame => lastMenuCloseFrame == Time.frameCount;
 
         public void Configure(FmodBeatClock source, Canvas canvas, Font font)
         {
@@ -30,10 +32,13 @@ namespace RhythmHunter.FightDemo
             BuildHeroGuide(pauseContent, font);
             var hint = FightMenuUi.Label(pauseContent,"已暫停　｜　START / ESC 繼續　・　方向鍵／搖桿選擇　・　A 確認　・　B 返回",new Vector2(0,-336),new Vector2(1160,32),font,18);
             Center(hint.rectTransform);
-            var resume = FightMenuUi.Button(pauseContent,"繼續戰鬥",new Vector2(-170,-40),new Vector2(260,46),font,TogglePause);
+            var resume = FightMenuUi.Button(pauseContent,"繼續戰鬥",new Vector2(-360,-40),new Vector2(260,46),font,TogglePause);
             Center((RectTransform)resume.transform);
-            var restart = FightMenuUi.Button(pauseContent, "重新開始　[F9]", new Vector2(155,-40),new Vector2(300,46),font,RestartBattle);
+            var restart = FightMenuUi.Button(pauseContent, "重新開始　[F9]", new Vector2(0,-40),new Vector2(300,46),font,RestartBattle);
             Center((RectTransform)restart.transform);
+            var music = FightMenuUi.Button(pauseContent,"音樂版本 / 試聽",new Vector2(360,-40),new Vector2(300,46),font,() => ShowMusicPage(true));
+            Center((RectTransform)music.transform);
+            BuildMusicPage(panel, font);
             var selector = FightMenuUi.Rect("StageSelector", pauseContent, new Vector2(0, -80), Vector2.zero); Center(selector);
             BuildStageSelector(selector,font);
             FitPauseContent();
@@ -48,8 +53,10 @@ namespace RhythmHunter.FightDemo
 
         void Update()
         {
-            if (IsPaused) FitPauseContent();
+            if (IsPaused) { FitPauseContent(); RefreshMusicPage(); }
             if (restarting) return;
+            if (IsPaused && musicPageOpen && ((Gamepad.current?.buttonEast.wasPressedThisFrame ?? false) ||
+                (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false))) { ShowMusicPage(false); return; }
             if (IsPaused && (Gamepad.current?.buttonEast.wasPressedThisFrame ?? false)) { SetPaused(false); return; }
             if (Keyboard.current?.f9Key.wasPressedThisFrame ?? false)
             {
@@ -70,6 +77,9 @@ namespace RhythmHunter.FightDemo
             if (restarting) return;
             if (clock == null || value == IsPaused) return;
             IsPaused = value;
+            if (!value) lastMenuCloseFrame = Time.frameCount;
+            if (!value) { GetComponent<FightCombatController>()?.SaveMusicSettings(); PlayerPrefs.Save(); }
+            if (!value && musicPageOpen) ShowMusicPage(false);
             ApplyPauseState();
             if (overlay != null) { overlay.SetActive(value); if (value) overlay.transform.SetAsLastSibling(); }
         }

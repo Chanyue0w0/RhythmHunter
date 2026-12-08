@@ -1,0 +1,7 @@
+# Python 3.12; install torch/torchaudio from https://download.pytorch.org/whl/cpu first.
+torch==2.5.1
+torchaudio==2.5.1
+demucs==4.0.1
+soundfile==0.14.0
+scipy==1.18.1
+numpy==2.5.5

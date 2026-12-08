@@ -11,6 +11,13 @@ namespace RhythmHunter.FightDemo
         [SerializeField, Range(.1f, 1f)] private float comboHopBeats = .65f;
         private RectTransform comboHud;
         private Text comboNumber;
+        private Text comboTitle, musicStageText;
+        private int displayedMusicStage = -1;
+        private double musicStageFlashAt = double.NaN;
+        private static readonly Color[] MusicStageColors = {
+            new(.72f,.85f,1f), new(.25f,1f,.78f), new(1f,.76f,.22f), new(1f,.42f,.78f), new(.78f,.5f,1f)
+        };
+        private static readonly string[] MusicStageInstruments = { "鼓＋底樂", "＋貝斯", "＋吉他", "完整伴奏" };
         private double comboHopAt = double.NaN;
         private readonly System.Collections.Generic.Queue<double> comboPendingHops = new();
         private int displayedCombo = -1;
@@ -23,20 +30,42 @@ namespace RhythmHunter.FightDemo
             if (playerUiRoot == null || fight == null) return;
             if (comboHud == null)
             {
-                comboHud = FightMenuUi.Rect("ComboHud", playerUiRoot, comboHudPosition, new Vector2(220, 110));
+                comboHud = FightMenuUi.Rect("ComboHud", playerUiRoot, comboHudPosition, new Vector2(280, 132));
                 var font = healthText != null ? healthText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                var title = FightMenuUi.Label(comboHud, "COMBO", Vector2.zero, new Vector2(220, 30), font, 23);
-                title.alignment = TextAnchor.MiddleLeft; title.color = Gold;
-                comboNumber = FightMenuUi.Label(comboHud, "", new Vector2(0, -26), new Vector2(220, 76), font, 62);
+                comboTitle = FightMenuUi.Label(comboHud, "COMBO", Vector2.zero, new Vector2(280, 46), font, 36);
+                comboTitle.alignment = TextAnchor.MiddleLeft; comboTitle.fontStyle = FontStyle.Bold;
+                comboNumber = FightMenuUi.Label(comboHud, "", new Vector2(0, -42), new Vector2(280, 86), font, 74);
                 comboNumber.alignment = TextAnchor.MiddleLeft; comboNumber.fontStyle = FontStyle.Bold;
-                comboNumber.resizeTextForBestFit = true; comboNumber.resizeTextMinSize = 26; comboNumber.resizeTextMaxSize = 62;
+                comboNumber.resizeTextForBestFit = true; comboNumber.resizeTextMinSize = 26; comboNumber.resizeTextMaxSize = 74;
                 var outline = comboNumber.gameObject.AddComponent<Outline>();
                 outline.effectColor = new Color(0, 0, 0, .85f); outline.effectDistance = new Vector2(2, -2);
+                var titleOutline = comboTitle.gameObject.AddComponent<Outline>();
+                titleOutline.effectColor = outline.effectColor; titleOutline.effectDistance = new Vector2(1,-1);
+                musicStageText = FightMenuUi.Label(playerUiRoot,"",comboHudPosition + new Vector2(0,-140),new Vector2(380,36),font,21);
+                musicStageText.gameObject.name = "MusicStageHud";
+                musicStageText.alignment = TextAnchor.MiddleLeft;
+                var stageOutline = musicStageText.gameObject.AddComponent<Outline>();
+                stageOutline.effectColor = outline.effectColor; stageOutline.effectDistance = new Vector2(1,-1);
             }
             int count = fight.MusicComboCount;
             bool visible = count > 0 && !fight.BattleEnded;
             comboHud.gameObject.SetActive(visible);
             if (displayedCombo != count) { displayedCombo = count; comboNumber.text = count.ToString(); }
+            int stage = Mathf.Clamp(fight.PresentedMusicStage,1,fight.MusicStageCount);
+            bool hasBeat = fight.TryGetMusicBeatPosition(out double musicBeat);
+            if (displayedMusicStage != stage)
+            {
+                if (displayedMusicStage >= 0 && hasBeat) musicStageFlashAt = musicBeat;
+                displayedMusicStage = stage;
+            }
+            float flash = hasBeat ? Mathf.Clamp01(1-(float)(musicBeat-musicStageFlashAt)/.75f) : 0;
+            if (float.IsNaN(flash)) flash = 0;
+            var stageColor = Color.Lerp(MusicStageColors[stage-1],Color.white,flash*.8f);
+            comboTitle.color = comboNumber.color = musicStageText.color = stageColor;
+            musicStageText.gameObject.SetActive(fight.UsesRewardMusic && !fight.BattleEnded && hasBeat);
+            musicStageText.text = $"音樂 {stage}/{fight.MusicStageCount}  {MusicStageInstruments[Mathf.Min(3,stage-1)]}" +
+                (fight.MusicTesting != FightCombatController.MusicTestMode.Automatic ? " · 試聽" :
+                    count == 0 && stage == fight.UnlockedMusicStage && stage > 1 ? " · 已保留" : "");
             if (count == 0) { comboHopAt = double.NaN; comboPendingHops.Clear(); }
             if (fight.IsPaused || fight.TimingCalibrationActive) return;
             float hop = 0;

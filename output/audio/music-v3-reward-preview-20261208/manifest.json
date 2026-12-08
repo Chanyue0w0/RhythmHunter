@@ -1,0 +1,220 @@
+{
+  "status": "offline-review-only, not integrated",
+  "bpm": 121.0,
+  "sample_rate": 44100,
+  "v3_weights": [
+    [
+      1.0,
+      0.8,
+      0.3,
+      0.65
+    ],
+    [
+      1.0,
+      1.0,
+      0.3,
+      0.65
+    ],
+    [
+      1.0,
+      1.0,
+      0.75,
+      0.65
+    ],
+    [
+      1.0,
+      1.0,
+      1.0,
+      0.9
+    ],
+    [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  ],
+  "timeline": [
+    {
+      "beat": 0,
+      "seconds": 0.0,
+      "label": "起始基底；前 4 拍暖場"
+    },
+    {
+      "beat": 4,
+      "seconds": 1.983,
+      "label": "開始成功對拍"
+    },
+    {
+      "beat": 8,
+      "seconds": 3.967,
+      "label": "累積 4 次：貝斯／拍手節奏加入"
+    },
+    {
+      "beat": 12,
+      "seconds": 5.95,
+      "label": "累積 8 次：吉他與沙鈴加入"
+    },
+    {
+      "beat": 16,
+      "seconds": 7.934,
+      "label": "累積 12 次：背景與鈴鼓加入"
+    },
+    {
+      "beat": 20,
+      "seconds": 9.917,
+      "label": "累積 16 次：全階；2 拍完成轉場"
+    },
+    {
+      "beat": 28,
+      "seconds": 13.884,
+      "label": "模擬受傷：Combo 歸零，音樂保留"
+    },
+    {
+      "beat": 32,
+      "seconds": 15.868,
+      "label": "再次成功：短促獎勵點綴"
+    },
+    {
+      "beat": 36,
+      "seconds": 17.851,
+      "label": "模擬 Miss：音樂保留"
+    },
+    {
+      "beat": 40,
+      "seconds": 19.835,
+      "label": "再次成功點綴"
+    },
+    {
+      "beat": 48,
+      "seconds": 23.802,
+      "label": "Fever：額外鼓花／銅鈸"
+    },
+    {
+      "beat": 80,
+      "seconds": 39.669,
+      "label": "Fever 結束：只移除 Fever 層"
+    },
+    {
+      "beat": 96,
+      "seconds": 47.603,
+      "label": "試聽結束"
+    }
+  ],
+  "comparison_v3_start_seconds": 16.867768595041323,
+  "comparison_lufs": -18.0,
+  "reward_mix_gain": 3.5,
+  "new_layers": "Procedurally synthesized clap, shaker, tambourine, tom fills and crash; not extracted original stems.",
+  "stem_audit": {
+    "drums": {
+      "opening": {
+        "rms": 0.04144890233874321,
+        "peak": 0.3815215826034546
+      },
+      "normal_loop": {
+        "rms": 0.07250279933214188,
+        "peak": 0.37934422492980957
+      },
+      "boss": {
+        "rms": 0.022280681878328323,
+        "peak": 0.28044986724853516
+      }
+    },
+    "bass": {
+      "opening": {
+        "rms": 0.0026132832281291485,
+        "peak": 0.0336991548538208
+      },
+      "normal_loop": {
+        "rms": 0.04711640253663063,
+        "peak": 0.18086886405944824
+      },
+      "boss": {
+        "rms": 0.025126535445451736,
+        "peak": 0.1466372013092041
+      }
+    },
+    "guitar": {
+      "opening": {
+        "rms": 9.681920346338302e-05,
+        "peak": 0.0022951364517211914
+      },
+      "normal_loop": {
+        "rms": 0.0015723140677437186,
+        "peak": 0.0313030481338501
+      },
+      "boss": {
+        "rms": 0.0033347955904901028,
+        "peak": 0.04588794708251953
+      }
+    },
+    "texture": {
+      "opening": {
+        "rms": 0.0816170871257782,
+        "peak": 0.4910876750946045
+      },
+      "normal_loop": {
+        "rms": 0.06386534869670868,
+        "peak": 0.3892141580581665
+      },
+      "boss": {
+        "rms": 0.09511151164770126,
+        "peak": 0.4838840961456299
+      }
+    }
+  },
+  "measurements": {
+    "01_V3_Continuous": {
+      "input_i": "-18.00",
+      "input_tp": "-4.99",
+      "input_lra": "1.90",
+      "input_thresh": "-28.00",
+      "output_i": "-17.00",
+      "output_tp": "-4.48",
+      "output_lra": "1.60",
+      "output_thresh": "-27.00",
+      "normalization_type": "dynamic",
+      "target_offset": "-1.00"
+    },
+    "02_V2_then_V3_SameLoop": {
+      "input_i": "-17.93",
+      "input_tp": "-5.44",
+      "input_lra": "5.40",
+      "input_thresh": "-27.94",
+      "output_i": "-17.37",
+      "output_tp": "-4.41",
+      "output_lra": "4.80",
+      "output_thresh": "-27.40",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.63"
+    },
+    "03_NewRewardLayers_Solo": {
+      "input_i": "-24.04",
+      "input_tp": "-4.76",
+      "input_lra": "11.60",
+      "input_thresh": "-35.12",
+      "output_i": "-18.10",
+      "output_tp": "-2.00",
+      "output_lra": "5.40",
+      "output_thresh": "-28.96",
+      "normalization_type": "dynamic",
+      "target_offset": "0.10"
+    }
+  },
+  "protected_sha256": {
+    "ProjectFMOD\\FightSceneTest\\Assets\\Ritual Slam _120_3.mp3": "ad8731eb0bae65c7802d0407232f7940351df1fb8cdc2c7536a4be33dfd3a5dc",
+    "ProjectFMOD\\FightSceneTest\\Metadata\\Event\\{6eee4bf1-1dfb-4dbe-a009-827539738fb6}.xml": "e1ebe94cfb8d5fecbc873bad4a52d78689bb80badb4b803ec31a9b944eaa3512",
+    "Assets\\FightDemo\\Resources\\ComboMusicV2Bank.bytes": "88a169fd5459645bab278b38938c926ef9007a5bbd8e5ab7522eca70afbfa525",
+    "Assets\\StreamingAssets\\Master.bank": "c07164f06ed87eac42ec39dcc78d6e060b89d6d7bad98ef46104767a13f59ed6",
+    "Assets\\RhythmDemo\\Scripts\\FmodBeatClock.Layers.cs": "4f0451f1399f7fcaa0e82bc74ece8128986f8cacf1903e51a4e6f170338bcd5a",
+    "ProjectFMOD\\ComboMusicV2\\Assets\\bass.wav": "dd6028dacaba198bcbc53fa8b755ef01e965da2f8fd5383b7cee85b7713c957d",
+    "ProjectFMOD\\ComboMusicV2\\Assets\\drums.wav": "99a5e1952d532180f9e8f5d39d569d39913281f208e23904101b6d54fe9eefba",
+    "ProjectFMOD\\ComboMusicV2\\Assets\\guitar.wav": "bb2018030de3b91ee1e87233339a6677cdec327af8674b32faf79c9abeaedca8",
+    "ProjectFMOD\\ComboMusicV2\\Assets\\texture.wav": "0919d5510a2eb7c64f10a0112733fb9023af3e4368edfcb091c647843db89b08"
+  },
+  "checks": {
+    "damage_and_miss_hold_stage": true,
+    "full_preserved_after_fever": true,
+    "original_and_v2_unchanged": true
+  }
+}

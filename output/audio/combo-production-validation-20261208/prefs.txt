@@ -1,0 +1,3 @@
+0.00s: Start prefs; 6000.3.21f1; Editor=False
+1.51s: Saved version/volume/rise/fall restored in a new Player process; manual mode not persisted
+1.51s: PASS prefs; max original/V2 drift=0 ms; beats=2; audio=False

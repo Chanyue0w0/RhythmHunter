@@ -31,25 +31,19 @@ namespace RhythmHunter.FightDemoEditor
 
         static void ValidateModel()
         {
-            foreach (double bpm in new[] { 60d, 120, 150 })
-            foreach (double offset in new[] { -90d, 0, 90 })
             {
                 var model = new FightMusicCombo();
-                model.SetEligible(true, 0);
+                model.SetEligible(true);
                 Check(model.Accept(0) && model.Count == 1, "First beat");
                 Check(!model.Accept(0) && model.Count == 1, "Duplicate must not increment");
-                double late = (120 - offset + 12) / (60000 / bpm);
-                model.Advance(1 + late - .001, late);
-                Check(model.Count == 1, "Late window closed early");
-                model.Advance(1 + late + .001, late);
-                Check(model.Count == 0, "Omitted beat must reset");
-                model.Accept(2); model.SetEligible(false, 2);
-                model.Advance(20, late); model.Miss();
-                Check(model.Count == 1 && !model.Accept(20), "Suspension changed combo");
-                model.SetEligible(true, 20.3); model.Advance(20.8, late);
-                Check(model.Accept(21) && model.Count == 2, "Resume must retain combo");
+                Check(model.Accept(10000) && model.Count == 2, "Skipped beats must retain combo");
+                model.SetEligible(false); model.Miss();
+                Check(model.Count == 2 && !model.Accept(10001), "Suspension changed combo");
+                model.SetEligible(true);
+                Check(model.Accept(10002) && model.Count == 3, "Resume must retain combo");
                 model.Miss(); Check(model.Count == 0, "Miss reset");
-                model.Accept(22); model.Accept(24); Check(model.Count == 1, "Skipped beat must break streak");
+                model.Accept(10003); model.SetEligible(false); model.Break();
+                Check(model.Count == 0, "Damage must break even while input is suspended");
                 model.Reset(); Check(model.Count == 0 && model.Accept(0) == false, "Reset");
             }
         }
@@ -74,7 +68,9 @@ namespace RhythmHunter.FightDemoEditor
                     fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                     if (!fight) return;
                     presenter = fight.GetComponent<FightScenePresenter>(); clock = fight.BeatClock;
+                    fight.MusicVersion = File.ReadAllText(Request).Trim()=="layers" ? BattleMusicVersion.LayeredV2 : BattleMusicVersion.Filtered;
                     typeof(FightCombatController).GetField("endBattleOnZeroHp", Flags).SetValue(fight, false);
+                    fight.SetFrontHeroHealthSystemEnabled(false); // Isolate intentional damage checks from enemy attacks.
                 }
                 if (fight.BattleEntranceRunning) return;
                 if (fight.AwaitingBattleStart) { fight.TryBeginBattle(); return; }
@@ -85,7 +81,7 @@ namespace RhythmHunter.FightDemoEditor
                 if (step == 0)
                 {
                     Check(fight.MusicComboCount == 0 && hud && !hud.gameObject.activeSelf, "Zero HUD must be hidden");
-                    Check(clock.MusicProgressionFilterAttached, "DSP not attached");
+                    Check(fight.MusicVersion==BattleMusicVersion.LayeredV2 ? clock.LayeredMusicAvailable : clock.MusicProgressionFilterAttached, "Music version not ready");
                     step = 1;
                 }
                 if (step == 1)
@@ -100,16 +96,17 @@ namespace RhythmHunter.FightDemoEditor
                         int before = fight.MusicComboCount;
                         fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
                         Check(fight.MusicComboCount == before + 1, "Actual input did not increment once: " + before);
-                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
-                        Check(fight.MusicComboCount == before + 1, "Duplicate changed combo");
+                        if (fight.MusicComboCount % 4 == 0)
+                            Check(Math.Abs((float)Call(fight,"NormalComboMusicTarget")-fight.MusicComboCount/16f)<.001,"4/8/12/16 thresholds");
                     }
-                    if (fight.MusicComboCount >= 52)
+                    if (fight.MusicComboCount >= 16) { musicAt=now; step=7; }
+                }
+                else if (step==7 && now-musicAt>3)
                     {
                         Check(fight.ComboMusicIntensity > .99f && sawHop && hud.gameObject.activeSelf, "Full music / HUD hop missing");
                         ScreenCapture.CaptureScreenshot("Temp/ComboMusic-full.png");
                         savedCount = fight.MusicComboCount; savedIntensity = fight.ComboMusicIntensity;
                         clock.SetPaused(true); at = EditorApplication.timeSinceStartup; step = 2;
-                    }
                 }
                 else if (step == 2 && EditorApplication.timeSinceStartup - at > .6)
                 {
@@ -124,8 +121,18 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 else if (step == 4 && now - musicAt > 7)
                 {
-                    Check(fight.MusicComboCount == 0 && !hud.gameObject.activeSelf, "Omission must hide HUD");
-                    Check(fight.ComboMusicIntensity < .01f, "Music did not fade down");
+                    Check(fight.MusicComboCount == savedCount && hud.gameObject.activeSelf && fight.ComboMusicIntensity>.99f, "Omission lost combo/music");
+                    Check(fight.ApplyPartyDamage(1,(long)now)==0 && fight.MusicComboCount==savedCount,"Disabled damage broke combo");
+                    fight.SetFrontHeroHealthSystemEnabled(true);
+                    Check(fight.ApplyPartyDamage(0,(long)now)==0 && fight.MusicComboCount==savedCount,"Zero damage broke combo");
+                    typeof(FightCombatController).GetField("partyArmor",Flags).SetValue(fight,10f);
+                    float hp=fight.PartyHp;
+                    Check(fight.ApplyPartyDamage(1,(long)now)>0 && fight.MusicComboCount==0 && fight.PartyHp==hp,"Armor damage must break combo");
+                    fight.SetFrontHeroHealthSystemEnabled(false); musicAt=now; step=8;
+                }
+                else if (step==8 && now-musicAt>6)
+                {
+                    Check(fight.ComboMusicIntensity<.01f && !hud.gameObject.activeSelf,"Damage must fade music and hide HUD");
                     Call(fight, "SetFeverSuspended", true); Call(fight, "BeginFeverPerformance");
                     musicAt = now; step = 5;
                 }
@@ -133,13 +140,46 @@ namespace RhythmHunter.FightDemoEditor
                 {
                     Check(fight.ComboMusicIntensity > .99f, "Fever did not reach full intensity");
                     Call(fight, "EndFeverPerformance"); Call(fight, "SetFeverSuspended", false);
-                    clock.RestartMusic(); Call(fight, "ResetMusicCombo"); at = EditorApplication.timeSinceStartup; step = 6;
+                    musicAt=now; step=9;
+                }
+                else if (step>=9 && step<=11 && now-musicAt>1)
+                {
+                    var judge=fight.GetComponent<FmodRhythmJudge>();
+                    if (!clock.TryGetTimelinePositionMs(out int ms) || !clock.TryGetNearestBeat(ms+judge.JudgementOffsetMs,out var beat)) return;
+                    if (Math.Abs(beat.DeltaMs)>=35 || beat.GlobalBeat<=submitted) return;
+                    submitted=beat.GlobalBeat;
+                    fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
+                    Check(fight.MusicComboCount==1,"Rebuild combo after break");
+                    if (step==9)
+                    {
+                        fight.SetFrontHeroHealthSystemEnabled(true);
+                        typeof(FightCombatController).GetField("partyArmor",Flags).SetValue(fight,0f);
+                        typeof(FightCombatController).GetField("partyHp",Flags).SetValue(fight,100f);
+                        Check(fight.ApplyPartyDamage(1,beat.GlobalBeat)>0 && fight.MusicComboCount==0 && fight.PartyHp<100,"HP damage must break combo");
+                        fight.SetFrontHeroHealthSystemEnabled(false); step=10;
+                    }
+                    else if (step==10)
+                    {
+                        fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
+                        Check(fight.MusicComboCount==0,"Duplicate Miss must break combo"); step=11;
+                    }
+                    else step=12;
+                }
+                else if (step==12)
+                {
+                    var judge=fight.GetComponent<FmodRhythmJudge>();
+                    if (!clock.TryGetTimelinePositionMs(out int ms) || !clock.TryGetNearestBeat(ms+judge.JudgementOffsetMs,out var beat) ||
+                        Math.Abs(beat.DeltaMs)<judge.PerfectWindowMs+25) return;
+                    fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
+                    Check(fight.MusicComboCount==0,"Off-beat Miss must break combo");
+                    clock.RestartMusic(); Call(fight,"ResetMusicCombo"); at=EditorApplication.timeSinceStartup; step=6;
                 }
                 else if (step == 6 && EditorApplication.timeSinceStartup - at > 1)
                 {
-                    Check(fight.MusicComboCount == 0 && !hud.gameObject.activeSelf && clock.MusicProgressionFilterAttached, "Restart failed");
+                    Check(fight.MusicComboCount == 0 && !hud.gameObject.activeSelf &&
+                        (fight.MusicVersion==BattleMusicVersion.LayeredV2 ? clock.LayeredMusicAvailable : clock.MusicProgressionFilterAttached), "Restart failed");
                     clock.StopMusic(); Check(!clock.MusicProgressionFilterAttached, "DSP leaked after stop");
-                    Finish("PASS: model (60/120/150 BPM; -90/0/+90 ms), actual 52 inputs and duplicates, hidden zero HUD, beat hop, five-stage rise/full, pause, Fever hold/full, omission and four-beat fall, music restart and DSP cleanup.");
+                    Finish("PASS: real 16 Perfect inputs; 4/8/12/16 thresholds and two-beat full fade; silence retains combo/music; pause/Fever preserve; zero/disabled damage preserves; armor and HP damage break; duplicate and off-beat Miss break; HUD hide/hop; four-beat fall; restart/DSP cleanup.");
                 }
             }
             catch (Exception e) { Finish("FAIL step " + step + ": " + e); }

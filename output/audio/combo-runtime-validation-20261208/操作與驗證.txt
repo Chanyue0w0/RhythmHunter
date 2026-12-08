@@ -1,0 +1,43 @@
+戰鬥音樂 V2 接入與驗證 — 2026-12-08
+
+操作
+Inspector：Fight Combat Controller → Combo Music Progression。
+ESC／START：「音樂版本 / 試聽」→「V2 分軌漸進版」→選擇自動、手動階段或 Fever 高潮試聽→「恢復播放並試聽」。
+可調第 1–5 階、音量（包含靜音）、升降拍數；「恢復音樂預設」回現行濾波版、Automatic、音量 67.3%、升 2 拍／降 4 拍。
+預設保留 Filtered；本次戰鬥中改動不寫入永久玩家偏好。Inspector 在編輯模式儲存的設定才會隨場景保存。
+手動試聽不改 Combo、資源或傷害；原版模式不隨階段改編。
+
+切換測試
+switch-pause-controls.txt：三版本同一事件雙向切換、五階段、按鈕操作、音量／靜音、音樂重啟與資源清理。
+
+Fever 測試
+fever.txt：實際 Fever 教學、三位角色各十拍演出、音樂滿階及實際音訊輸出偵測。
+switch-pause-controls.txt 另驗證 Fever Preview、實際音樂狀態進入／退出後回到 Combo 目標。
+
+暫停恢復測試
+switch-pause-controls.txt：暫停後歌曲時間軸與強度不前進，恢復後接續漸變。
+fever.txt：充能與各角色演出期間的暫停／恢復。
+FMOD 指令非同步套用，測試在音訊更新邊界後檢查時間軸穩定。
+
+加時與 Boss 測試
+native-loops-boss.txt：V2 銀行原生循環兩次、39 個連續不重複拍點、4 個標記、暫停恢復、Boss 跳段、淡出停止。
+
+資產保留
+assets-and-levels.json：24 個受保護檔案 SHA-256 全部一致，包括原 MP3、原事件、Master 銀行及 v1 試聽。
+五階 PCM 混音在音量 100% 時樣本峰值均小於 1；實際 FMOD 輸出另由 Fever 測試確認。
+原始檔未覆寫；新素材與獨立 FMOD 專案在 ProjectFMOD/ComboMusicV2。
+
+測試範圍
+Windows / Unity 6000.3.21f1 Editor / FMOD 2.02.31；使用 Play Mode 與原生 FMOD 診斷。
+選單按鈕由自動測試呼叫，畫面已檢視；實體手把操作與獨立打包版未在本次執行。
+V2 目前支援 Ritual Slam _120_3；其他歌曲回退濾波版。分軌是 AI 估計，Fever 使用原曲完整編曲。
+
+場景重開測試
+scene-restart.txt：從暫停選單實際 RestartBattle，時間恢復、銀行重新載入、預設版本恢復，重開後再次切到 V2 並正常播放。
+
+最新 Combo 規則（2026-12-08）
+升階門檻為 4／8／12／16 次 Perfect；第 16 次觸發滿階，保留下一拍啟動與 2 拍漸變，約 16–18 拍完成。
+未按不歸零，也不增加 Combo；之後接著對拍可繼續累加。
+正常戰鬥輸入 Miss（含同拍重按被判 Miss）或實際扣護甲／HP 才歸零；0 傷害不歸零。
+場景重開仍會初始化。音樂中斷後沿原 4 拍降階。
+詳見 combo-rules-v2.txt（分軌版）與 combo-rules-filtered.txt（濾波版）的實測結果。

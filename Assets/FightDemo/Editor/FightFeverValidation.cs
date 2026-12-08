@@ -26,6 +26,8 @@ namespace RhythmHunter.FightDemoEditor
         static bool sawMage, magePauseChecked, mageFinished;
         static long mageResumeBeat;
         static bool sawSkeleton, skeletonFinished, skeletonPauseChecked;
+        static bool layersAudible;
+        static bool UsesLayerValidation => File.Exists(Request) && (File.ReadAllText(Request).Trim()=="layers" || File.ReadAllText(Request).Trim()=="v3");
         static Vector3[] skeletonGround;
         const string Original = "FeverValidation.Original";
         static readonly HashSet<Sprite> chargingFrames = new();
@@ -72,6 +74,22 @@ namespace RhythmHunter.FightDemoEditor
                 if (EditorApplication.timeSinceStartup > deadline) throw new Exception("Fever validation timeout at step " + step);
                 var fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 var fever = fight ? fight.GetComponent<FightFeverController>() : null;
+                if (fight && UsesLayerValidation)
+                {
+                    fight.MusicVersion = File.ReadAllText(Request).Trim()=="v3" ? RhythmHunter.RhythmDemo.BattleMusicVersion.LayeredV3 : RhythmHunter.RhythmDemo.BattleMusicVersion.LayeredV2;
+                    var clock = fight.BeatClock;
+                    Check(clock.LayeredMusicAvailable, "V2 bank missing during Fever");
+                    var instance = (FMOD.Studio.EventInstance)typeof(RhythmHunter.RhythmDemo.FmodBeatClock).GetField("layersInstance",Flags).GetValue(clock);
+                    if (instance.getChannelGroup(out var group) == FMOD.RESULT.OK &&
+                        group.getDSP((int)FMOD.CHANNELCONTROL_DSP_INDEX.HEAD, out var dsp) == FMOD.RESULT.OK)
+                    {
+                        dsp.setMeteringEnabled(false,true);
+                        if (dsp.getMeteringInfo(IntPtr.Zero,out var meter) == FMOD.RESULT.OK)
+                            for (int channel=0; channel<meter.numchannels; channel++) layersAudible |= meter.rmslevel[channel] > .00001f;
+                    }
+                    if (fever && fever.CurrentPhase == FightFeverController.Phase.Performing && fever.PerformanceElapsedBeats > 3)
+                        Check(fight.ComboMusicIntensity > .99f, "V2 Fever did not reach full music");
+                }
                 if (!fever || fight.BattleEntranceRunning) return;
                 if (fight.AwaitingBattleStart) { fight.TryBeginBattle(); return; }
                 if (fight.WaveTransitionActive) return;
@@ -328,12 +346,15 @@ namespace RhythmHunter.FightDemoEditor
                     step++; phaseAt = EditorApplication.timeSinceStartup; return;
                 }
                 Check(GameObject.Find("Fever Isolated Render Stage") == null, "Render stage leaked");
+                if (UsesLayerValidation) Check(layersAudible,"Layer event produced no audio signal");
                 Finish("PASS: Three ten-beat performances; warrior 50 HP, mage 20 HP, skeleton 20 HP per enemy; three zero-damage bombs, common airborne height, twenty three-target volleys; pause; landing/Idle; mage weaken frozen through skeleton; tutorial victory and next stage. Screenshots saved.");
             }
             catch (Exception e) { Finish("FAIL: " + e); }
         }
         static void Finish(string result)
         {
+            if (UsesLayerValidation) result += " Layer mode="+File.ReadAllText(Request).Trim()+", Fever music full, audio output detected: " + layersAudible;
+            layersAudible = false;
             sawMage = magePauseChecked = mageFinished = false;
             sawSkeleton = skeletonFinished = skeletonPauseChecked = false; skeletonGround = null;
             File.WriteAllText("Temp/FeverPlay.result", result); File.Delete(Request);

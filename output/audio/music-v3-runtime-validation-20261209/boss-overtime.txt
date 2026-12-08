@@ -1,0 +1,12 @@
+0.00s: Start boss-overtime-v3; 6000.3.21f1; Editor=False
+11.67s: Boss phase one started
+12.47s: Pause/resume passed
+65.45s: Native wrap 63468 -> 47621
+65.45s: Boss overtime active with native loop
+65.45s: Cleared during overtime
+65.46s: Boss phase two entered
+65.85s: Phase two native section + chart + finale running
+74.50s: Pause/resume passed
+74.70s: Boss two original/LayeredV3 switch passed
+122.98s: Boss_End stopped both events; phase entries=1
+122.98s: PASS boss-overtime; max original/V2 drift=22 ms; beats=243; audio=True

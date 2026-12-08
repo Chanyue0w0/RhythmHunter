@@ -1,0 +1,3 @@
+0.00s: Start controls-v3; 6000.3.21f1; Editor=False
+6.93s: Input System virtual gamepad START/D-pad/A/B and keyboard ESC/arrows/Enter passed
+6.93s: PASS controls; max original/V2 drift=0 ms; beats=3; audio=True
