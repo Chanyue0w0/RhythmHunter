@@ -27,7 +27,7 @@ namespace RhythmHunter.FightDemo
                 Center((RectTransform)button.transform);
             }
             Label("戰鬥音樂・版本與試聽", 300, 30);
-            Label("Ritual Slam｜V3 累積成功解鎖樂器，受傷不退階", 246, 20);
+            Label("Ritual Slam｜預設播放原版完整編曲", 246, 20);
             Button("原版", -405, 170, () => musicFight.MusicVersion = BattleMusicVersion.Original,250);
             Button("濾波漸進版", -135, 170, () => musicFight.MusicVersion = BattleMusicVersion.Filtered,250);
             Button("V2 分軌漸進版", 135, 170, () => musicFight.MusicVersion = BattleMusicVersion.LayeredV2,250);
@@ -70,6 +70,11 @@ namespace RhythmHunter.FightDemo
         {
             if (!musicContent || !musicFight) return;
             musicContent.localScale = pauseContent.localScale;
+            if (musicFight.MusicVersion == BattleMusicVersion.Original)
+            {
+                musicStatus.text = $"原版完整編曲　｜　音量 {musicFight.BattleMusicVolume:P0}\n音樂漸進已暫停，Combo 與 Fever 不會改變編曲。";
+                return;
+            }
             string[] versions = { "原版", "濾波漸進版", "V2 分軌漸進版", "V3 樂器解鎖版" };
             string[] modes = { "自動 Combo / Fever", "手動階段 " + musicFight.ManualMusicStage, "Fever 高潮試聽" };
             musicStatus.text = $"版本：{versions[(int)musicFight.MusicVersion]}　｜　模式：{modes[(int)musicFight.MusicTesting]}\n" +

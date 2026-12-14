@@ -21102,7 +21102,7 @@ MonoBehaviour:
   defeatSlowMotionBeats: 2
   defeatInputGraceBeats: 1
   comboMusicEnabled: 1
-  musicVersion: 3
+  musicVersion: 0
   useSavedMusicSettings: 1
   musicTestMode: 0
   manualMusicStage: 1

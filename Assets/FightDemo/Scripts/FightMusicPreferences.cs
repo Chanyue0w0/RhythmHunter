@@ -8,8 +8,8 @@ namespace RhythmHunter.FightDemo
     {
         [Serializable] public sealed class Settings
         {
-            public int schema = 2;
-            public BattleMusicVersion version = BattleMusicVersion.LayeredV3;
+            public int schema = 3;
+            public BattleMusicVersion version = BattleMusicVersion.Original;
             public float volume = .673f, riseBeats = 2, fallBeats = 4;
             public float rewardRiseBeats = 1;
         }
@@ -32,13 +32,14 @@ namespace RhythmHunter.FightDemo
             try
             {
                 var value = JsonUtility.FromJson<Settings>(PlayerPrefs.GetString(StorageKey));
-                if (value == null || (value.schema != 1 && value.schema != 2) || !Enum.IsDefined(typeof(BattleMusicVersion), value.version) ||
+                if (value == null || value.schema < 1 || value.schema > 3 || !Enum.IsDefined(typeof(BattleMusicVersion), value.version) ||
                     float.IsNaN(value.volume) || float.IsInfinity(value.volume) ||
                     float.IsNaN(value.riseBeats) || float.IsInfinity(value.riseBeats) ||
                     float.IsNaN(value.fallBeats) || float.IsInfinity(value.fallBeats) ||
                     float.IsNaN(value.rewardRiseBeats) || float.IsInfinity(value.rewardRiseBeats)) return null;
-                // Opt into the newly requested V3 once; retain saved volume and legacy transition tuning.
-                if (value.schema == 1) { value.schema = 2; value.version = BattleMusicVersion.LayeredV3; value.rewardRiseBeats = 1; }
+                // Return existing players to the original mix once, retaining their volume and timing.
+                if (value.schema == 1) value.rewardRiseBeats = 1;
+                if (value.schema < 3) { value.schema = 3; value.version = BattleMusicVersion.Original; }
                 value.volume = Mathf.Clamp01(value.volume);
                 value.riseBeats = Mathf.Clamp(value.riseBeats,.1f,16);
                 value.fallBeats = Mathf.Clamp(value.fallBeats,.1f,16);

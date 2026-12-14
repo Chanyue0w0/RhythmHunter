@@ -65,7 +65,10 @@ namespace RhythmHunter.FightDemo
             string old=PlayerPrefs.GetString(FightMusicPreferences.StorageKey,"");
             PlayerPrefs.SetString(FightMusicPreferences.StorageKey,"{\"schema\":1,\"version\":2,\"volume\":0.4,\"riseBeats\":2,\"fallBeats\":4}");
             var migrated=FightMusicPreferences.Load();
-            Check(migrated.version==BattleMusicVersion.LayeredV3 && migrated.schema==2 && migrated.rewardRiseBeats==1 && Math.Abs(migrated.volume-.4f)<.001,"Preference migration");
+            Check(migrated.version==BattleMusicVersion.Original && migrated.schema==3 && migrated.rewardRiseBeats==1 && Math.Abs(migrated.volume-.4f)<.001,"Preference migration");
+            PlayerPrefs.SetString(FightMusicPreferences.StorageKey,JsonUtility.ToJson(new FightMusicPreferences.Settings { schema=2,version=BattleMusicVersion.LayeredV3,volume=.42f }));
+            migrated=FightMusicPreferences.Load();
+            Check(migrated.version==BattleMusicVersion.Original && Math.Abs(migrated.volume-.42f)<.001,"Saved V3 must return to original");
             PlayerPrefs.SetString(FightMusicPreferences.StorageKey,old);
         }
         void ValidateV3()
@@ -144,14 +147,16 @@ namespace RhythmHunter.FightDemo
                 V3Button("階段 ＋");V3Button("階段 ＋");V3Button("階段 ＋");V3Button("階段 ＋");
                 Check(fight.ManualMusicStage==4,"V3 manual stage must clamp at four");
                 V3Button("恢復音樂預設");
-                Check(fight.MusicVersion==BattleMusicVersion.LayeredV3 && fight.MusicTesting==FightCombatController.MusicTestMode.Automatic && fight.MusicSuccessCount==v3HeldCount,"Defaults lost unlocks");
+                Check(fight.MusicVersion==BattleMusicVersion.Original && fight.MusicTesting==FightCombatController.MusicTestMode.Automatic && fight.MusicSuccessCount==v3HeldCount,"Defaults lost unlocks");
                 if(Application.isEditor) ScreenCapture.CaptureScreenshot(Path.Combine(output,"v3-menu.png"));
                 V3Next(12);
             }
             else if(step==12 && Now-at>.5) {pause.SetPaused(false);V3Next(13);}
             else if(step==13 && Now-at>1.7)
             {
-                V3Mix(4);Check(sawOutput,"No actual audio output detected");
+                Original.getVolume(out float original);Layers.getVolume(out float layers);
+                Check(original>0 && layers==0 && !clock.MusicProgressionFilterAttached,"Original mix not restored");
+                Check(sawOutput,"No actual audio output detected");
                 Log("V2/V3 same-intensity switching, four manual stages, menu/reset and actual V3 output passed");
                 Finish(true);
             }

@@ -8,7 +8,7 @@ namespace RhythmHunter.FightDemo
     {
         [Header("Combo Music Progression")]
         [SerializeField] private bool comboMusicEnabled = true;
-        [SerializeField] private BattleMusicVersion musicVersion = BattleMusicVersion.LayeredV3;
+        [SerializeField] private BattleMusicVersion musicVersion = BattleMusicVersion.Original;
         [Tooltip("Load saved version/volume/transitions. Turn off to use authored Inspector settings for this session.")]
         [SerializeField] private bool useSavedMusicSettings = true;
         private FightMusicPreferences.Settings lastSavedMusicSettings;
@@ -35,7 +35,7 @@ namespace RhythmHunter.FightDemo
         public float MusicFallBeats { get => comboMusicFallBeats; set => comboMusicFallBeats = Mathf.Clamp(value,.1f,16); }
         public void ResetMusicTestSettings()
         {
-            comboMusicEnabled = true; musicVersion = BattleMusicVersion.LayeredV3;
+            comboMusicEnabled = true; musicVersion = BattleMusicVersion.Original;
             musicTestMode = MusicTestMode.Automatic; manualMusicStage = 1;
             battleMusicVolume = .673f; comboMusicRiseBeats = 2; rewardMusicRiseBeats = 1; comboMusicFallBeats = 4;
             SaveMusicSettings();
@@ -111,10 +111,14 @@ namespace RhythmHunter.FightDemo
             SaveMusicSettings();
             beatClock.SetMusicVolume(Mathf.Clamp01(battleMusicVolume));
             beatClock.SetBattleMusic(musicVersion, ComboMusicIntensity, comboMusicEnabled && UsesEqualBeats);
-            if (!UsesEqualBeats || !comboMusicEnabled)
+            if (!UsesEqualBeats || !comboMusicEnabled || musicVersion == BattleMusicVersion.Original)
             {
-                beatClock.SetMusicProgression(1, false);
-                if (!UsesEqualBeats) return;
+                // Original uses the full authored event. Keep Combo input and HUD independent.
+                ComboMusicIntensity = 1;
+                comboMusicTarget = float.NaN;
+                comboMusicStart = double.NaN;
+                PresentedMusicStage = 1;
+                return;
             }
             if (TimingCalibrationActive) { musicCombo.SetEligible(false); return; }
             if (IsPaused) return;
@@ -124,7 +128,7 @@ namespace RhythmHunter.FightDemo
             var fever = GetComponent<FightFeverController>();
             if (BossPhaseTwoActive || FeverPerformanceRunning || fever != null && fever.CurrentPhase == FightFeverController.Phase.Released)
                 target = 1;
-            else if (FeverBattleSuspended) target = comboMusicTarget;
+            else if (FeverBattleSuspended) target = float.IsNaN(comboMusicTarget) ? ComboMusicIntensity : comboMusicTarget;
             if (musicTestMode == MusicTestMode.ManualStage) target = (ManualMusicStage - 1) / (float)(MusicStageCount - 1);
             else if (musicTestMode == MusicTestMode.FeverPreview) target = 1;
             if (float.IsNaN(comboMusicTarget) || !Mathf.Approximately(target, comboMusicTarget))

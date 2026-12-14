@@ -78,6 +78,8 @@ namespace RhythmHunter.FightDemoEditor
                         fight=null; clock=null; pause=null; Next(20); return;
                     }
                     handle=Instance.handle;
+                    if (File.ReadAllText(Request).Trim()=="original")
+                        Check(fight.MusicVersion==BattleMusicVersion.Original,"Scene did not start in original mode");
                     fight.MusicVersion=BattleMusicVersion.Original; Next(1);
                 }
                 else if (step==1 && elapsed>.6)
@@ -86,7 +88,22 @@ namespace RhythmHunter.FightDemoEditor
                     Check(LayerVolume==0,"Original must mute stems");
                     Instance.getDescription(out var originalDescription); originalDescription.getID(out var originalId);
                     Check(originalId==FMOD.GUID.Parse("{6eee4bf1-1dfb-4dbe-a009-827539738fb6}"),"Original must use authored event");
+                    if (File.ReadAllText(Request).Trim()=="original")
+                    {
+                        Call("SetFeverSuspended",true); Call("BeginFeverPerformance"); Next(30); return;
+                    }
                     fight.MusicVersion=BattleMusicVersion.Filtered; Next(2);
+                }
+                else if (step==30 && elapsed>1.5)
+                {
+                    Check(Instance.handle==handle && OriginalVolume>0 && LayerVolume==0 && !clock.MusicProgressionFilterAttached,"Fever changed original routing");
+                    Call("EndFeverPerformance"); Call("SetFeverSuspended",false);
+                    fight.ResetMusicTestSettings(); Next(31);
+                }
+                else if (step==31 && elapsed>2.8)
+                {
+                    Check(fight.MusicVersion==BattleMusicVersion.Original && OriginalVolume>0 && LayerVolume==0 && !clock.MusicProgressionFilterAttached,"Original routing changed after Fever/reset");
+                    Finish("PASS: original event active at startup, during Fever and after reset; muted stems, no filter.");
                 }
                 else if (step==2 && elapsed>.6)
                 {
@@ -148,7 +165,7 @@ namespace RhythmHunter.FightDemoEditor
                     pause.SetPaused(true); pause.ShowMusicPage(true);
                     int combo=fight.MusicComboCount;
                     Click("恢復音樂預設");
-                    Check(fight.MusicVersion==BattleMusicVersion.LayeredV3 && fight.MusicTesting==FightCombatController.MusicTestMode.Automatic &&
+                    Check(fight.MusicVersion==BattleMusicVersion.Original && fight.MusicTesting==FightCombatController.MusicTestMode.Automatic &&
                         Mathf.Abs(fight.BattleMusicVolume-.673f)<.001 && fight.MusicComboCount==combo,"Reset settings changed gameplay or failed");
                     fight.MusicVersion=BattleMusicVersion.Filtered; pause.SetPaused(false); Next(10);
                 }
@@ -181,7 +198,7 @@ namespace RhythmHunter.FightDemoEditor
                 else if (step==20)
                 {
                     Check(clock.LayeredMusicAvailable && !clock.IsPaused && Time.timeScale==1,"Scene restart failed to restore bank/time");
-                    Check(fight.MusicVersion==BattleMusicVersion.LayeredV2,"Scene restart did not restore saved version");
+                    Check(fight.MusicVersion==BattleMusicVersion.Original,"Scene restart did not restore original music");
                     fight.MusicVersion=BattleMusicVersion.LayeredV2; Next(21);
                 }
                 else if (step==21 && elapsed>.6)
