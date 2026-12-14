@@ -202,6 +202,16 @@ MonoBehaviour:
   hitReactionCooldownBeats: 2
   protectBossPhaseOne: 1
   tiredIdleAnimationName: Idle_Tired
+  enableUnusedGuardSlime: 0
+  slimeAttackReduction: 1
+  slimeAttackReductionBeats: 8
+  slimeMinimumAttackDamage: 0
+  retaliationProjectileScale: 0.75
+  retaliationFloorOpacity: 0.5
+  retaliationFloorOffset: {x: 0, y: 0.025, z: -0.1}
+  feverMagicAura: {fileID: 0}
+  feverEnergyStrike: {fileID: 0}
+  feverBlueExplosion: {fileID: 0}
   teamQteMode: 0
   qteFailureDamageMultiplier: 0.5
   qteFailureAppliesStatus: 1
@@ -223,6 +233,7 @@ MonoBehaviour:
   swordChargedOnHitEffect: {fileID: 0}
   swordDelayedOnHitEffect: {fileID: 0}
   swordChargeAura: {fileID: 0}
+  enemyCanAttack: 1
   characterId: Goblin_King
   displayName: GOBLIN KING
   team: 0
@@ -378,7 +389,7 @@ Transform:
   m_GameObject: {fileID: 8252524555248054281}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.38, y: 3.42, z: -0.2}
+  m_LocalPosition: {x: -0.38, y: 4.28, z: -0.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

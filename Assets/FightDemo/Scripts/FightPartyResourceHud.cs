@@ -18,7 +18,7 @@ namespace RhythmHunter.FightDemo
         [Header("Beat Bounce")]
         [SerializeField] private bool beatBounceEnabled = true;
         [Tooltip("輕跳高度，單位為 Canvas 參考解析度的像素。")]
-        [SerializeField, Min(0)] private float bounceHeight = 4;
+        [SerializeField, Min(0)] private float bounceHeight = 8;
         [SerializeField, Range(.05f, 1)] private float bounceDurationBeats = .45f;
         private long bounceBeat;
         private float bouncePhase;

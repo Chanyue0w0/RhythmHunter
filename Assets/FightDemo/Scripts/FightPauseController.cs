@@ -17,6 +17,11 @@ namespace RhythmHunter.FightDemo
         public bool IsPaused { get; private set; }
         public bool MenuReady => overlay != null;
         int lastMenuCloseFrame = -1;
+        const string FrameRateKey = "RhythmHunter.Fight.FrameRate";
+        static readonly int[] FrameRates = { 60, 90, 120, 144, 165, 240, 0 }; // 0 follows display refresh.
+        int frameRateIndex, previousVSync, previousFrameRate;
+        bool frameRateConfigured;
+        Text frameRateLabel;
         public bool ConsumedMenuInputThisFrame => lastMenuCloseFrame == Time.frameCount;
 
         public void Configure(FmodBeatClock source, Canvas canvas, Font font)
@@ -32,18 +37,42 @@ namespace RhythmHunter.FightDemo
             BuildHeroGuide(pauseContent, font);
             var hint = FightMenuUi.Label(pauseContent,"已暫停　｜　START / ESC 繼續　・　方向鍵／搖桿選擇　・　A 確認　・　B 返回",new Vector2(0,-336),new Vector2(1160,32),font,18);
             Center(hint.rectTransform);
-            var resume = FightMenuUi.Button(pauseContent,"繼續戰鬥",new Vector2(-360,-40),new Vector2(260,46),font,TogglePause);
+            var resume = FightMenuUi.Button(pauseContent,"繼續戰鬥",new Vector2(-450,-40),new Vector2(270,46),font,TogglePause);
             Center((RectTransform)resume.transform);
-            var restart = FightMenuUi.Button(pauseContent, "重新開始　[F9]", new Vector2(0,-40),new Vector2(300,46),font,RestartBattle);
+            var restart = FightMenuUi.Button(pauseContent, "重新開始　[F9]", new Vector2(-150,-40),new Vector2(270,46),font,RestartBattle);
             Center((RectTransform)restart.transform);
-            var music = FightMenuUi.Button(pauseContent,"音樂版本 / 試聽",new Vector2(360,-40),new Vector2(300,46),font,() => ShowMusicPage(true));
+            var music = FightMenuUi.Button(pauseContent,"音樂版本 / 試聽",new Vector2(150,-40),new Vector2(270,46),font,() => ShowMusicPage(true));
             Center((RectTransform)music.transform);
+            var frameRate = FightMenuUi.Button(pauseContent, "FrameRate", new Vector2(450,-40), new Vector2(270,46), font, CycleFrameRate);
+            Center((RectTransform)frameRate.transform);
+            frameRateLabel = frameRate.GetComponentInChildren<Text>();
+            previousVSync = QualitySettings.vSyncCount;
+            previousFrameRate = Application.targetFrameRate;
+            frameRateConfigured = true;
+            frameRateIndex = System.Array.IndexOf(FrameRates, PlayerPrefs.GetInt(FrameRateKey, 120));
+            if (frameRateIndex < 0) frameRateIndex = System.Array.IndexOf(FrameRates, 120);
+            ApplyFrameRate();
             BuildMusicPage(panel, font);
             var selector = FightMenuUi.Rect("StageSelector", pauseContent, new Vector2(0, -80), Vector2.zero); Center(selector);
             BuildStageSelector(selector,font);
             FitPauseContent();
             overlay.AddComponent<FightMenuNavigation>();
             overlay.SetActive(false);
+        }
+
+        void CycleFrameRate()
+        {
+            frameRateIndex = (frameRateIndex + 1) % FrameRates.Length;
+            ApplyFrameRate();
+            PlayerPrefs.SetInt(FrameRateKey, FrameRates[frameRateIndex]);
+        }
+
+        void ApplyFrameRate()
+        {
+            int fps = FrameRates[frameRateIndex];
+            QualitySettings.vSyncCount = fps == 0 ? 1 : 0;
+            Application.targetFrameRate = fps == 0 ? -1 : fps;
+            frameRateLabel.text = fps == 0 ? "幀率：垂直同步　>" : $"幀率：{fps} FPS　>";
         }
 
         static void Center(RectTransform rect)
@@ -154,6 +183,11 @@ namespace RhythmHunter.FightDemo
 
         void OnDestroy()
         {
+            if (frameRateConfigured)
+            {
+                QualitySettings.vSyncCount = previousVSync;
+                Application.targetFrameRate = previousFrameRate;
+            }
             if (guideFont) Destroy(guideFont);
             if (overlay != null) { if(Application.isPlaying) Destroy(overlay); else DestroyImmediate(overlay); }
         }

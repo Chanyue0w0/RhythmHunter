@@ -37,6 +37,9 @@ namespace RhythmHunter.FightDemo.Art2
         private void Restore()
         {
             if (!attached) return;
+            // Unity forbids reparenting while the camera hierarchy is deactivating.
+            // Keep the attachment across camera toggles; scene teardown needs no restore.
+            if (transform.parent && !transform.parent.gameObject.activeInHierarchy) return;
             attached = false;
             transform.SetParent(originalParent, false);
             transform.localPosition = originalPosition; transform.localRotation = originalRotation; transform.localScale = originalScale;

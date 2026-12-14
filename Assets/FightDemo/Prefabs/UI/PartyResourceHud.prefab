@@ -51,5 +51,5 @@ MonoBehaviour:
   iconGap: 12
   rowGap: 18
   beatBounceEnabled: 1
-  bounceHeight: 4
+  bounceHeight: 8
   bounceDurationBeats: 0.45
