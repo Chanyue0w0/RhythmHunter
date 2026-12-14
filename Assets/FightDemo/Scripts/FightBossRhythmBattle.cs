@@ -17,6 +17,11 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private string chopIdle = "Chop_Idle";
         [Header("Prototype VFX (pooled)")]
         [SerializeField] private FightBossRhythmVisual slashPrefab;
+        [Tooltip("Use a translucent pixel arc instead of the particle prefab. Set before entering battle.")]
+        [SerializeField] private bool usePixelArc = true;
+        private FightBossPixelArc pixelArc;
+        private FightBossArcShards shards;
+        private FightBossPhaseTwoChartLight chartLight;
         [SerializeField] private FightBossRhythmVisual guardPrefab;
         [SerializeField] private bool guardAtHeroCastAnchor=true;
         [SerializeField] private Vector3 guardEffectOffset;
@@ -90,6 +95,7 @@ namespace RhythmHunter.FightDemo
             if (!fight) fight = GetComponent<FightCombatController>();
             if (!transition) transition = GetComponent<FightBossPhaseTwoTransition>();
             finale=GetComponent<FightBossGemFinale>();
+            chartLight = GetComponentInChildren<FightBossPhaseTwoChartLight>(true);
             if (fight) { fight.BossPhaseTwoStarted += Begin; fight.BossPhaseTwoMusicEnded += BeginOutro; }
         }
         private void Begin()
@@ -101,7 +107,7 @@ namespace RhythmHunter.FightDemo
             string error = null;
             if (!chart || !chart.Validate(out error))
             { ChartError = chart ? error : "Assign a Boss rhythm chart."; Debug.LogError(ChartError, this); return; }
-            if (!slashPrefab || !guardPrefab || !transition || !view)
+            if ((!usePixelArc && !slashPrefab) || !guardPrefab || !transition || !view)
             { ChartError = "Assign transition, camera, slash and guard prefabs."; Debug.LogError(ChartError, this); return; }
             boss = fight.RosterManager.ActiveEnemies.FirstOrDefault(x => x && x.BossPhaseOneProtected);
             if (!boss) { ChartError = "Protected Boss missing."; Debug.LogError(ChartError, this); return; }
@@ -124,6 +130,7 @@ namespace RhythmHunter.FightDemo
             if (ChartError != null) { Debug.LogError(ChartError, this); notes.Clear(); return; }
             started = true;
             Prewarm(false); Prewarm(true);
+            if (pixelArc != null) shards ??= pixelArc.CreateShards(transform);
         }
         private bool ReadBeat(out double beat)
         {
@@ -151,6 +158,7 @@ namespace RhythmHunter.FightDemo
             if (!fight || !fight.BossPhaseTwoActive || fight.BattleEnded || fight.DefeatSlowMotionActive) { Clear(); return; }
             foreach (var visual in allVisuals) if (visual && visual.gameObject.activeSelf) visual.SetPaused(fight.IsPaused || fight.TimingCalibrationActive);
             if (fight.IsPaused || fight.TimingCalibrationActive) return;
+            shards?.Tick(Time.deltaTime);
             if (outro)
             {
                 outroElapsed += Time.deltaTime;
@@ -204,7 +212,13 @@ namespace RhythmHunter.FightDemo
                 {
                     var origin = boss.CastEffectAnchor ? boss.CastEffectAnchor.position : boss.ActorRoot.position;
                     float t = Mathf.Clamp01((float)((beat - (note.beat - chart.travelBeats)) / chart.travelBeats));
-                    note.visual.PresentFlight(Vector3.Lerp(origin, Target(note.lane), t), Target(note.lane)-origin, view.transform.rotation, 1,
+                    Vector3 target = Target(note.lane);
+                    Vector3 position = Vector3.Lerp(origin, target, t);
+                    Vector3 direction = target - origin;
+                    float scale = 1;
+                    if (pixelArc != null && chartLight && chartLight.TryFitLane(view, target, t, ref position, ref direction, out float width))
+                        scale = pixelArc.ScaleToFit(width);
+                    note.visual.PresentFlight(position, direction, view.transform.rotation, scale,
                         note.accepted ? new Color(1, .85f, .25f, 1) : new Color(1, .2f, .12f, 1));
                 }
                 if (note.accepted && beat >= note.beat) Resolve(note, true);
@@ -268,7 +282,13 @@ namespace RhythmHunter.FightDemo
         private void Resolve(Note note, bool blocked)
         {
             if (note.resolved) return;
-            note.resolved = true; if (note.visual) { Return(note.visual, false); note.visual = null; }
+            note.resolved = true;
+            if (note.visual)
+            {
+                if (blocked) shards?.Burst(note.visual.transform, view.transform);
+                Return(note.visual, false);
+                note.visual = null;
+            }
             if (blocked) { Hits++; fight.ReportBossGuard(heroes[note.lane]); }
             else
             {
@@ -298,12 +318,21 @@ namespace RhythmHunter.FightDemo
             Vector3 offset=guardCameraOffset+(guardLaneOffsets!=null&&lane<guardLaneOffsets.Length?guardLaneOffsets[lane]:Vector3.zero);
             return position+guardEffectOffset+(view?view.transform.TransformDirection(offset):offset);
         }
+        private FightBossRhythmVisual CreateVisual(bool guard)
+        {
+            var visual = !guard && usePixelArc
+                ? (pixelArc ??= new FightBossPixelArc()).Create(transform)
+                : Instantiate(guard ? guardPrefab : slashPrefab, transform);
+            allVisuals.Add(visual);
+            CreatedVisuals++;
+            return visual;
+        }
         private FightBossRhythmVisual Rent(bool guard)
         {
             var pool = guard ? guardPool : slashPool;
             FightBossRhythmVisual visual;
             if (pool.Count > 0) visual = pool.Pop();
-            else { visual = Instantiate(guard ? guardPrefab : slashPrefab, transform); allVisuals.Add(visual); CreatedVisuals++; }
+            else visual = CreateVisual(guard);
             visual.gameObject.SetActive(true); return visual;
         }
         private void Prewarm(bool guard)
@@ -311,8 +340,7 @@ namespace RhythmHunter.FightDemo
             var pool = guard ? guardPool : slashPool;
             while (pool.Count < 8)
             {
-                var visual = Instantiate(guard ? guardPrefab : slashPrefab, transform);
-                allVisuals.Add(visual); CreatedVisuals++; Return(visual, guard);
+                Return(CreateVisual(guard), guard);
             }
         }
         private void Return(FightBossRhythmVisual visual, bool guard)
@@ -347,6 +375,7 @@ namespace RhythmHunter.FightDemo
         }
         private void ClearVisuals()
         {
+            shards?.Clear();
             foreach (var note in notes) if (note.visual) { Return(note.visual, false); note.visual = null; }
             foreach (var guard in guards) Return(guard.visual, true); guards.Clear();
         }
@@ -361,6 +390,10 @@ namespace RhythmHunter.FightDemo
             if (fight) { fight.BossPhaseTwoStarted -= Begin; fight.BossPhaseTwoMusicEnded -= BeginOutro; }
             Clear(); foreach (var visual in allVisuals) if (visual) Destroy(visual.gameObject);
             allVisuals.Clear(); slashPool.Clear(); guardPool.Clear();
+            shards?.Dispose();
+            shards = null;
+            pixelArc?.Dispose();
+            pixelArc = null;
         }
     }
 }

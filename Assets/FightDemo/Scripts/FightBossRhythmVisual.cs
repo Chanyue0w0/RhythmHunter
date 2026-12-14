@@ -21,6 +21,8 @@ namespace RhythmHunter.FightDemo
         private ParticleSystem[] particles;
         private bool paused, restartPending;
         private MaterialPropertyBlock properties;
+        private MeshRenderer arcRenderer;
+        internal void SetArcRenderer(MeshRenderer renderer) => arcRenderer = renderer;
         private void Awake()
         {
             line=GetComponent<LineRenderer>();if(line)baseWidth=line.widthMultiplier;
@@ -57,6 +59,18 @@ namespace RhythmHunter.FightDemo
         }
         public void PresentFlight(Vector3 position, Vector3 direction, Quaternion cameraFacing, float scale, Color color)
         {
+            if (arcRenderer)
+            {
+                // The bright edge points down in local space. Align it to the lane in camera space.
+                Vector3 local = Quaternion.Inverse(cameraFacing) * direction;
+                float angle = Mathf.Atan2(local.x, -local.y) * Mathf.Rad2Deg;
+                transform.SetPositionAndRotation(position, cameraFacing * Quaternion.AngleAxis(angle, Vector3.forward));
+                transform.localScale = baseScale * scale;
+                properties ??= new MaterialPropertyBlock();
+                properties.SetColor("_Color", color.g > .5f ? new Color(1, 1.65f, 1.5f, 1) : Color.white);
+                arcRenderer.SetPropertyBlock(properties);
+                return;
+            }
             var facing=cameraFacing;
             if(faceTravelDirection && direction.sqrMagnitude>.000001f)
                 facing=Quaternion.LookRotation(direction.normalized,Vector3.up)*Quaternion.Inverse(Quaternion.LookRotation(localTravelDirection.sqrMagnitude>.000001f?localTravelDirection.normalized:Vector3.forward,Vector3.up))*authoredRotation;

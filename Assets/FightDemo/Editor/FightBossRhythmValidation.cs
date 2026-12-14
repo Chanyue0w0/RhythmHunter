@@ -37,7 +37,14 @@ namespace RhythmHunter.FightDemoEditor
                 if (deadline == 0) { deadline = EditorApplication.timeSinceStartup + 160; mode = File.ReadAllText(Request).Trim(); }
                 Check(EditorApplication.timeSinceStartup < deadline, "Timeout: " + progress);
                 var fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
-                if (!fight || fight.AwaitingBattleStart) return;
+                if (!fight) return;
+                if (mode == "arc")
+                {
+                    if (fight.AwaitingBattleStart) { fight.TryBeginBattle(); return; }
+                    ValidateArc(fight);
+                    return;
+                }
+                if (fight.AwaitingBattleStart) return;
                 var battle = fight.BossRhythm;
                 Check(battle, "Boss rhythm component missing");
                 progress = $"{mode} step={step}, beat={battle.CurrentBeat:F2}, hits={battle.Hits}, missed={battle.MissedNotes}, ended={fight.BattleEnded}, HP={fight.PartyHp}, chart={battle.ChartError}";
@@ -140,6 +147,74 @@ namespace RhythmHunter.FightDemoEditor
                 }
             }
             catch (Exception e) { File.WriteAllText("Temp/BossRhythmValidation_" + mode + ".result", "FAIL: " + e); Finish(); }
+        }
+        static Mesh sharedArc;
+        static void ValidateArc(FightCombatController fight)
+        {
+            var battle = fight.BossRhythm;
+            if (!battle || !fight.GetComponent<FightBossPhaseTwoTransition>().Ready)
+            {
+                fight.GetComponent<FightBossStageDebug>().RequestPhaseTwoSkip();
+                return;
+            }
+            var beat = battle.CurrentBeat;
+            var shards = battle.GetComponentsInChildren<MeshRenderer>().FirstOrDefault(r => r.name == "BossArcShards");
+            Check(shards && shards.sortingOrder < 0, "Missing shard renderer behind heroes");
+            if (battle.Hits == 0) Check(!shards.enabled, "Miss triggered block shards");
+            if (submitted.Count == 6 && battle.MissedNotes >= 3)
+            {
+                chart = (FightBossRhythmChart)typeof(FightBossRhythmBattle).GetField("chart", Flags).GetValue(battle);
+                fight.BeatClock.TryGetRawTimelinePositionMs(out int raw);
+                fight.BeatClock.TryGetMarkerPosition("Normal_End", out int start);
+                var ordered = chart.notes.Select(n => (n.lane, at: n.EffectiveBeat(fight.BeatClock.MillisecondsPerBeat, beat, raw - start)))
+                    .OrderBy(n => n.at).Skip(battle.SkippedTransitionNotes).ToArray();
+                if (battle.Hits < 4)
+                {
+                    var note = ordered[3 + battle.Hits];
+                    Check(battle.MissedNotes == 3, $"Expected block at {note.at} lane {note.lane}, beat {beat}, hits {battle.Hits}, bad {battle.BadInputs}");
+                    if (beat >= note.at - .09 && step != 4 + battle.Hits)
+                    {
+                        step = 4 + battle.Hits;
+                        fight.SubmitHeroCommand((FightInputRouter.HeroCommand)note.lane);
+                    }
+                }
+                if (battle.Hits > 0 && beat > ordered[2 + battle.Hits].at + .24 && progress != "block" + battle.Hits)
+                {
+                    Check(shards.enabled && shards.isVisible, "No visible shards after block");
+                    progress = "block" + battle.Hits;
+                    ScreenCapture.CaptureScreenshot($"Temp/BossBlock{battle.Hits}.png");
+                }
+                if (battle.Hits == 4 && !shards.enabled)
+                {
+                    Check(progress == "block4", "Missing final burst");
+                    File.WriteAllText("Temp/BossRhythmValidation_arc.result", "PASS: three misses without shards, four blocks with visible shards, burst cleanup.");
+                    Finish();
+                }
+                return;
+            }
+            int index = (int)battle.LaunchedNotes;
+            Check(index <= 3 || submitted.Count == 6, "Missing arc previews");
+            if (index < 1 || index > 3 || submitted.Contains(index)) return;
+            var renderer = battle.GetComponentsInChildren<MeshRenderer>().FirstOrDefault(r => r.name == "BossPixelArc");
+            if (!renderer) return;
+            if (step != index)
+            {
+                step = index; pausedBeat = beat;
+                ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}-start.png");
+            }
+            if (beat - pausedBeat < .52) return;
+            if (submitted.Add(-index))
+            {
+                ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}.png");
+                return;
+            }
+            if (beat - pausedBeat < .99) return;
+            Check(renderer.isVisible && renderer.sharedMaterial.shader.isSupported && renderer.sortingOrder < 0, "Arc visibility or sorting");
+            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+            if (index == 1) sharedArc = mesh;
+            Check(mesh && mesh == sharedArc && mesh.bounds.size.z > 0, "Missing shared arc geometry");
+            ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}-end.png");
+            submitted.Add(index);
         }
         static void Finish()
         {

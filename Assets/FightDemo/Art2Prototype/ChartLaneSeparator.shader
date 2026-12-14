@@ -1,6 +1,6 @@
 Shader "RhythmHunter/Art2/ChartLaneSeparator"
 {
-    Properties { _Color ("Color", Color) = (0,0,0,0.45) }
+    Properties { _Color ("Color", Color) = (0,0,0,0.58) }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent-9" "RenderType"="Transparent" }
@@ -23,9 +23,16 @@ Shader "RhythmHunter/Art2/ChartLaneSeparator"
             V Vert(A i) { V o; o.positionCS=TransformObjectToHClip(i.positionOS);o.uv=i.uv;return o; }
             half4 Frag(V i):SV_Target
             {
-                float edge=smoothstep(0,.15,i.uv.x)*smoothstep(0,.15,1-i.uv.x);
-                float fade=smoothstep(0,.02,i.uv.y)*(1-smoothstep(.9,1,i.uv.y));
-                return half4(_Color.rgb,_Color.a*edge*fade);
+                // Sample once per virtual pixel so both edges step together.
+                float cell = max(1, round(_ScaledScreenParams.y / 360.0));
+                float2 delta = (floor(i.positionCS.xy / cell) + .5) * cell - i.positionCS.xy;
+                float2 dx = ddx(i.uv);
+                float2 uv = i.uv + dx * delta.x + ddy(i.uv) * delta.y;
+                float cellWidth = max(abs(dx.x) * cell, 1e-5);
+                float columns = max(1, round(.5 / cellWidth));
+                clip(.5 * columns * cellWidth - abs(uv.x - .5));
+                float fade = smoothstep(0,.02,uv.y) * (1-smoothstep(.9,1,uv.y));
+                return half4(_Color.rgb, _Color.a * fade);
             }
             ENDHLSL
         }

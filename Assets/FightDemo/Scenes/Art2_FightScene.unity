@@ -8279,8 +8279,8 @@ MonoBehaviour:
   fadeSeconds: 0.12
   separatorsEnabled: 1
   separatorShader: {fileID: 4800000, guid: cee91879772b9284da99fd20b92a6fe0, type: 3}
-  separatorOpacity: 0.45
-  separatorWidth: 0.055
+  separatorOpacity: 0.58
+  separatorWidth: 0.105
   separatorStartSpread: 0.15
   extensionSeconds: 0.35
   fireFlickerEnabled: 1

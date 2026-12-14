@@ -32,8 +32,8 @@ namespace RhythmHunter.FightDemo
         [Header("Lane separators")]
         [SerializeField] private bool separatorsEnabled=true;
         [SerializeField] private Shader separatorShader;
-        [SerializeField,Range(0,1)] private float separatorOpacity=.45f;
-        [SerializeField,Min(.001f)] private float separatorWidth=.055f;
+        [SerializeField,Range(0,1)] private float separatorOpacity=.58f;
+        [SerializeField,Min(.001f)] private float separatorWidth=.105f;
         [SerializeField,Min(0)] private float separatorStartSpread=.15f;
         MeshRenderer separators;Mesh separatorMesh;Material separatorMaterial;
         readonly Vector3[] separatorVertices=new Vector3[8];
@@ -64,6 +64,7 @@ namespace RhythmHunter.FightDemo
                 separatorMesh.uv=new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one,Vector2.zero,Vector2.right,Vector2.up,Vector2.one};
                 separatorMesh.triangles=new[]{0,2,1,1,2,3,4,6,5,5,6,7};
                 lines.AddComponent<MeshFilter>().sharedMesh=separatorMesh;separators=lines.AddComponent<MeshRenderer>();
+                separators.sortingOrder = -2;
                 separators.shadowCastingMode=ShadowCastingMode.Off;separators.receiveShadows=false;
                 separatorMaterial=new Material(separatorShader);separators.sharedMaterial=separatorMaterial;
             }
@@ -72,6 +73,7 @@ namespace RhythmHunter.FightDemo
             mesh=new Mesh{name="Phase two chart fan"};mesh.vertices=vertices;
             mesh.uv=new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one};mesh.triangles=new[]{0,2,1,1,2,3};
             plane.AddComponent<MeshFilter>().sharedMesh=mesh;fan=plane.AddComponent<MeshRenderer>();
+            fan.sortingOrder = -3;
             fan.shadowCastingMode=ShadowCastingMode.Off;fan.receiveShadows=false;
             material=new Material(fanShader);fan.sharedMaterial=material;
         }
@@ -119,7 +121,8 @@ namespace RhythmHunter.FightDemo
                     float start=(i==0?-1:1)*separatorStartSpread;
                     float middle=valid==3?(heroOffsets[i]+heroOffsets[i+1])*.5f:(i==0?-1:1)*endWidth/6;
                     float end=start+(middle-start)*shownLength/Mathf.Max(.1f,Vector3.Dot(target-from,direction));
-                    float half=separatorWidth*.5f;int v=i*4;
+                    // The shader uses the central half of the strip. Leave room for pixel steps.
+                    float half=separatorWidth;int v=i*4;
                     separatorVertices[v]=new(start-half,0,0);separatorVertices[v+1]=new(start+half,0,0);
                     separatorVertices[v+2]=new(end-half,0,shownLength);separatorVertices[v+3]=new(end+half,0,shownLength);
                 }
@@ -140,6 +143,55 @@ namespace RhythmHunter.FightDemo
                 material.SetVector("_DoorLightPosition",new Vector4(100000,100000,100000,0));
             }
         }
+        // Sample both edges of the target lane at the note's screen height.
+        internal bool TryFitLane(Camera view, Vector3 target, float progress, ref Vector3 position,
+            ref Vector3 direction, out float width)
+        {
+            width = 0;
+            if (!fan || !separators || !separators.gameObject.activeInHierarchy || extension <= 0)
+                return false;
+            Vector3 point = view.WorldToScreenPoint(position);
+            Vector3 goal = view.WorldToScreenPoint(target);
+            Vector3 start = view.WorldToScreenPoint(fan.transform.position);
+            if (point.z <= 0 || start.y <= goal.y) return false;
+            // Travel the full lane from the boss's feet to the hero on the chart beat.
+            point.y = Mathf.Lerp(start.y, goal.y, progress);
+            float left = float.NegativeInfinity, right = float.PositiveInfinity;
+            float leftSlope = 0, rightSlope = 0;
+            void Edge(Transform root, Vector3 from, Vector3 to)
+            {
+                Vector2 a = view.WorldToScreenPoint(root.TransformPoint(from));
+                Vector2 b = view.WorldToScreenPoint(root.TransformPoint(to));
+                if (Mathf.Abs(b.y - a.y) < .01f) return;
+                float slope = (b.x - a.x) / (b.y - a.y);
+                float x = a.x + slope * (point.y - a.y);
+                if (a.x + slope * (goal.y - a.y) < goal.x)
+                {
+                    if (x > left) { left = x; leftSlope = slope; }
+                }
+                else if (x < right) { right = x; rightSlope = slope; }
+            }
+            Edge(fan.transform, vertices[0], vertices[2]);
+            Edge(fan.transform, vertices[1], vertices[3]);
+            for (int i = 0; i < 8; i += 4)
+                Edge(separators.transform, (separatorVertices[i] + separatorVertices[i+1]) * .5f,
+                    (separatorVertices[i+2] + separatorVertices[i+3]) * .5f);
+            if (!float.IsFinite(right - left) || right <= left) return false;
+            point.x = (left + right) * .5f;
+            // Reproject onto a plane above the floor. Reusing the old depth after
+            // changing screen Y can push the lower edge behind the ground mesh.
+            var ray = view.ScreenPointToRay(point);
+            var flightPlane = new Plane(Vector3.up, -(groundY + 1.25f));
+            if (!flightPlane.Raycast(ray, out float distance)) return false;
+            position = ray.GetPoint(distance);
+            point.z = view.WorldToScreenPoint(position).z;
+            float tilt = -(leftSlope + rightSlope) * .5f;
+            direction = view.transform.TransformDirection(tilt, -1, 0);
+            width = Vector3.Distance(position, view.ScreenToWorldPoint(point + Vector3.right * (right - left)))
+                / Mathf.Sqrt(1 + tilt * tilt);
+            return true;
+        }
+
         void OnDisable()
         {
             if(fight){fight.BossPhaseTwoStarted-=Begin;fight.BossPhaseTwoMusicEnded-=End;}
