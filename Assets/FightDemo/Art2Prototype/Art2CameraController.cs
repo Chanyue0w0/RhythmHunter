@@ -12,6 +12,7 @@ namespace RhythmHunter.FightDemo.Art2
         [SerializeField, Range(20, 70)] private float fieldOfView = 40;
         [SerializeField, Min(1)] private float framingHalfHeight = 5.35f;
         [SerializeField] private Vector3 focus = Vector3.zero;
+        [SerializeField] private bool enableArrowKeyPan = false;
         [SerializeField, Min(0)] private float panSpeed = 3;
         [SerializeField, Min(0)] private float zoomSpeed = 0.15f;
         [SerializeField] private Vector2 zoomLimits = new Vector2(3.5f, 8);
@@ -69,9 +70,12 @@ namespace RhythmHunter.FightDemo.Art2
                 var keys = Keyboard.current;
                 if (keys != null)
                 {
-                    var move = new Vector3((keys.rightArrowKey.isPressed ? 1 : 0) - (keys.leftArrowKey.isPressed ? 1 : 0),
-                        0, (keys.upArrowKey.isPressed ? 1 : 0) - (keys.downArrowKey.isPressed ? 1 : 0));
-                    focus += Vector3.ClampMagnitude(move, 1) * (panSpeed * Time.unscaledDeltaTime);
+                    if (enableArrowKeyPan)
+                    {
+                        var move = new Vector3((keys.rightArrowKey.isPressed ? 1 : 0) - (keys.leftArrowKey.isPressed ? 1 : 0),
+                            0, (keys.upArrowKey.isPressed ? 1 : 0) - (keys.downArrowKey.isPressed ? 1 : 0));
+                        focus += Vector3.ClampMagnitude(move, 1) * (panSpeed * Time.unscaledDeltaTime);
+                    }
                     if (keys.pKey.wasPressedThisFrame) perspective = !perspective;
                     if (keys.homeKey.wasPressedThisFrame) ResetView();
                 }
