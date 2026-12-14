@@ -20934,6 +20934,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightScenePresenter
   showBossSurvivalHud: 1
+  showComboSpectrum: 1
+  spectrumFullCombo: 16
+  spectrumMaxHeight: 0.14
   comboHudPosition: {x: 48, y: -48}
   comboHopHeight: 14
   comboHopBeats: 0.65
@@ -21110,6 +21113,7 @@ MonoBehaviour:
   comboMusicThresholds: 04000000080000000c00000010000000
   comboMusicRiseBeats: 2
   comboMusicFallBeats: 4
+  rewardMusicRiseBeats: 1
   enableCharacterPassives: 0
   pressureWarningBeats: 1
   pressureDamagePerPair: 10
@@ -23237,6 +23241,7 @@ MonoBehaviour:
   fieldOfView: 40
   framingHalfHeight: 5.35
   focus: {x: 0, y: 0, z: 0}
+  enableArrowKeyPan: 0
   panSpeed: 3
   zoomSpeed: 0.15
   zoomLimits: {x: 3.5, y: 8}

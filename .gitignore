@@ -117,3 +117,8 @@ InitTestScene*.unity*
 # Unity recovery scenes are local rescue copies, not project source scenes.
 /Assets/_Recovery/
 /Assets/_Recovery.meta
+
+# Local previews from the initial Boss arc iterations.
+/output/boss-arc-20261214/
+/output/boss-arc-fit-20261214/
+/output/boss-arc-lanes-20261214/
