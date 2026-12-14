@@ -22,7 +22,12 @@ namespace RhythmHunter.FightDemo
         private bool paused, restartPending;
         private MaterialPropertyBlock properties;
         private MeshRenderer arcRenderer;
-        internal void SetArcRenderer(MeshRenderer renderer) => arcRenderer = renderer;
+        private Transform arcShadow;
+        internal void SetArcRenderer(MeshRenderer renderer, Transform shadow)
+        {
+            arcRenderer = renderer;
+            arcShadow = shadow;
+        }
         private void Awake()
         {
             line=GetComponent<LineRenderer>();if(line)baseWidth=line.widthMultiplier;
@@ -57,17 +62,26 @@ namespace RhythmHunter.FightDemo
             if(paused==value)return;paused=value;
             foreach(var p in particles)if(p&&p.gameObject.activeInHierarchy){if(value)p.Pause(false);else p.Play(false);}
         }
-        public void PresentFlight(Vector3 position, Vector3 direction, Quaternion cameraFacing, float scale, Color color)
+        public void PresentFlight(Vector3 position, Vector3 direction, Quaternion cameraFacing, float scale, Color color,
+            float progress, float floorHeight)
         {
             if (arcRenderer)
             {
                 // The bright edge points down in local space. Align it to the lane in camera space.
                 Vector3 local = Quaternion.Inverse(cameraFacing) * direction;
                 float angle = Mathf.Atan2(local.x, -local.y) * Mathf.Rad2Deg;
-                transform.SetPositionAndRotation(position, cameraFacing * Quaternion.AngleAxis(angle, Vector3.forward));
+                float approach = progress * progress;
+                var roll = Quaternion.AngleAxis(angle, Vector3.forward);
+                var pitch = Quaternion.AngleAxis(Mathf.Lerp(14, -19, approach), Vector3.right);
+                transform.SetPositionAndRotation(position, cameraFacing * roll * pitch);
                 transform.localScale = baseScale * scale;
+                Vector3 forward = Vector3.ProjectOnPlane(cameraFacing * Vector3.forward, Vector3.up).normalized;
+                Vector3 shadowPosition = position + forward * .45f;
+                shadowPosition.y = floorHeight + .025f;
+                arcShadow.SetPositionAndRotation(shadowPosition, Quaternion.LookRotation(forward) * Quaternion.Euler(0, -angle, 0));
                 properties ??= new MaterialPropertyBlock();
-                properties.SetColor("_Color", color.g > .5f ? new Color(1, 1.65f, 1.5f, 1) : Color.white);
+                Color tint = Color.Lerp(new Color(.93f,.88f,.85f,.91f), Color.white, progress);
+                properties.SetColor("_Color", color.g > .5f ? new Color(1, 1.65f, 1.5f, 1) : tint);
                 arcRenderer.SetPropertyBlock(properties);
                 return;
             }

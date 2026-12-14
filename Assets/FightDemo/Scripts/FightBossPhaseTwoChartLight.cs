@@ -154,8 +154,10 @@ namespace RhythmHunter.FightDemo
             Vector3 goal = view.WorldToScreenPoint(target);
             Vector3 start = view.WorldToScreenPoint(fan.transform.position);
             if (point.z <= 0 || start.y <= goal.y) return false;
-            // Travel the full lane from the boss's feet to the hero on the chart beat.
-            point.y = Mathf.Lerp(start.y, goal.y, progress);
+            // Project constant world-space travel. Farther segments occupy fewer screen pixels.
+            float ratio = view.orthographic ? 1 : Mathf.Clamp(start.z / Mathf.Max(goal.z, .01f), 1, 2);
+            float projected = progress / Mathf.Lerp(ratio, 1, progress);
+            point.y = Mathf.Lerp(start.y, goal.y, projected);
             float left = float.NegativeInfinity, right = float.PositiveInfinity;
             float leftSlope = 0, rightSlope = 0;
             void Edge(Transform root, Vector3 from, Vector3 to)
@@ -191,6 +193,8 @@ namespace RhythmHunter.FightDemo
                 / Mathf.Sqrt(1 + tilt * tilt);
             return true;
         }
+
+        internal float FloorHeight => groundY;
 
         void OnDisable()
         {

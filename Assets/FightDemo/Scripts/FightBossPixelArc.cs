@@ -8,10 +8,11 @@ namespace RhythmHunter.FightDemo
     internal sealed class FightBossPixelArc : System.IDisposable
     {
         private readonly Mesh mesh = BuildMesh();
-        public float ScaleToFit(float width)
+        private readonly Mesh shadowMesh = BuildShadow();
+        public float ScaleToFit(float width, float progress)
         {
             // Ease away from a readable minimum at the narrow end of the chart.
-            float fit = .82f * width / mesh.bounds.size.x;
+            float fit = Mathf.Lerp(.76f, .91f, progress * progress) * width / mesh.bounds.size.x;
             return Mathf.Lerp(.48f, fit, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.48f, .75f, fit)));
         }
         private readonly Material material = new(Shader.Find("Sprites/Default"))
@@ -32,11 +33,46 @@ namespace RhythmHunter.FightDemo
             // Art2ActorPresentation draws the party at order zero.
             renderer.sortingOrder = -1;
             var visual = root.AddComponent<FightBossRhythmVisual>();
-            visual.SetArcRenderer(renderer);
+            var shadow = new GameObject("ArcGroundShadow");
+            shadow.transform.SetParent(root.transform, false);
+            shadow.AddComponent<MeshFilter>().sharedMesh = shadowMesh;
+            var shade = shadow.AddComponent<MeshRenderer>();
+            shade.sharedMaterial = material;
+            shade.shadowCastingMode = ShadowCastingMode.Off;
+            shade.receiveShadows = false;
+            shade.sortingOrder = -2;
+            visual.SetArcRenderer(renderer, shadow.transform);
             return visual;
         }
 
         public FightBossArcShards CreateShards(Transform parent) => new(parent, material);
+
+        // Stepped footprint, sized in the same local units as the arc.
+        private static Mesh BuildShadow()
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            var colors = new List<Color32>();
+            for (int x = -7; x <= 7; x++)
+            {
+                float z = Mathf.Round(x * x / 16f) * .08f;
+                float half = Mathf.Abs(x) < 6 ? .16f : .1f;
+                int i = vertices.Count;
+                vertices.Add(new Vector3((x-.5f)*.11f, 0, z-half));
+                vertices.Add(new Vector3((x-.5f)*.11f, 0, z+half));
+                vertices.Add(new Vector3((x+.5f)*.11f, 0, z+half));
+                vertices.Add(new Vector3((x+.5f)*.11f, 0, z-half));
+                for (int k = 0; k < 4; k++) colors.Add(new Color32(0,0,0,84));
+                triangles.Add(i); triangles.Add(i+1); triangles.Add(i+2);
+                triangles.Add(i); triangles.Add(i+2); triangles.Add(i+3);
+            }
+            var result = new Mesh { name = "Arc ground shadow" };
+            result.SetVertices(vertices);
+            result.SetColors(colors);
+            result.SetTriangles(triangles, 0);
+            result.UploadMeshData(true);
+            return result;
+        }
 
         private static Mesh BuildMesh()
         {
@@ -120,6 +156,7 @@ namespace RhythmHunter.FightDemo
         public void Dispose()
         {
             Object.Destroy(mesh);
+            Object.Destroy(shadowMesh);
             Object.Destroy(material);
         }
     }

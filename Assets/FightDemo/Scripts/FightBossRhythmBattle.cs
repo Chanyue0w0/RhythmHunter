@@ -217,9 +217,10 @@ namespace RhythmHunter.FightDemo
                     Vector3 direction = target - origin;
                     float scale = 1;
                     if (pixelArc != null && chartLight && chartLight.TryFitLane(view, target, t, ref position, ref direction, out float width))
-                        scale = pixelArc.ScaleToFit(width);
+                        scale = pixelArc.ScaleToFit(width, t);
                     note.visual.PresentFlight(position, direction, view.transform.rotation, scale,
-                        note.accepted ? new Color(1, .85f, .25f, 1) : new Color(1, .2f, .12f, 1));
+                        note.accepted ? new Color(1, .85f, .25f, 1) : new Color(1, .2f, .12f, 1),
+                        t, chartLight ? chartLight.FloorHeight : 0);
                 }
                 if (note.accepted && beat >= note.beat) Resolve(note, true);
                 // Delay only failure settlement through the same calibrated late-input window; visual arrival stays exact.
