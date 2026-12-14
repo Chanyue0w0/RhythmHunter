@@ -199,6 +199,7 @@ namespace RhythmHunter.RhythmDemo
 
         private void OnDisable()
         {
+            ReleaseMusicSpectrum();
             ReleaseProgressionFilter();
             ReleaseBeatTapping();
         }
@@ -482,6 +483,7 @@ namespace RhythmHunter.RhythmDemo
 
         private void ShutdownMusic()
         {
+            ReleaseMusicSpectrum();
             ReleaseProgressionFilter();
             ResetMusicSections();
             ReleaseBeatTapping();

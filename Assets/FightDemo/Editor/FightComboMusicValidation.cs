@@ -17,7 +17,8 @@ namespace RhythmHunter.FightDemoEditor
         static double deadline, at, musicAt;
         static long submitted = long.MinValue;
         static float savedIntensity;
-        static bool sawHop;
+        static bool sawHop, testSpectrum;
+        static float pausedPeak;
         static FightCombatController fight;
         static FightScenePresenter presenter;
         static FmodBeatClock clock;
@@ -28,6 +29,9 @@ namespace RhythmHunter.FightDemoEditor
 
         [MenuItem("Rhythm Hunter/Diagnostics/Validate Combo Music")]
         public static void Run() => File.WriteAllText(Request, "run");
+
+        [MenuItem("Rhythm Hunter/Diagnostics/Validate Combo Spectrum")]
+        public static void RunSpectrum() => File.WriteAllText(Request, "spectrum");
 
         static void ValidateModel()
         {
@@ -68,7 +72,10 @@ namespace RhythmHunter.FightDemoEditor
                     fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                     if (!fight) return;
                     presenter = fight.GetComponent<FightScenePresenter>(); clock = fight.BeatClock;
-                    fight.MusicVersion = File.ReadAllText(Request).Trim()=="layers" ? BattleMusicVersion.LayeredV2 : BattleMusicVersion.Filtered;
+                    string mode = File.ReadAllText(Request).Trim();
+                    testSpectrum = mode == "spectrum";
+                    fight.MusicVersion = testSpectrum ? BattleMusicVersion.Original :
+                        mode == "layers" ? BattleMusicVersion.LayeredV2 : BattleMusicVersion.Filtered;
                     typeof(FightCombatController).GetField("endBattleOnZeroHp", Flags).SetValue(fight, false);
                     fight.SetFrontHeroHealthSystemEnabled(false); // Isolate intentional damage checks from enemy attacks.
                 }
@@ -77,11 +84,13 @@ namespace RhythmHunter.FightDemoEditor
                 Check(!fight.BattleEnded, "Unexpected battle end");
                 if (!fight.TryGetMusicBeatPosition(out double now)) return;
                 var hud = Field<RectTransform>(presenter, "comboHud");
+                var spectrum = Field<FightComboSpectrum>(presenter, "comboSpectrum");
                 if (hud && hud.localScale.x > 1.01f) sawHop = true;
                 if (step == 0)
                 {
                     Check(fight.MusicComboCount == 0 && hud && !hud.gameObject.activeSelf, "Zero HUD must be hidden");
-                    Check(fight.MusicVersion==BattleMusicVersion.LayeredV2 ? clock.LayeredMusicAvailable : clock.MusicProgressionFilterAttached, "Music version not ready");
+                    Check(testSpectrum ? !spectrum && clock.ActiveMusicVersion == BattleMusicVersion.Original :
+                        fight.MusicVersion==BattleMusicVersion.LayeredV2 ? clock.LayeredMusicAvailable : clock.MusicProgressionFilterAttached, "Music version not ready");
                     step = 1;
                 }
                 if (step == 1)
@@ -96,21 +105,44 @@ namespace RhythmHunter.FightDemoEditor
                         int before = fight.MusicComboCount;
                         fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
                         Check(fight.MusicComboCount == before + 1, "Actual input did not increment once: " + before);
-                        if (fight.MusicComboCount % 4 == 0)
+                        if (testSpectrum && before == 3)
+                            ScreenCapture.CaptureScreenshot("Temp/ComboSpectrum-low.png");
+                        if (testSpectrum && before == 4)
+                            Check(spectrum && Mathf.Abs(spectrum.Strength - .4f) < .01f, "Low combo strength");
+                        if (!testSpectrum && fight.MusicComboCount % 4 == 0)
                             Check(Math.Abs((float)Call(fight,"NormalComboMusicTarget")-fight.MusicComboCount/16f)<.001,"4/8/12/16 thresholds");
                     }
                     if (fight.MusicComboCount >= 16) { musicAt=now; step=7; }
                 }
                 else if (step==7 && now-musicAt>3)
                     {
-                        Check(fight.ComboMusicIntensity > .99f && sawHop && hud.gameObject.activeSelf, "Full music / HUD hop missing");
-                        ScreenCapture.CaptureScreenshot("Temp/ComboMusic-full.png");
+                        if (testSpectrum)
+                        {
+                            Check(spectrum && spectrum.Strength > .99f && spectrum.Peak > .005f && !spectrum.raycastTarget, "Missing FFT or incorrect full strength");
+                            pausedPeak = spectrum.Peak;
+                            var mesh = spectrum.canvasRenderer.GetMesh();
+                            Debug.Log($"Spectrum {spectrum.rectTransform.rect} pos {spectrum.transform.position} bounds {mesh?.bounds} vertices {mesh?.vertexCount} peak {pausedPeak} cull {spectrum.canvasRenderer.cull} alpha {spectrum.canvasRenderer.GetInheritedAlpha()}");
+                            Check(mesh && mesh.vertexCount > 0 && mesh.bounds.size.y > 1 && !spectrum.canvasRenderer.cull, "Spectrum mesh missing");
+                            ScreenCapture.CaptureScreenshot("Temp/ComboSpectrum-full.png");
+                        }
+                        else
+                        {
+                            Check(fight.ComboMusicIntensity > .99f && sawHop && hud.gameObject.activeSelf, "Full music / HUD hop missing");
+                            ScreenCapture.CaptureScreenshot("Temp/ComboMusic-full.png");
+                        }
                         savedCount = fight.MusicComboCount; savedIntensity = fight.ComboMusicIntensity;
                         clock.SetPaused(true); at = EditorApplication.timeSinceStartup; step = 2;
                 }
                 else if (step == 2 && EditorApplication.timeSinceStartup - at > .6)
                 {
                     Check(fight.MusicComboCount == savedCount && fight.ComboMusicIntensity == savedIntensity, "Pause changed combo/music");
+                    if (testSpectrum)
+                    {
+                        Check(spectrum.Peak == pausedPeak, "Spectrum changed while paused");
+                        clock.SetPaused(false);
+                        musicAt = now; step = 4;
+                        return;
+                    }
                     clock.SetPaused(false); Call(fight, "SetFeverSuspended", true);
                     musicAt = now; step = 3;
                 }
@@ -121,7 +153,8 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 else if (step == 4 && now - musicAt > 7)
                 {
-                    Check(fight.MusicComboCount == savedCount && hud.gameObject.activeSelf && fight.ComboMusicIntensity>.99f, "Omission lost combo/music");
+                    Check(fight.MusicComboCount == savedCount && hud.gameObject.activeSelf &&
+                        (testSpectrum ? spectrum.Peak > .005f : fight.ComboMusicIntensity>.99f), "Omission lost combo/music");
                     Check(fight.ApplyPartyDamage(1,(long)now)==0 && fight.MusicComboCount==savedCount,"Disabled damage broke combo");
                     fight.SetFrontHeroHealthSystemEnabled(true);
                     Check(fight.ApplyPartyDamage(0,(long)now)==0 && fight.MusicComboCount==savedCount,"Zero damage broke combo");
@@ -132,6 +165,13 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 else if (step==8 && now-musicAt>6)
                 {
+                    if (testSpectrum)
+                    {
+                        Check(!spectrum.enabled && spectrum.Strength == 0 && !hud.gameObject.activeSelf, "Spectrum still visible");
+                        Check(clock.ActiveMusicVersion == BattleMusicVersion.Original && !clock.MusicProgressionFilterAttached, "Music changed");
+                        Finish("PASS: Original FMOD, 4 and 16 combo, live spectrum, pause/resume, damage fade and hide.");
+                        return;
+                    }
                     Check(fight.ComboMusicIntensity<.01f && !hud.gameObject.activeSelf,"Damage must fade music and hide HUD");
                     Call(fight, "SetFeverSuspended", true); Call(fight, "BeginFeverPerformance");
                     musicAt = now; step = 5;

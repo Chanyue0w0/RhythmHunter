@@ -6,6 +6,10 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightScenePresenter
     {
         [Header("Combo HUD")]
+        [SerializeField] private bool showComboSpectrum = true;
+        [SerializeField, Min(1)] private int spectrumFullCombo = 16;
+        [SerializeField, Range(.03f,.22f)] private float spectrumMaxHeight = .14f;
+        private FightComboSpectrum comboSpectrum;
         [SerializeField] private Vector2 comboHudPosition = new(48, -48);
         [SerializeField, Min(0)] private float comboHopHeight = 14;
         [SerializeField, Range(.1f, 1f)] private float comboHopBeats = .65f;
@@ -48,6 +52,21 @@ namespace RhythmHunter.FightDemo
                 stageOutline.effectColor = outline.effectColor; stageOutline.effectDistance = new Vector2(1,-1);
             }
             int count = fight.MusicComboCount;
+            bool showSpectrum = showComboSpectrum && !fight.BattleEnded && !fight.TimingCalibrationActive &&
+                (count > 0 || (comboSpectrum && comboSpectrum.Strength > 0));
+            if (showSpectrum && !comboSpectrum)
+            {
+                var root = UiGroup("ComboSpectrum", playerUiRoot);
+                root.SetAsFirstSibling();
+                comboSpectrum = root.gameObject.AddComponent<FightComboSpectrum>();
+                comboSpectrum.raycastTarget = false;
+            }
+            if (comboSpectrum)
+            {
+                comboSpectrum.enabled = showSpectrum;
+                if (showSpectrum && !fight.IsPaused)
+                    comboSpectrum.Display(fight.BeatClock,count,spectrumFullCombo,spectrumMaxHeight);
+            }
             bool visible = count > 0 && !fight.BattleEnded;
             comboHud.gameObject.SetActive(visible);
             if (displayedCombo != count) { displayedCombo = count; comboNumber.text = count.ToString(); }
