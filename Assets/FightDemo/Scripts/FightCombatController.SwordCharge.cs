@@ -7,6 +7,12 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightCombatController
     {
+        [Header("Warrior Slash Audio")]
+        [SerializeField, Range(0f, 1f)] private float swordSlashVolume = .52f;
+        private const string SwordHitEvent = "event:/SoundEffects/InCombat/Warrior_SlashHit";
+        private static readonly string[] SwordHits = { SwordHitEvent, SwordHitEvent + "_B", SwordHitEvent + "_C" };
+        private int nextSlash;
+
         // One runtime state per warrior, never stored on the shared prefab asset.
         private sealed class SwordCharge
         {
@@ -107,6 +113,13 @@ namespace RhythmHunter.FightDemo
                 if (target != null) target.ShowTransitionImmuneHit();
                 return "Sword — no vulnerable target";
             }
+            // Same input frame as BeatTapping. Damage still follows the animation.
+            // Match the measured per-channel attack level of the original H12 preview.
+            const float previewGain = 1.5f;
+            if (swordSlashVolume > 0f)
+                AudioPlayer.Play(SwordHits[nextSlash], Mathf.Clamp01(swordSlashVolume * previewGain), transform.position);
+            nextSlash = (nextSlash + 1) % SwordHits.Length;
+
             int version = rosterVersion, generation = state.generation;
             int issuedFrame = Time.frameCount;
             bool primaryContact = false;
