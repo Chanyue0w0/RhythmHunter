@@ -192,6 +192,7 @@ namespace RhythmHunter.FightDemo
 
         private void OnDisable()
         {
+            spectrumHitPending = false;
             if (comboSpectrum) comboSpectrum.enabled = false;
             Unsubscribe();
             if (pressureBarRoot != null) pressureBarRoot.gameObject.SetActive(false);

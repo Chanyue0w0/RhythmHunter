@@ -20937,6 +20937,7 @@ MonoBehaviour:
   showComboSpectrum: 1
   spectrumFullCombo: 16
   spectrumMaxHeight: 0.14
+  spectrumHitHeight: 0.11
   comboHudPosition: {x: 48, y: -48}
   comboHopHeight: 14
   comboHopBeats: 0.65

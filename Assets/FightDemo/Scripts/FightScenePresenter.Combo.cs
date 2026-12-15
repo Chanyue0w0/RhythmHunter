@@ -9,6 +9,9 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private bool showComboSpectrum = true;
         [SerializeField, Min(1)] private int spectrumFullCombo = 16;
         [SerializeField, Range(.03f,.22f)] private float spectrumMaxHeight = .14f;
+        [Tooltip("成功打拍時額外跳高的幅度，依 Combo 增強。設為 0 可只顯示音樂頻譜。")]
+        [SerializeField, Range(0, .16f)] private float spectrumHitHeight = .11f;
+        private bool spectrumHitPending;
         private FightComboSpectrum comboSpectrum;
         [SerializeField] private Vector2 comboHudPosition = new(48, -48);
         [SerializeField, Min(0)] private float comboHopHeight = 14;
@@ -26,7 +29,12 @@ namespace RhythmHunter.FightDemo
         private readonly System.Collections.Generic.Queue<double> comboPendingHops = new();
         private int displayedCombo = -1;
 
-        private void OnMusicComboIncreased(int count, double atBeat) => comboPendingHops.Enqueue(atBeat);
+        private void OnMusicComboIncreased(int count, double atBeat)
+        {
+            comboPendingHops.Enqueue(atBeat);
+            // Give immediate feedback even if the HUD hop is queued for the next beat.
+            spectrumHitPending = true;
+        }
 
         private void UpdateComboHud()
         {
@@ -65,8 +73,10 @@ namespace RhythmHunter.FightDemo
             {
                 comboSpectrum.enabled = showSpectrum;
                 if (showSpectrum && !fight.IsPaused)
-                    comboSpectrum.Display(fight.BeatClock,count,spectrumFullCombo,spectrumMaxHeight);
+                    comboSpectrum.Display(fight.BeatClock, count, spectrumFullCombo, spectrumMaxHeight,
+                        spectrumHitPending, spectrumHitHeight);
             }
+            if (!showSpectrum || !fight.IsPaused) spectrumHitPending = false;
             bool visible = count > 0 && !fight.BattleEnded;
             comboHud.gameObject.SetActive(visible);
             if (displayedCombo != count) { displayedCombo = count; comboNumber.text = count.ToString(); }

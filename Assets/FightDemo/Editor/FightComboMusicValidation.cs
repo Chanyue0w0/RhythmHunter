@@ -19,6 +19,8 @@ namespace RhythmHunter.FightDemoEditor
         static float savedIntensity;
         static bool sawHop, testSpectrum;
         static float pausedPeak;
+        static int observedHits;
+        static float lowImpact, fullImpact;
         static FightCombatController fight;
         static FightScenePresenter presenter;
         static FmodBeatClock clock;
@@ -85,6 +87,24 @@ namespace RhythmHunter.FightDemoEditor
                 if (!fight.TryGetMusicBeatPosition(out double now)) return;
                 var hud = Field<RectTransform>(presenter, "comboHud");
                 var spectrum = Field<FightComboSpectrum>(presenter, "comboSpectrum");
+                if (testSpectrum && spectrum && (step == 1 || step == 7))
+                {
+                    int combo = fight.MusicComboCount;
+                    if (spectrum.Impact > .2f && combo == observedHits + 1)
+                        observedHits++;
+                    if (combo == 4 && spectrum.Impact > lowImpact)
+                    {
+                        if (lowImpact < .39f && spectrum.Impact >= .39f)
+                            ScreenCapture.CaptureScreenshot("Temp/ComboSpectrum-low.png");
+                        lowImpact = spectrum.Impact;
+                    }
+                    if (combo == 16 && spectrum.Impact > fullImpact)
+                    {
+                        if (fullImpact < .76f && spectrum.Impact >= .76f)
+                            ScreenCapture.CaptureScreenshot("Temp/ComboSpectrum-impact.png");
+                        fullImpact = spectrum.Impact;
+                    }
+                }
                 if (hud && hud.localScale.x > 1.01f) sawHop = true;
                 if (step == 0)
                 {
@@ -105,8 +125,6 @@ namespace RhythmHunter.FightDemoEditor
                         int before = fight.MusicComboCount;
                         fight.SubmitHeroCommand(FightInputRouter.HeroCommand.Middle);
                         Check(fight.MusicComboCount == before + 1, "Actual input did not increment once: " + before);
-                        if (testSpectrum && before == 3)
-                            ScreenCapture.CaptureScreenshot("Temp/ComboSpectrum-low.png");
                         if (testSpectrum && before == 4)
                             Check(spectrum && Mathf.Abs(spectrum.Strength - .4f) < .01f, "Low combo strength");
                         if (!testSpectrum && fight.MusicComboCount % 4 == 0)
@@ -118,6 +136,9 @@ namespace RhythmHunter.FightDemoEditor
                     {
                         if (testSpectrum)
                         {
+                            Check(observedHits == 16 && lowImpact >= .39f && fullImpact >= .76f && fullImpact > lowImpact,
+                                $"Impact count {observedHits}, low {lowImpact}, full {fullImpact}");
+                            Check(spectrum.Impact == 0, "Impact persisted without a new hit");
                             Check(spectrum && spectrum.Strength > .99f && spectrum.Peak > .005f && !spectrum.raycastTarget, "Missing FFT or incorrect full strength");
                             pausedPeak = spectrum.Peak;
                             var mesh = spectrum.canvasRenderer.GetMesh();
@@ -169,7 +190,7 @@ namespace RhythmHunter.FightDemoEditor
                     {
                         Check(!spectrum.enabled && spectrum.Strength == 0 && !hud.gameObject.activeSelf, "Spectrum still visible");
                         Check(clock.ActiveMusicVersion == BattleMusicVersion.Original && !clock.MusicProgressionFilterAttached, "Music changed");
-                        Finish("PASS: Original FMOD, 4 and 16 combo, live spectrum, pause/resume, damage fade and hide.");
+                        Finish($"PASS: Original FMOD, {observedHits} hits, impact at 4 and 16 combo {lowImpact:F2} / {fullImpact:F2}, idle decay, live spectrum, pause/resume, damage fade and hide.");
                         return;
                     }
                     Check(fight.ComboMusicIntensity<.01f && !hud.gameObject.activeSelf,"Damage must fade music and hide HUD");
@@ -226,6 +247,8 @@ namespace RhythmHunter.FightDemoEditor
         }
         static void Finish(string message)
         {
+            observedHits = 0;
+            lowImpact = fullImpact = 0;
             File.WriteAllText(Result, message); File.Delete(Request);
             if (clock && clock.IsPaused) clock.SetPaused(false);
             EditorApplication.isPlaying = false;

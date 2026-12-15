@@ -13,11 +13,22 @@ namespace RhythmHunter.FightDemo
         private readonly float[] bins = new float[512];
         private readonly float[] levels = new float[Bands];
         private float strength, heightLimit;
+        private float hitAge = 1, hitPower, hitHeight;
+        public float Impact => hitPower * Pulse(hitAge);
         private FmodBeatClock source;
         public float Strength => strength;
         public float Peak { get; private set; }
 
-        public void Display(FmodBeatClock clock, int combo, int fullAt, float maxHeight)
+        // A fast attack and a longer release, measured in beats.
+        private static float Pulse(float age)
+        {
+            if (age >= .5f) return 0;
+            if (age < .07f) return Mathf.Lerp(.72f, 1, age / .07f);
+            float remaining = 1 - (age - .07f) / .43f;
+            return remaining * remaining;
+        }
+
+        public void Display(FmodBeatClock clock, int combo, int fullAt, float maxHeight, bool hit, float extraHeight)
         {
             if (clock != source)
             {
@@ -26,8 +37,19 @@ namespace RhythmHunter.FightDemo
             }
             if (!source || !source.IsPlaying) { ClearSpectrum(); return; }
             if (source.IsPaused) return;
-            float target = combo > 0 ? Mathf.Lerp(.2f, 1, Mathf.Clamp01(combo / (float)Mathf.Max(1,fullAt))) : 0;
+            float progress = Mathf.Clamp01(combo / (float)Mathf.Max(1, fullAt));
+            float target = combo > 0 ? Mathf.Lerp(.2f, 1, progress) : 0;
             float dt = Time.unscaledDeltaTime;
+            hitHeight = extraHeight;
+            if (combo <= 0 || extraHeight <= 0 || source.MusicVolume <= 0)
+                hitPower = 0;
+            else if (hit)
+            {
+                hitAge = 0;
+                hitPower = Mathf.Lerp(.35f, 1, progress);
+            }
+            else
+                hitAge = Mathf.Min(1, hitAge + dt * 1000 / Mathf.Max(1, (float)source.MillisecondsPerBeat));
             strength = Mathf.MoveTowards(strength, target, dt * (target > strength ? 4 : 2.5f));
             if (strength <= 0) { ClearSpectrum(); return; }
             heightLimit = maxHeight;
@@ -52,7 +74,8 @@ namespace RhythmHunter.FightDemo
         {
             if (source) source.ReleaseMusicSpectrum();
             source = null;
-            strength = Peak = 0;
+            strength = Peak = hitPower = 0;
+            hitAge = 1;
             System.Array.Clear(levels,0,levels.Length);
             SetVerticesDirty();
         }
@@ -66,18 +89,23 @@ namespace RhythmHunter.FightDemo
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            if (strength <= 0 || Peak < .005f) return;
+            float impact = Impact;
+            if (strength <= 0 || (Peak < .005f && impact <= 0)) return;
             Rect r = rectTransform.rect;
             float pitch = r.width * .445f / Bands;
             float half = Mathf.Max(.6f,pitch*.18f);
             float cap = Mathf.Min(r.height*heightLimit, r.width*.09f);
+            // All bands lift on the same frame, retaining their individual music levels.
+            float lift = impact * Mathf.Min(r.height * hitHeight, r.width * .07f);
             for (int i=0;i<Bands;i++)
             {
                 float x = (i+.65f)*pitch;
                 float edge = i/(Bands-1f);
-                float shape = (.13f + .87f*Mathf.Exp(-edge*6)) * (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.76f,1.06f,edge)));
-                float h = cap * shape * (.23f+.77f*strength) * (.12f+levels[i]*.88f);
-                float alpha = strength * Mathf.Clamp01(Peak*4) * (.65f+.35f*levels[i]);
+                float taper = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.76f, 1.06f, edge));
+                float shape = (.13f + .87f*Mathf.Exp(-edge*6)) * taper;
+                float h = shape * (cap * (.23f+.77f*strength) * (.12f+levels[i]*.88f)
+                    + lift * (.6f + .4f * levels[i]));
+                float alpha = Mathf.Max(impact, strength * Mathf.Clamp01(Peak*4)) * (.65f+.35f*levels[i]);
                 for (int side=0;side<2;side++)
                 {
                     float center = side==0 ? r.xMin+x : r.xMax-x;
