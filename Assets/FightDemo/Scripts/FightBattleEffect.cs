@@ -17,8 +17,10 @@ namespace RhythmHunter.FightDemo
         private ParticleSystem[] completionParticles;
         public bool Frozen => fight != null && (fight.IsPaused || fight.TimingCalibrationActive || fight.FeverBattleSuspended || (enemy && fight.EnemyActionsPaused));
         internal void RetainForFade() { remaining = 0; completionParticles = null; }
-        public void Configure(FightCombatController controller, bool isEnemy, float lifetime)
+        public bool SuppressCameraShake { get; private set; }
+        public void Configure(FightCombatController controller, bool isEnemy, float lifetime, bool suppressCameraShake = false)
         {
+            SuppressCameraShake = suppressCameraShake;
             fight = controller; enemy = isEnemy; remaining = lifetime;
             var settings = GetComponent<FightEffectSettings>();
             if (settings != null && settings.destroyAfterParticles)

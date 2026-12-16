@@ -6,13 +6,13 @@ namespace RhythmHunter.FightDemo
     [DisallowMultipleComponent]
     public sealed class FightUnitEffects : MonoBehaviour
     {
-        public void SpawnOnHit(GameObject sourcePrefab, Transform target)
+        public void SpawnOnHit(GameObject sourcePrefab, Transform target, bool suppressCameraShake = false)
         {
             if (sourcePrefab == null || target == null) return;
             var settings = sourcePrefab.GetComponent<FightEffectSettings>();
             if (settings == null || settings.onHitPrefab == null) return;
             SpawnConfiguredAbility(settings.onHitPrefab, target, settings.onHitLifetime,
-                FightAttackEffect.VisualStyle.Normal, Color.white);
+                FightAttackEffect.VisualStyle.Normal, Color.white, suppressCameraShake);
         }
 
         private void PlayFrameSound(FightCharacterCombatAnimator.FrameEffect entry, Vector3 position)
@@ -23,21 +23,21 @@ namespace RhythmHunter.FightDemo
                 slot.CombatController.AudioPlayer.Play(entry.soundEventPath, entry.soundVolume, position,
                     slot.Team == FightUnitSlot.UnitTeam.Enemy);
         }
-        private void TrackEffect(GameObject effect, float lifetime = 0)
+        private void TrackEffect(GameObject effect, float lifetime = 0, bool suppressCameraShake = false)
         {
             var slot = GetComponent<FightUnitSlot>();
             if (slot == null) slot = GetComponentInParent<FightUnitSlot>();
             var owner = effect.GetComponent<FightBattleEffect>();
             if (owner == null) owner = effect.AddComponent<FightBattleEffect>();
             owner.Configure(slot != null ? slot.CombatController : null,
-                slot != null && slot.Team == FightUnitSlot.UnitTeam.Enemy, lifetime);
+                slot != null && slot.Team == FightUnitSlot.UnitTeam.Enemy, lifetime, suppressCameraShake);
         }
         public GameObject SpawnConfiguredAbility(
             GameObject effectPrefab,
             Transform anchor,
             float lifetime,
             FightAttackEffect.VisualStyle style,
-            Color color)
+            Color color, bool suppressCameraShake = false)
         {
             if (effectPrefab == null)
                 return null;
@@ -61,13 +61,13 @@ namespace RhythmHunter.FightDemo
             if (attackEffect != null)
             {
                 attackEffect.PlayInPlace(lifetime, style, color);
-                TrackEffect(effect);
+                TrackEffect(effect, 0, suppressCameraShake);
                 return effect;
             }
 
             // Particle/VFX-pack prefabs are presentation only. They never report hits.
             // A zero lifetime lets a self-destroying prefab own its cleanup.
-            TrackEffect(effect, lifetime);
+            TrackEffect(effect, lifetime, suppressCameraShake);
             return effect;
         }
 

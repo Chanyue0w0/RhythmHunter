@@ -131,7 +131,7 @@ namespace RhythmHunter.FightDemo
                 float hpBefore = target.CurrentHp;
                 ApplyHeroDamage(version, actor, target, charged ? data.SwordChargedDamage : power, false, false,
                     charged ? data.SwordChargedOnHitEffect : null,
-                    charged ? data.SwordImmediateExplosionEffect : null);
+                    charged ? data.SwordImmediateExplosionEffect : null, suppressCameraShake: true);
                 // A killing contact counts. Follow-up/secondary damage never reaches this boundary.
                 if (!TutorialChargeSuppressed && !charged && !battleEnded && state.generation == generation && state.stage < 3)
                 {
@@ -153,7 +153,8 @@ namespace RhythmHunter.FightDemo
             if (charged)
                 ScheduleNormalImpact(actor, target, () =>
                 {
-                    if (primaryContact) ApplyHeroDamage(version, actor, target, data.SwordDelayedDamage, false, false);
+                    if (primaryContact) ApplyHeroDamage(version, actor, target, data.SwordDelayedDamage, false, false,
+                        suppressCameraShake: true);
                 }, delayBeats: normalAttackImpactBeats + data.SwordDelayedHitBeats);
 
             Action visual = () =>

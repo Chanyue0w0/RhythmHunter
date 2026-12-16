@@ -700,8 +700,8 @@ namespace RhythmHunter.FightDemo
                 verticalOffset);
         }
 
-        public void PlayOnHitEffect(bool skill, Transform target) =>
-            EffectPlayer.SpawnOnHit(skill ? SkillEffectPrefab : NormalAttackEffectPrefab, target);
+        public void PlayOnHitEffect(bool skill, Transform target, bool suppressCameraShake = false) =>
+            EffectPlayer.SpawnOnHit(skill ? SkillEffectPrefab : NormalAttackEffectPrefab, target, suppressCameraShake);
 
         private bool SpawnConfiguredAbilityEffects(
             bool skill,

@@ -76,76 +76,77 @@ namespace RhythmHunter.FightDemo
 
         private static Mesh BuildMesh()
         {
-            const int radius = 16;
-            const float pixel = .055f;
+            const int radius = 24;
+            const float pixel = 1.815f / (2 * radius + 1);
             var vertices = new List<Vector3>();
             var colors = new List<Color32>();
             var indices = new List<int>();
-            var ink = new Color32(32, 13, 36, 255);
-            var shadow = new Color32(121, 21, 44, 228);
-            var ember = new Color32(213, 44, 27, 210);
-            var copper = new Color32(255, 104, 29, 222);
-            var glass = new Color32(255, 94, 24, 130);
-            var amber = new Color32(255, 164, 35, 205);
-            var light = new Color32(255, 246, 168, 250);
-            var depth = new Vector3(0, 5, 7);
+            var ink = new Color32(27, 12, 43, 255);
+            var plum = new Color32(66, 29, 91, 237);
+            var violet = new Color32(133, 82, 162, 215);
+            var steel = new Color32(197, 174, 218, 245);
+            var silver = new Color32(252, 244, 255, 255);
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
 
-            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 tint)
+            // Keep the original footprint. Recede along local Z toward the caster.
+            void Strip(int x, int bottom, int top, Color32 tint)
             {
+                if (top <= bottom) return;
                 int i = vertices.Count;
-                vertices.Add(a * pixel); vertices.Add(b * pixel);
-                vertices.Add(c * pixel); vertices.Add(d * pixel);
+                Vector3 Point(float u, float v) => new Vector3(u, v, (v + 8) * .32f) * pixel;
+                vertices.Add(Point(x - .5f, bottom));
+                vertices.Add(Point(x - .5f, top));
+                vertices.Add(Point(x + .5f, top));
+                vertices.Add(Point(x + .5f, bottom));
                 if (linear) tint = ((Color)tint).linear;
                 for (int k = 0; k < 4; k++) colors.Add(tint);
                 indices.Add(i); indices.Add(i+1); indices.Add(i+2);
                 indices.Add(i); indices.Add(i+2); indices.Add(i+3);
             }
 
-            // Quantize the bend to whole pixels. Only draw the visible shell so the
-            // transparent front never darkens from a second layer of back faces.
-            int Bend(int x) => Mathf.RoundToInt(7f * x * x / (radius * radius));
+            // Broken, tapered streaks behind the cutting edge. Baked once for the note pool.
+            void Wake(int x, int y, int width, int length, int sweep)
+            {
+                for (int row = 0; row < length; row++)
+                {
+                    float t = row / (float)length;
+                    int left = x + Mathf.RoundToInt(sweep * t);
+                    int count = Mathf.CeilToInt(width * (1 - t));
+                    var tint = new Color32(65, 23, 94, (byte)(165 * (1 - t)));
+                    for (int j = 0; j < count; j++) Strip(left + j, y + row, y + row + 1, tint);
+                }
+            }
+            Wake(-21, 3, 5, 12, 9);
+            Wake(-14, -1, 7, 24, 14);
+            Wake(-7, 0, 5, 14, 9);
+            Wake(5, -1, 4, 9, 6);
+            Wake(14, 1, 4, 14, 7);
+            var spark = new Color32(242, 157, 255, 226);
+            Strip(-22, 12, 14, spark);
+            Strip(-17, 17, 18, spark);
+            Strip(8, 10, 11, spark);
+            Strip(20, 16, 18, spark);
+
             for (int x = -radius; x <= radius; x++)
             {
-                Vector3 p = new Vector3(x - .5f, Bend(x) - 9, 0);
-                Vector3 right = Vector3.right;
-                void Strip(float from, float to, Color32 tint)
-                {
-                    Vector3 a = p + Vector3.up * from, b = p + Vector3.up * to;
-                    Quad(a, b, b + right, a + right, tint);
-                }
                 int edge = Mathf.Abs(x);
-                Vector3 top = p + Vector3.up * 6;
-                Vector3 back = top + depth;
-                bool cap = edge >= radius - 1;
-                // A shallow bevel catches the light. Shade the receding surface
-                // in discrete bands so the curve stays legible at sprite scale.
-                Vector3 lip = top + new Vector3(0, 1, .5f);
-                Vector3 ridge = top + depth * .8f;
-                Color32 face = x < -6 ? copper : x > 7 ? shadow : ember;
-                Color32 glint = x >= -10 && x <= -6 ? light : amber;
-                Quad(top, lip, lip + right, top + right, cap ? ink : glint);
-                Quad(lip, ridge, ridge + right, lip + right, cap ? ink : face);
-                Quad(ridge, back, back + right, ridge + right, cap ? ink : shadow);
-                Quad(back, back + Vector3.up * 2, back + Vector3.up * 2 + right, back + right, ink);
-                if (x < radius)
+                float u = edge / (float)radius;
+                int arc = Mathf.RoundToInt(12 * u * u + 3 * Mathf.Pow(u, 6) + x * .06f);
+                int chip = Mathf.Max(0, 5 - 2 * Mathf.Abs(x + 13), 4 - 2 * Mathf.Abs(x - 11));
+                int front = arc - 12 + chip;
+                int tooth = (x + radius) % 9;
+                int back = arc + 1 - Mathf.RoundToInt(8 * u * u) + Mathf.Max(0, tooth - 5);
+                Strip(x, front, front + 2, ink);
+                if (edge < radius - 1)
                 {
-                    Vector3 step = Vector3.up * (Bend(x + 1) - Bend(x));
-                    if (step != Vector3.zero)
-                    {
-                        Vector3 corner = top + right;
-                        Vector3 bevel = lip + right;
-                        Color32 side = cap ? ink : step.y > 0 ? copper : shadow;
-                        Quad(corner, bevel, bevel + step, corner + step, side);
-                        Quad(bevel, corner + depth, corner + depth + step, bevel + step, side);
-                    }
+                    Strip(x, front + 2, front + 4, silver);
+                    Strip(x, front + 4, front + 6, steel);
+                    Strip(x, front + 6, back - 3, violet);
                 }
-                if (cap) { Strip(-1, 6, ink); continue; }
-                Strip(-1, 1, ink);
-                Strip(1, 3, light);
-                Strip(3, 6, edge == radius - 2 ? amber : glass);
+                Strip(x, edge >= radius - 1 ? front + 2 : Mathf.Max(front + 6, back - 3), back, plum);
+                Strip(x, back, back + 2, ink);
             }
-            var result = new Mesh { name = "Stepped arc prism" };
+            var result = new Mesh { name = "Goblin King serrated crescent" };
             result.SetVertices(vertices);
             result.SetColors(colors);
             result.SetTriangles(indices, 0);

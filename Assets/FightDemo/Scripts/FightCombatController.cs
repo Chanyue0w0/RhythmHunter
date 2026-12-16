@@ -628,8 +628,11 @@ namespace RhythmHunter.FightDemo
                 return;
             }
 
-            PlaySuccessfulInputSound(judgement);
-            if (GetComponent<FightTutorialController>()?.RhythmOnly == true)
+            bool practice = GetComponent<FightTutorialController>()?.RhythmOnly == true;
+            // The warrior's immediate slash supplies the input sound on its own.
+            if (practice || !UsesSwordAttack(hero.UnitSlot, hero.UnitSlot.NormalAbilityBehavior))
+                PlaySuccessfulInputSound(judgement);
+            if (practice)
             {
                 // Normal judge + hop + gem feedback, without an ability, damage or charge.
                 HeroCalled?.Invoke(new HeroCallResult(command, judgement, false, false, "Tutorial rhythm practice"));
@@ -705,6 +708,10 @@ namespace RhythmHunter.FightDemo
                 $"{hero.HeroLabel}: {result}."));
         }
 
+        private bool UsesSwordAttack(FightUnitSlot actor, FightCharacterDefinition.AbilityBehavior behavior) =>
+            UsesEqualBeats && actor.CharacterDefinition != null && actor.CharacterDefinition.EnableSwordCharge &&
+            behavior == FightCharacterDefinition.AbilityBehavior.DamageFront;
+
         private string PerformConfiguredAbility(
             HeroBeatSettings hero,
             ActionType action,
@@ -733,8 +740,7 @@ namespace RhythmHunter.FightDemo
             if (actor.CharacterDefinition != null && !WaveTransitionActive)
                 ApplyBossBreak(skill ? actor.CharacterDefinition.SkillBreakPower : actor.CharacterDefinition.BasicBreakPower, globalBeat);
 
-            if (!skill && UsesEqualBeats && actor.CharacterDefinition != null && actor.CharacterDefinition.EnableSwordCharge &&
-                behavior == FightCharacterDefinition.AbilityBehavior.DamageFront)
+            if (!skill && UsesSwordAttack(actor, behavior))
                 return PerformSwordAttack(actor, power, globalBeat);
 
             switch (behavior)
@@ -1626,7 +1632,8 @@ namespace RhythmHunter.FightDemo
             bool skill = true,
             bool aimedFollowUp = false,
             GameObject onHitOverride = null,
-            GameObject additionalOnHitEffect = null)
+            GameObject additionalOnHitEffect = null,
+            bool suppressCameraShake = false)
         {
             if (!IsCurrentHeroAction(expectedRosterVersion, attacker, target) || damage <= 0)
                 return;
@@ -1641,11 +1648,11 @@ namespace RhythmHunter.FightDemo
                 {
                     if (onHitOverride != null)
                         attacker.EffectPlayer.SpawnConfiguredAbility(onHitOverride, target.ImpactEffectAnchor, 0,
-                            FightAttackEffect.VisualStyle.Light, Color.white);
-                    else attacker.PlayOnHitEffect(skill, target.ImpactEffectAnchor);
+                            FightAttackEffect.VisualStyle.Light, Color.white, suppressCameraShake);
+                    else attacker.PlayOnHitEffect(skill, target.ImpactEffectAnchor, suppressCameraShake);
                     if (additionalOnHitEffect != null)
                         attacker.EffectPlayer.SpawnConfiguredAbility(additionalOnHitEffect, target.ImpactEffectAnchor, 0,
-                            FightAttackEffect.VisualStyle.Light, Color.white);
+                            FightAttackEffect.VisualStyle.Light, Color.white, suppressCameraShake);
                 }
                 if (wasAlive) CancelDefeatedEnemyAttack(target);
             }

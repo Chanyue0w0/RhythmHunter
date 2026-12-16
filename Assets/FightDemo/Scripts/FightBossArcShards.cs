@@ -89,12 +89,12 @@ namespace RhythmHunter.FightDemo
                 Vector3 y = (p.up * Mathf.Cos(rotation) - p.right * Mathf.Sin(rotation)) * size;
                 if (p.spark)
                 {
-                    Quad(center, x * (1 + 6 * (1 - t)), y, new Color32(255, 237, 146, 255));
+                    Quad(center, x * (1 + 6 * (1 - t)), y, new Color32(241, 190, 255, 255));
                     continue;
                 }
-                Quad(center, x * 1.3f, y, new Color32(32, 13, 36, 255));
-                Quad(center, x, y * .7f, t < .14f ? new Color32(255, 251, 196, 255) : new Color32(246, 66, 21, 255));
-                Quad(center + y * .43f, x, y * .25f, new Color32(255, 193, 49, 255));
+                Quad(center, x * 1.3f, y, new Color32(27, 12, 43, 255));
+                Quad(center, x, y * .7f, t < .14f ? new Color32(252, 244, 255, 255) : new Color32(138, 78, 184, 255));
+                Quad(center + y * .43f, x, y * .25f, new Color32(217, 195, 247, 255));
             }
             mesh.Clear();
             renderer.enabled = vertices.Count > 0;

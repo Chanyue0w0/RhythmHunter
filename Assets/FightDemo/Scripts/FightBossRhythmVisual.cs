@@ -80,7 +80,7 @@ namespace RhythmHunter.FightDemo
                 shadowPosition.y = floorHeight + .025f;
                 arcShadow.SetPositionAndRotation(shadowPosition, Quaternion.LookRotation(forward) * Quaternion.Euler(0, -angle, 0));
                 properties ??= new MaterialPropertyBlock();
-                Color tint = Color.Lerp(new Color(.93f,.88f,.85f,.91f), Color.white, progress);
+                Color tint = Color.Lerp(new Color(.92f,.88f,1f,.95f), Color.white, progress);
                 properties.SetColor("_Color", color.g > .5f ? new Color(1, 1.65f, 1.5f, 1) : tint);
                 arcRenderer.SetPropertyBlock(properties);
                 return;

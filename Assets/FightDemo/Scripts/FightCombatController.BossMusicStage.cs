@@ -108,7 +108,14 @@ namespace RhythmHunter.FightDemo
             teamSkillGaugeFraction = fraction;
             ClearNormalImpacts();
             CancelEnemyCombatWork();
-            foreach (var hero in rosterManager.ActiveHeroes) hero?.CombatAnimator?.InterruptPlayback();
+            // Normal battle beats stop here, so charge expiry cannot run during phase two.
+            ResetSwordCharges();
+            foreach (var hero in rosterManager.ActiveHeroes)
+            {
+                if (!hero) continue;
+                if (hero.CharacterDefinition) hero.CharacterDefinition.ResetSwordAura();
+                hero.CombatAnimator?.InterruptPlayback();
+            }
             BossPhaseTwoStarted?.Invoke();
             // Keep the 2HP safety floor until the later phase-two/outro implementation owns Boss defeat.
         }

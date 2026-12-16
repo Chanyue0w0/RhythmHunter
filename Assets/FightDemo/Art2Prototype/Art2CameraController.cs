@@ -113,7 +113,12 @@ namespace RhythmHunter.FightDemo.Art2
             // Equal vertical framing at the focus plane in either projection.
             float distance = effectiveHeight / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
             transform.position = Vector3.Lerp(Vector3.Lerp(focus,bossFocusTarget,bossFocusWeight), feverFocus, feverWeight) - transform.forward * distance;
-            var shake = Vector2.ClampMagnitude(bossEntranceShake + bossPhaseTwoShake + gemFinaleShake + effectShake + feverShake, maximumCombinedShake);
+            // Cinematic cues take precedence over combat hits, never stack offsets.
+            var shake = gemFinaleShake != Vector2.zero ? gemFinaleShake :
+                bossPhaseTwoShake != Vector2.zero ? bossPhaseTwoShake :
+                bossEntranceShake != Vector2.zero ? bossEntranceShake :
+                feverShake != Vector2.zero ? feverShake : effectShake;
+            shake = Vector2.ClampMagnitude(shake, maximumCombinedShake);
             transform.position += transform.right * shake.x + transform.up * shake.y;
             view.transparencySortMode = UnityEngine.TransparencySortMode.CustomAxis;
             view.transparencySortAxis = transform.forward;

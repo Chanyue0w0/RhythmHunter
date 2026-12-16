@@ -100,7 +100,7 @@ namespace RhythmHunter.FightDemo
 
         private void OnDisable() => ResetSwordAura();
 
-        private void ResetSwordAura()
+        internal void ResetSwordAura()
         {
             if (swordChargeAura == null) return;
             CacheSwordAura();
