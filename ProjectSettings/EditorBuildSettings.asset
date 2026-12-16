@@ -20,6 +20,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/FightDemo/Scenes/Art2_FightScene.unity
     guid: 3694fd94c4f3473ba6337005542a0492
+  - enabled: 1
+    path: Assets/FightDemo/Scenes/BarScene.unity
+    guid: dfb878b966c5b564491f87e8bcd8b03a
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

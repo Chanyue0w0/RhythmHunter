@@ -331,14 +331,21 @@ namespace RhythmHunter.RhythmDemo
         }
 
         public bool TryGetBeatPhase(out float phase)
+            => TryGetBeatPosition(out _, out phase);
+
+        // Derive both values from one timeline sample, even across a pending beat callback.
+        public bool TryGetBeatPosition(out long beat, out float phase)
         {
+            beat = 0;
             phase = 0f;
             if (!TryGetTimelinePositionMs(out int timelinePositionMs) || !hasAnchor || latestBeat.Tempo <= 0f)
                 return false;
 
             double intervalMs = 60000.0 / latestBeat.Tempo;
             double beatPosition = (timelinePositionMs - latestBeat.TimelinePositionMs) / intervalMs;
-            phase = (float)(beatPosition - Math.Floor(beatPosition));
+            double offset = Math.Floor(beatPosition);
+            beat = latestBeat.GlobalBeat + (long)offset;
+            phase = (float)(beatPosition - offset);
             return true;
         }
 

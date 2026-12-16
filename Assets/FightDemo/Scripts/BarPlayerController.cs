@@ -1,0 +1,156 @@
+using RhythmHunter.RhythmDemo;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace RhythmHunter.FightDemo
+{
+    public sealed class BarPlayerController : MonoBehaviour
+    {
+        [SerializeField] Camera view;
+        [SerializeField] FmodBeatClock clock;
+        [SerializeField] SpriteRenderer body;
+        [SerializeField] Sprite[] walk;
+        [SerializeField] Sprite[] idle;
+        [SerializeField, Min(1)] float speed = 265;
+        [SerializeField, Range(.5f, 1.5f)] float characterScale = .88f;
+        [SerializeField, Range(0, .6f)] float stickDeadZone = .16f;
+        [SerializeField, Range(0, 10)] float stepLift = 3;
+        [SerializeField, Min(1)] float fallbackBpm = 120;
+        [SerializeField] Vector2 spawn = new Vector2(650, 570);
+        [Tooltip("Foot clearance in the 1280×720 Bar preview, measured from the upper left.")]
+        [SerializeField] Rect[] obstacles = {
+            new Rect(122, 220, 92, 53),   // barrel
+            new Rect(204, 212, 516, 151), // counter
+            new Rect(230, 312, 92, 73), new Rect(406, 312, 92, 73), new Rect(566, 312, 92, 73),
+            new Rect(619, 443, 355, 70),  // rear seating
+            new Rect(199, 531, 355, 70)   // front seating
+        };
+
+        Vector2 feet;
+        long beat;
+        float phase;
+        bool facingRight;
+        int width, height;
+        public bool IsWalking { get; private set; }
+
+        void Awake()
+        {
+            feet = spawn;
+            FitView();
+            Pose();
+        }
+
+        void FitView()
+        {
+            width = Screen.width;
+            height = Screen.height;
+            float ratio = (float)width / Mathf.Max(1, height) / (16f / 9);
+            view.rect = ratio > 1 ? new Rect((1 - 1 / ratio) / 2, 0, 1 / ratio, 1)
+                                  : new Rect(0, (1 - ratio) / 2, 1, ratio);
+            view.aspect = 16f / 9;
+        }
+
+        Vector2 ReadMove()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                var keys = new Vector2(keyboard.dKey.ReadValue() - keyboard.aKey.ReadValue(),
+                                       keyboard.sKey.ReadValue() - keyboard.wKey.ReadValue());
+                if (keys != Vector2.zero) return keys.normalized;
+            }
+
+            Vector2 strongest = Vector2.zero;
+            void Consider(Vector2 value)
+            {
+                if (value.sqrMagnitude > strongest.sqrMagnitude) strongest = value;
+            }
+            foreach (var pad in Gamepad.all)
+            {
+                Consider(pad.leftStick.ReadValue());
+                Consider(pad.rightStick.ReadValue());
+                Consider(pad.dpad.ReadValue());
+            }
+            foreach (var joystick in Joystick.all)
+            {
+                if (joystick.stick != null) Consider(joystick.stick.ReadValue());
+                // Some standalone Joy-Con HID layouts expose the stick as a hat.
+                if (joystick.description.product?.Contains("Joy-Con") == true)
+                    foreach (var control in joystick.children)
+                        if (control is UnityEngine.InputSystem.Controls.DpadControl hat) Consider(hat.ReadValue());
+            }
+            strongest.y = -strongest.y;
+            return strongest.normalized * Mathf.InverseLerp(stickDeadZone, 1, strongest.magnitude);
+        }
+
+        bool Clear(Vector2 point)
+        {
+            if (point.y < 264 || point.y > 662) return false;
+            float wall = Mathf.Lerp(164, 58, Mathf.InverseLerp(250, 533, point.y));
+            if (point.x < wall || point.x > 1280 - wall) return false;
+            if (point.x > 1132 && point.y < 535) return false;
+            foreach (var rect in obstacles) if (rect.Contains(point)) return false;
+            return true;
+        }
+
+        void Update()
+        {
+            if (width != Screen.width || height != Screen.height) FitView();
+            Vector2 input = ReadMove();
+            if (Mathf.Abs(input.x) > .05f) facingRight = input.x > 0;
+            Vector2 before = feet;
+            Vector2 delta = input * (speed * Time.deltaTime);
+            // Short, independent axis steps allow sliding along tables even after a slow frame.
+            int count = Mathf.Max(1, Mathf.CeilToInt(delta.magnitude / 4));
+            delta /= count;
+            for (int i = 0; i < count; i++)
+            {
+                if (Clear(feet + new Vector2(delta.x, 0))) feet.x += delta.x;
+                if (Clear(feet + new Vector2(0, delta.y))) feet.y += delta.y;
+            }
+            IsWalking = before != feet;
+        }
+
+        // Sample after FmodBeatClock.Update has drained this frame's callbacks.
+        void LateUpdate() => Pose();
+
+        void Pose()
+        {
+            if (clock && clock.TryGetBeatPosition(out long songBeat, out float songPhase))
+            {
+                beat = songBeat;
+                phase = songPhase;
+            }
+            else if (!clock || !clock.HasTimingAnchor)
+            {
+                float time = Time.time * fallbackBpm / 60;
+                beat = Mathf.FloorToInt(time);
+                phase = time - beat;
+            }
+            // Both the planted foot and the lowest idle pose land on the downstroke.
+            // Switching states selects the current pose without restarting the cycle.
+            int contact = (beat & 1) == 0 ? 1 : 3;
+            int frame = (contact + (phase >= .5f ? 1 : 0)) % 4;
+            int breath = Mathf.Abs(2 - Mathf.FloorToInt(phase * 4));
+            body.sprite = IsWalking ? walk[frame] : idle[breath];
+            body.flipX = facingRight;
+            body.sortingOrder = feet.y < 478 ? -30 : feet.y < 566 ? -20 : -10;
+
+            var screen = new Vector3(feet.x / 1280, 1 - feet.y / 720, 0);
+            var ray = view.ViewportPointToRay(screen);
+            var ground = new Plane(Vector3.up, Vector3.zero);
+            ground.Raycast(ray, out float distance);
+            transform.position = ray.GetPoint(distance);
+            // Keep the feet on XZ, and project artwork ahead of the wall to prevent clipping at the back.
+            const float depth = 10;
+            float units = 2 * depth * Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad / 2) / 720;
+            float scale = characterScale * Mathf.Lerp(.39f, .53f, Mathf.InverseLerp(264, 662, feet.y));
+            float lift = IsWalking ? stepLift * Mathf.Sin(Mathf.PI * phase) : 0;
+            screen.z = depth;
+            screen.y += ((IsWalking ? 240 : 224) * scale + lift) / 720;
+            body.transform.position = view.ViewportToWorldPoint(screen);
+            body.transform.rotation = view.transform.rotation;
+            body.transform.localScale = Vector3.one * (units * scale * body.sprite.pixelsPerUnit);
+        }
+    }
+}

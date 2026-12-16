@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using RhythmHunter.FightDemo;
+using RhythmHunter.FightDemo.Art2;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RhythmHunter.FightDemoEditor
+{
+    internal static class FightBarEnvironmentSetup
+    {
+        const string Source = "Assets/FightDemo/Arts/場景/Pixel/Bar/";
+        const string Art = "Assets/FightDemo/Art2Prototype/";
+        internal const string Prefab = "Assets/FightDemo/Prefabs/ArtBattle/BarEnvironment_2_5D.prefab";
+        const float Width = 1280, Height = 720, Horizon = 476 / Height;
+        static readonly Plane Floor = new Plane(Vector3.up, Vector3.zero);
+
+        static Vector3 Project(Camera camera, Plane plane, float u, float v)
+        {
+            var ray = camera.ViewportPointToRay(new Vector3(u, v));
+            if (!plane.Raycast(ray, out float distance)) throw new InvalidOperationException("Invalid Bar projection");
+            return ray.GetPoint(distance);
+        }
+
+        // The wood floor meets the vertical back wall at preview row 244.
+        static Mesh Room(Camera view)
+        {
+            var wall = new Plane(Vector3.back, Project(view, Floor, .5f, Horizon));
+            const int rows = 90, columns = 8;
+            var vertices = new Vector3[(rows + 1) * (columns + 1)];
+            var uv = new Vector2[vertices.Length];
+            var indices = new List<int>();
+            for (int y = 0; y <= rows; y++)
+            for (int x = 0; x <= columns; x++)
+            {
+                float u = (float)x / columns;
+                float v = y <= 60 ? Horizon * y / 60 : Horizon + (1 - Horizon) * (y - 60) / 30;
+                int i = y * (columns + 1) + x;
+                vertices[i] = Project(view, y <= 60 ? Floor : wall, u, v);
+                uv[i] = new Vector2(u, v);
+                if (x == columns || y == rows) continue;
+                int next = i + columns + 1;
+                indices.AddRange(new[] { i, next, i + 1, i + 1, next, next + 1 });
+            }
+            const string path = Art + "BarRoom.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (!mesh) { mesh = new Mesh(); AssetDatabase.CreateAsset(mesh, path); }
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.uv = uv;
+            mesh.triangles = indices.ToArray();
+            mesh.RecalculateNormals();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        static Sprite SpriteFor(string name)
+        {
+            string path = Source + name + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings);
+            if (AssetDatabase.WriteImportSettingsIfDirty(path)) AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        [MenuItem("Tools/Fight Demo/Rebuild Bar Environment Prefab")]
+        internal static void Build()
+        {
+            var rig = Object.FindFirstObjectByType<Art2CameraController>();
+            if (!rig || Application.isPlaying) throw new InvalidOperationException("Open Art2_FightScene in Edit Mode");
+            var root = new GameObject("BarEnvironment_2_5D");
+            var view = new GameObject("Bar Projection").AddComponent<Camera>();
+            try
+            {
+                view.CopyFrom(rig.GetComponent<Camera>());
+                view.transform.SetPositionAndRotation(rig.transform.position, rig.transform.rotation);
+                view.aspect = Width / Height;
+                Assemble(root, view);
+                if (!PrefabUtility.SaveAsPrefabAsset(root, Prefab)) throw new InvalidOperationException(Prefab);
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(view.gameObject);
+            }
+        }
+
+        // Use the existing additive halo shader without adding lights that affect the fighters.
+        static void Glow(Transform parent, string name, Vector2 offset, Vector2 size, Color tint)
+        {
+            string path = Art + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(Shader.Find("RhythmHunter/Art2/TorchHalo"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_HaloColor", tint);
+            EditorUtility.SetDirty(material);
+            var halo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(halo.GetComponent<Collider>());
+            halo.name = name + "_" + parent.name;
+            halo.transform.SetParent(parent, false);
+            float units = 1f / (.8f * parent.GetComponent<SpriteRenderer>().sprite.pixelsPerUnit);
+            halo.transform.localPosition = new Vector3(offset.x, offset.y, -1) * units;
+            halo.transform.localScale = new Vector3(size.x, size.y, 1) * units;
+            var renderer = halo.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.sortingOrder = -40;
+        }
+
+        static void Assemble(GameObject root, Camera view)
+        {
+            Transform Group(string name)
+            {
+                var child = new GameObject(name).transform;
+                child.SetParent(root.transform, false);
+                return child;
+            }
+            var room = Group("BarGround_XZ");
+            room.gameObject.AddComponent<MeshFilter>().sharedMesh = Room(view);
+            const string path = Art + "BarGround.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetTexture("_BaseMap", SpriteFor("background").texture);
+            EditorUtility.SetDirty(material);
+            room.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var cards = AssetDatabase.LoadAssetAtPath<Material>(Art + "ForestSpriteCard.mat");
+            var motion = new SerializedObject(root.AddComponent<SceneBeatMotionManager>());
+            var targets = motion.FindProperty("targets");
+            var backWall = new Plane(Vector3.back, Project(view, Floor, .5f, Horizon));
+            int order = -100;
+            // Coordinates are top-left in the 1280x720 reference. Props use 5px per texel vs 4px in the room.
+            void Place(Transform group, string name, int x, int y, float lift = 0, string suffix = "", bool horizontal = false)
+            {
+                var sprite = SpriteFor(name);
+                var item = new GameObject(name + suffix).transform;
+                item.SetParent(group, false);
+                var renderer = item.gameObject.AddComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.sharedMaterial = cards;
+                renderer.sortingOrder = order++;
+                float bottom = 1 - (y + sprite.rect.height * .8f) / Height;
+                // Camera-facing cards must clear both the wall at the top and the floor at the foot.
+                float top = 1 - (y - lift) / Height;
+                float floorDepth = view.WorldToViewportPoint(Project(view, Floor, .5f, Mathf.Min(bottom, Horizon))).z;
+                float wallDepth = view.WorldToViewportPoint(Project(view, backWall, .5f, Mathf.Max(top, Horizon))).z;
+                float depth = Mathf.Min(floorDepth, wallDepth) - .22f;
+                item.position = view.ViewportToWorldPoint(new Vector3((x + sprite.pivot.x * .8f) / Width,
+                    bottom + sprite.pivot.y * .8f / Height, depth));
+                item.rotation = view.transform.rotation;
+                float unit = 2 * depth * Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad / 2) / Height;
+                item.localScale = Vector3.one * (.8f * unit * sprite.pixelsPerUnit);
+                if (name == "lamp")
+                    Glow(item, "BarAmber", new Vector2(0, -10), new Vector2(84, 92), new Color(1, .65f, .28f, .065f));
+                if (name == "tube")
+                    Glow(item, "BarTeal", new Vector2(12, 0), new Vector2(124, 240), new Color(.28f, 1, .85f, .13f));
+                if (name == "tripod")
+                    Glow(item, "BarEmber", new Vector2(0, -3), new Vector2(68, 58), new Color(1, .38f, .16f, .38f));
+                if (lift <= 0) return;
+                int index = targets.arraySize++;
+                var entry = targets.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("enabled").boolValue = true;
+                entry.FindPropertyRelative("target").objectReferenceValue = item;
+                entry.FindPropertyRelative("directionSpace").intValue = (int)Space.Self;
+                entry.FindPropertyRelative("direction").vector3Value = horizontal ? Vector3.right : Vector3.up;
+                entry.FindPropertyRelative("amplitude").floatValue = unit * lift;
+                entry.FindPropertyRelative("durationInBeats").floatValue = horizontal ? .35f : .55f;
+                entry.FindPropertyRelative("oscillations").intValue = horizontal ? 2 : 1;
+                entry.FindPropertyRelative("positiveOnly").boolValue = !horizontal;
+            }
+
+            var wall = Group("Doors and Machinery");
+            Place(wall, "rug", 1072, 376);
+            Place(wall, "right_door", 1156, 152);
+            Place(wall, "back_door", 844, 88);
+            Place(wall, "controlpanel", 960, 16);
+            Place(wall, "valve_gear", 20, 248);
+            Place(wall, "gear_pipe", 664, 20);
+            Place(wall, "gear_1", 696, 56);
+            Place(wall, "gear_2", 672, 96);
+            Place(wall, "lamp", 208, 68, 4, "_L");
+            Place(wall, "lamp", 772, 60, 4, "_R");
+            Place(wall, "barrel_3", 148, 172);
+
+            var shelf = Group("Bottle Shelf");
+            Place(shelf, "shelf", 272, 20);
+            Place(shelf, "shelf_bottle_1_1", 292, 52);
+            Place(shelf, "shelf_bottle_1_2", 312, 52);
+            Place(shelf, "shelf_bottle_1_3", 328, 60);
+            Place(shelf, "shelf_bottle_1_4", 344, 56);
+            Place(shelf, "shelf_bottle_1_5", 372, 56);
+            Place(shelf, "shelf_bottle_1_6", 404, 56);
+            Place(shelf, "shelf_bottle_2_1", 292, 100);
+            Place(shelf, "shelf_bottle_2_2", 320, 100);
+            Place(shelf, "shelf_bottle_2_3", 348, 104);
+            Place(shelf, "shelf_bottle_2_4", 376, 100);
+            Place(shelf, "shelf_bottle_2_5", 400, 100);
+            for (int i = 0; i < 3; i++) Place(shelf, "shelf_cask", 284 + 48 * i, 148, 0, "_" + i);
+
+            var lab = Group("Alchemy");
+            Place(lab, "lab table", 528, 172);
+            Place(lab, "boiler", 456, 148);
+            Place(lab, "tube", 576, 52);
+            Place(lab, "tripod", 536, 160);
+            Place(lab, "flask_1", 464, 96, 5);
+            Place(lab, "flask_2", 536, 108, 5);
+            var bar = Group("Counter");
+            Place(bar, "counter", 232, 180);
+            Place(bar, "bar_bottle_1", 656, 176, 7);
+            Place(bar, "bar_bottle_2", 612, 232, 6);
+            Place(bar, "bar_bottle_3", 576, 228, 9);
+            Place(bar, "bar_bottle_4", 300, 240, 6);
+            Place(bar, "bar_bottle_5", 272, 240, 8);
+            void Furniture(Transform group, string name, int x, int y, string suffix)
+                => Place(group, name, x, y, 2, suffix, horizontal: true);
+            Furniture(bar, "stool", 256, 320, "_L");
+            Furniture(bar, "stool", 432, 320, "_M");
+            Furniture(bar, "stool", 592, 320, "_R");
+
+            void Seating(string side, int x, int y)
+            {
+                var group = Group("Seating " + side);
+                Furniture(group, "chair_left", x, y, "_" + side);
+                Furniture(group, "table", x + 84, y, "_" + side);
+                Furniture(group, "chair_right", x + 240, y, "_" + side);
+            }
+            Seating("Far", 644, 396);
+            Seating("Near", 224, 484);
+            motion.ApplyModifiedPropertiesWithoutUndo();
+            var extras = Group("Optional Props");
+            extras.gameObject.SetActive(false);
+            Place(extras, "barrel_1", 1080, 180);
+            Place(extras, "barrel_2", 1040, 200);
+            Place(extras, "wooden box", 100, 252);
+            Place(extras, "pipe_1", 132, 16);
+            Place(extras, "pipe_2", 1080, 44);
+            Place(extras, "pipe_3", 448, 44);
+            Place(extras, "tv", 708, 148);
+            var sun = Group("BarSun_AdjustMe").gameObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1, .94f, .87f);
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = .45f;
+            sun.transform.rotation = Quaternion.Euler(50, -30, 0);
+        }
+    }
+}
