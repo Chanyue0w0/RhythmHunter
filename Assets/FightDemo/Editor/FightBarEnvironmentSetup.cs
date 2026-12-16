@@ -147,11 +147,12 @@ namespace RhythmHunter.FightDemoEditor
             room.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
             var cards = AssetDatabase.LoadAssetAtPath<Material>(Art + "ForestSpriteCard.mat");
             var motion = new SerializedObject(root.AddComponent<SceneBeatMotionManager>());
+            motion.FindProperty("pauseHeavyProps").boolValue = true;
             var targets = motion.FindProperty("targets");
             var backWall = new Plane(Vector3.back, Project(view, Floor, .5f, Horizon));
             int order = -100;
             // Coordinates are top-left in the 1280x720 reference. Props use 5px per texel vs 4px in the room.
-            void Place(Transform group, string name, int x, int y, float lift = 0, string suffix = "", bool horizontal = false)
+            void Place(Transform group, string name, int x, int y, float lift = 0, string suffix = "", bool heavy = false)
             {
                 var sprite = SpriteFor(name);
                 var item = new GameObject(name + suffix).transform;
@@ -181,17 +182,19 @@ namespace RhythmHunter.FightDemoEditor
                 int index = targets.arraySize++;
                 var entry = targets.GetArrayElementAtIndex(index);
                 entry.FindPropertyRelative("enabled").boolValue = true;
+                entry.FindPropertyRelative("heavyProp").boolValue = heavy;
                 entry.FindPropertyRelative("target").objectReferenceValue = item;
                 entry.FindPropertyRelative("directionSpace").intValue = (int)Space.Self;
-                entry.FindPropertyRelative("direction").vector3Value = horizontal ? Vector3.right : Vector3.up;
+                entry.FindPropertyRelative("direction").vector3Value = heavy ? Vector3.right : Vector3.up;
                 entry.FindPropertyRelative("amplitude").floatValue = unit * lift;
-                entry.FindPropertyRelative("durationInBeats").floatValue = horizontal ? .35f : .55f;
-                entry.FindPropertyRelative("oscillations").intValue = horizontal ? 2 : 1;
-                entry.FindPropertyRelative("positiveOnly").boolValue = !horizontal;
+                entry.FindPropertyRelative("durationInBeats").floatValue = heavy ? .35f : .55f;
+                entry.FindPropertyRelative("oscillations").intValue = heavy ? 2 : 1;
+                entry.FindPropertyRelative("positiveOnly").boolValue = !heavy;
+                entry.FindPropertyRelative("swingDegrees").floatValue = heavy ? 45f : 0f;
             }
 
             void HeavyProp(Transform group, string name, int x, int y, string suffix = "")
-                => Place(group, name, x, y, 2, suffix, horizontal: true);
+                => Place(group, name, x, y, 2, suffix, heavy: true);
 
             var wall = Group("Doors and Machinery");
             Place(wall, "rug", 1072, 376);
