@@ -9,6 +9,9 @@ namespace RhythmHunter.FightDemo
         [SerializeField] Camera view;
         [SerializeField] FmodBeatClock clock;
         [SerializeField] SpriteRenderer body;
+        [SerializeField] SpriteRenderer shadowCaster;
+        static readonly int LightOrigin = Shader.PropertyToID("_BarLightOrigin");
+        MaterialPropertyBlock lighting;
         [SerializeField] Sprite[] walk;
         [SerializeField] Sprite[] idle;
         [SerializeField, Min(1)] float speed = 265;
@@ -36,6 +39,7 @@ namespace RhythmHunter.FightDemo
 
         void Awake()
         {
+            lighting = new MaterialPropertyBlock();
             feet = spawn;
             FitView();
             Pose();
@@ -153,6 +157,24 @@ namespace RhythmHunter.FightDemo
             body.transform.position = view.ViewportToWorldPoint(screen);
             body.transform.rotation = view.transform.rotation;
             body.transform.localScale = Vector3.one * (units * scale * body.sprite.pixelsPerUnit);
+
+            // The drawn sprite is always 10 units from the camera. Cast and sample light
+            // from an upright copy at the actual floor position instead.
+            float footDepth = Vector3.Dot(transform.position - view.transform.position, view.transform.forward);
+            float worldPixel = units * footDepth / depth;
+            float cardScale = worldPixel * scale * body.sprite.pixelsPerUnit;
+            float pivotHeight = worldPixel * ((IsWalking ? 240 : 224) * scale + lift);
+            Vector3 center = transform.position + Vector3.up * pivotHeight;
+            if (shadowCaster)
+            {
+                shadowCaster.transform.position = center;
+                shadowCaster.transform.localScale = Vector3.one * cardScale;
+                shadowCaster.sprite = body.sprite;
+                shadowCaster.flipX = body.flipX;
+            }
+            body.GetPropertyBlock(lighting);
+            lighting.SetVector(LightOrigin, new Vector4(center.x, center.y, center.z, cardScale));
+            body.SetPropertyBlock(lighting);
         }
     }
 }

@@ -139,13 +139,30 @@ namespace RhythmHunter.FightDemoEditor
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!material)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                material = new Material(Shader.Find("RhythmHunter/Bar/RoomLit"));
                 AssetDatabase.CreateAsset(material, path);
             }
+            material.shader = Shader.Find("RhythmHunter/Bar/RoomLit");
             material.SetTexture("_BaseMap", SpriteFor("background").texture);
             EditorUtility.SetDirty(material);
-            room.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
-            var cards = AssetDatabase.LoadAssetAtPath<Material>(Art + "ForestSpriteCard.mat");
+            var surface = room.gameObject.AddComponent<MeshRenderer>();
+            surface.sharedMaterial = material;
+            surface.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            surface.receiveShadows = true;
+            const string cardsPath = Art + "BarSpriteCard.mat";
+            var cards = AssetDatabase.LoadAssetAtPath<Material>(cardsPath);
+            if (!cards)
+            {
+                cards = new Material(AssetDatabase.LoadAssetAtPath<Material>(Art + "ForestSpriteCard.mat"));
+                cards.SetColor("_AmbientTint", new Color(.93f,.94f,1));
+                cards.SetFloat("_AmbientStrength", .39f);
+                cards.SetFloat("_LightInfluence", .67f);
+                cards.SetFloat("_DiffuseFloor", .48f);
+                AssetDatabase.CreateAsset(cards, cardsPath);
+            }
+            var contactMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "Art2ContactShadow.mat");
+            var contacts = Group("Furniture Shadows");
+            var lights = Group("Wall Lights");
             var motion = new SerializedObject(root.AddComponent<SceneBeatMotionManager>());
             motion.FindProperty("pauseHeavyProps").boolValue = true;
             var targets = motion.FindProperty("targets");
@@ -172,8 +189,35 @@ namespace RhythmHunter.FightDemoEditor
                 item.rotation = view.transform.rotation;
                 float unit = 2 * depth * Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad / 2) / Height;
                 item.localScale = Vector3.one * (.8f * unit * sprite.pixelsPerUnit);
+                if (name == "table" || name == "stool" || name.StartsWith("chair_"))
+                {
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    shadow.name = item.name + "_Contact";
+                    shadow.transform.SetParent(contacts, false);
+                    shadow.transform.position = Project(view, Floor, (x + sprite.rect.width * .4f) / Width,
+                        bottom + 6 / Height) + Vector3.up * .025f;
+                    shadow.transform.rotation = Quaternion.Euler(90, 0, 0);
+                    shadow.transform.localScale = new Vector3(sprite.rect.width * unit, 1, 1);
+                    var contact = shadow.GetComponent<MeshRenderer>();
+                    contact.sharedMaterial = contactMaterial;
+                    contact.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    contact.receiveShadows = false;
+                }
                 if (name == "lamp")
+                {
                     Glow(item, "BarAmber", new Vector2(0, -10), new Vector2(84, 92), new Color(1, .65f, .28f, .065f));
+                    var bulb = new GameObject("LampLight" + suffix).AddComponent<Light>();
+                    bulb.transform.SetParent(lights, false);
+                    var lightPlane = new Plane(Vector3.back, Project(view, Floor, .5f, Horizon) + Vector3.back * 1.25f);
+                    bulb.transform.position = Project(view, lightPlane, (x + 16) / Width, 1 - (y + 40) / Height);
+                    bulb.type = LightType.Point;
+                    bulb.color = new Color(1, .72f, .39f);
+                    bulb.range = 5.8f;
+                    bulb.intensity = 5;
+                    bulb.shadows = LightShadows.None;
+                }
                 if (name == "tube")
                     Glow(item, "BarTeal", new Vector2(12, 0), new Vector2(124, 240), new Color(.28f, 1, .85f, .13f));
                 if (name == "tripod")
@@ -267,10 +311,11 @@ namespace RhythmHunter.FightDemoEditor
             Place(pipes, "pipe_3", 556, 0);
             var sun = Group("BarSun_AdjustMe").gameObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1, .94f, .87f);
+            sun.color = new Color(1, .93f, .84f);
+            sun.intensity = .89f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .45f;
-            sun.transform.rotation = Quaternion.Euler(50, -30, 0);
+            sun.shadowStrength = .62f;
+            sun.transform.rotation = Quaternion.Euler(53, -52, 0);
         }
     }
 }

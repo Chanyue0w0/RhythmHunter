@@ -9,6 +9,10 @@ Shader "RhythmHunter/Bar/WarriorOutline"
         _OutlineColor ("Outline Color", Color) = (0,0,0,1)
         _AlphaThreshold ("Alpha Threshold", Range(0.05,0.95)) = 0.5
         [ToggleUI] _PixelSnap ("Pixel Snap", Float) = 1
+        _AmbientTint ("Hero Fill Tint", Color) = (1,.96,.94,1)
+        _AmbientStrength ("Hero Fill", Range(0,1)) = .48
+        _LightInfluence ("Room Light Influence", Range(0,2)) = .56
+        [PerRendererData] _BarLightOrigin ("World Card Center And Scale", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -25,6 +29,9 @@ Shader "RhythmHunter/Bar/WarriorOutline"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _LIGHT_LAYERS
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/GlobalSamplers.hlsl"
 
@@ -32,7 +39,11 @@ Shader "RhythmHunter/Bar/WarriorOutline"
             CBUFFER_START(UnityPerMaterial)
                 float _OutlineEnabled, _WidthPreset, _CustomWidth, _AlphaThreshold, _PixelSnap;
                 half4 _OutlineColor;
+                half4 _AmbientTint;
+                half _AmbientStrength, _LightInfluence;
+                float4 _BarLightOrigin;
             CBUFFER_END
+            #include "Art2Lighting.hlsl"
 
             struct Attributes
             {
@@ -46,13 +57,20 @@ Shader "RhythmHunter/Bar/WarriorOutline"
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 half4 color : COLOR;
+                float3 positionWS : TEXCOORD1;
+                half3 vertexLight : TEXCOORD2;
             };
             Varyings Vert(Attributes v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 SetUpSpriteInstanceProperties();
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(UnityFlipSprite(v.positionOS, unity_SpriteProps.xy));
+                float3 local = UnityFlipSprite(v.positionOS, unity_SpriteProps.xy);
+                o.positionCS = TransformObjectToHClip(local);
+                // Use the upright card at the feet, independent of the artwork's anti-clipping offset.
+                o.positionWS = _BarLightOrigin.w > 0 ? _BarLightOrigin.xyz + local * _BarLightOrigin.w
+                                                     : TransformObjectToWorld(local);
+                o.vertexLight = VertexLighting(o.positionWS, half3(0,.6,-.8));
                 if (_PixelSnap > 0.5)
                 {
                     // Move all four corners by the same offset so the quad never changes size.
@@ -82,6 +100,9 @@ Shader "RhythmHunter/Bar/WarriorOutline"
             {
                 float2 dx = ddx(i.uv), dy = ddy(i.uv);
                 half4 sprite = Artwork(i.uv);
+                if (sprite.a > 0)
+                    sprite.rgb *= Art2Light(half3(0,.6,-.8), i.positionWS, i.vertexLight,
+                        GetNormalizedScreenSpaceUV(i.positionCS), .5h);
                 if (_OutlineEnabled < 0.5)
                     return sprite * i.color;
 
