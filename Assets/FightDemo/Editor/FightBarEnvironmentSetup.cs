@@ -78,13 +78,15 @@ namespace RhythmHunter.FightDemoEditor
         internal static void Build()
         {
             var rig = Object.FindFirstObjectByType<Art2CameraController>();
-            if (!rig || Application.isPlaying) throw new InvalidOperationException("Open Art2_FightScene in Edit Mode");
+            var source = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "BarScene"
+                ? Camera.main : rig ? rig.GetComponent<Camera>() : null;
+            if (!source || Application.isPlaying) throw new InvalidOperationException("Open BarScene or Art2_FightScene in Edit Mode");
             var root = new GameObject("BarEnvironment_2_5D");
             var view = new GameObject("Bar Projection").AddComponent<Camera>();
             try
             {
-                view.CopyFrom(rig.GetComponent<Camera>());
-                view.transform.SetPositionAndRotation(rig.transform.position, rig.transform.rotation);
+                view.CopyFrom(source);
+                view.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
                 view.aspect = Width / Height;
                 Assemble(root, view);
                 if (!PrefabUtility.SaveAsPrefabAsset(root, Prefab)) throw new InvalidOperationException(Prefab);
@@ -188,18 +190,25 @@ namespace RhythmHunter.FightDemoEditor
                 entry.FindPropertyRelative("positiveOnly").boolValue = !horizontal;
             }
 
+            void HeavyProp(Transform group, string name, int x, int y, string suffix = "")
+                => Place(group, name, x, y, 2, suffix, horizontal: true);
+
             var wall = Group("Doors and Machinery");
             Place(wall, "rug", 1072, 376);
             Place(wall, "right_door", 1156, 152);
             Place(wall, "back_door", 844, 88);
-            Place(wall, "controlpanel", 960, 16);
+            HeavyProp(wall, "controlpanel", 960, 16);
             Place(wall, "valve_gear", 20, 248);
             Place(wall, "gear_pipe", 664, 20);
             Place(wall, "gear_1", 696, 56);
             Place(wall, "gear_2", 672, 96);
+            var gears = new SerializedObject(root.AddComponent<BarGearMotion>());
+            gears.FindProperty("upperRight").objectReferenceValue = wall.Find("gear_1");
+            gears.FindProperty("lowerLeft").objectReferenceValue = wall.Find("gear_2");
+            gears.ApplyModifiedPropertiesWithoutUndo();
             Place(wall, "lamp", 208, 68, 4, "_L");
             Place(wall, "lamp", 772, 60, 4, "_R");
-            Place(wall, "barrel_3", 148, 172);
+            HeavyProp(wall, "barrel_3", 148, 172);
 
             var shelf = Group("Bottle Shelf");
             Place(shelf, "shelf", 272, 20);
@@ -230,31 +239,29 @@ namespace RhythmHunter.FightDemoEditor
             Place(bar, "bar_bottle_3", 576, 228, 9);
             Place(bar, "bar_bottle_4", 300, 240, 6);
             Place(bar, "bar_bottle_5", 272, 240, 8);
-            void Furniture(Transform group, string name, int x, int y, string suffix)
-                => Place(group, name, x, y, 2, suffix, horizontal: true);
-            Furniture(bar, "stool", 256, 320, "_L");
-            Furniture(bar, "stool", 432, 320, "_M");
-            Furniture(bar, "stool", 592, 320, "_R");
+            HeavyProp(bar, "stool", 256, 320, "_L");
+            HeavyProp(bar, "stool", 432, 320, "_M");
+            HeavyProp(bar, "stool", 592, 320, "_R");
 
             void Seating(string side, int x, int y)
             {
                 var group = Group("Seating " + side);
-                Furniture(group, "chair_left", x, y, "_" + side);
-                Furniture(group, "table", x + 84, y, "_" + side);
-                Furniture(group, "chair_right", x + 240, y, "_" + side);
+                HeavyProp(group, "chair_left", x, y, "_" + side);
+                HeavyProp(group, "table", x + 84, y, "_" + side);
+                HeavyProp(group, "chair_right", x + 240, y, "_" + side);
             }
             Seating("Far", 644, 396);
             Seating("Near", 224, 484);
+            var supplies = Group("Storage");
+            HeavyProp(supplies, "barrel_2", 176, 200);
+            HeavyProp(supplies, "wooden box", 104, 236);
+            HeavyProp(supplies, "tv", 128, 196);
+            HeavyProp(supplies, "barrel_1", 84, 256);
             motion.ApplyModifiedPropertiesWithoutUndo();
-            var extras = Group("Optional Props");
-            extras.gameObject.SetActive(false);
-            Place(extras, "barrel_1", 1080, 180);
-            Place(extras, "barrel_2", 1040, 200);
-            Place(extras, "wooden box", 100, 252);
-            Place(extras, "pipe_1", 132, 16);
-            Place(extras, "pipe_2", 1080, 44);
-            Place(extras, "pipe_3", 448, 44);
-            Place(extras, "tv", 708, 148);
+            var pipes = Group("Alchemy Pipes");
+            Place(pipes, "pipe_1", 464, 16);
+            Place(pipes, "pipe_2", 484, 0);
+            Place(pipes, "pipe_3", 556, 0);
             var sun = Group("BarSun_AdjustMe").gameObject.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1, .94f, .87f);

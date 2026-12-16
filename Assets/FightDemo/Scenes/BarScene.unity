@@ -204,8 +204,8 @@ Transform:
   m_GameObject: {fileID: 280310173}
   serializedVersion: 2
   m_LocalRotation: {x: 0.38268346, y: -0, z: -0, w: 0.92387956}
-  m_LocalPosition: {x: 0, y: 0.95233, z: 0.74020}
-  m_LocalScale: {x: 0.5368, y: 0.5368, z: 0.5368}
+  m_LocalPosition: {x: 0, y: 0.87901855, z: 0.66688657}
+  m_LocalScale: {x: 0.488, y: 0.488, z: 0.488}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 405509300}
@@ -252,17 +252,22 @@ MonoBehaviour:
   - {fileID: -4357705645274307756, guid: 241a0e8fe37899e489d4023c22c99b30, type: 3}
   - {fileID: 2244847242733787956, guid: cdbbed3de40539242b800c1f4f96f423, type: 3}
   speed: 265
-  characterScale: 0.88
+  characterScale: 0.8
   stickDeadZone: 0.16
   stepLift: 3
   fallbackBpm: 120
   spawn: {x: 650, y: 570}
   obstacles:
   - serializedVersion: 2
-    x: 122
+    x: 60
     y: 220
-    width: 92
-    height: 53
+    width: 180
+    height: 110
+  - serializedVersion: 2
+    x: 60
+    y: 330
+    width: 110
+    height: 24
   - serializedVersion: 2
     x: 204
     y: 212
@@ -310,6 +315,40 @@ Transform:
   - {fileID: 645483630}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &597249848 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7336820770893363059, guid: bc8b766431915674e813c51dfd236e65, type: 3}
+  m_PrefabInstance: {fileID: 1640372164}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &597249850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 597249848}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &645483629
 GameObject:
   m_ObjectHideFlags: 0
@@ -338,7 +377,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0.025, z: 0}
-  m_LocalScale: {x: 1.584, y: 0.572, z: 1}
+  m_LocalScale: {x: 1.44, y: 0.52, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 405509300}
@@ -635,7 +674,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7336820770893363059, guid: bc8b766431915674e813c51dfd236e65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 597249850}
   m_SourcePrefab: {fileID: 100100000, guid: bc8b766431915674e813c51dfd236e65, type: 3}
 --- !u!1 &2001733457
 GameObject:
@@ -647,6 +689,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2001733459}
   - component: {fileID: 2001733458}
+  - component: {fileID: 2001733460}
   m_Layer: 0
   m_Name: Bar Music
   m_TagString: Untagged
@@ -707,6 +750,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2001733460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2001733457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc104f52f9e321444b3bce614cf4dcd3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.BarPauseController
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -12,14 +12,15 @@ namespace RhythmHunter.FightDemo
         [SerializeField] Sprite[] walk;
         [SerializeField] Sprite[] idle;
         [SerializeField, Min(1)] float speed = 265;
-        [SerializeField, Range(.5f, 1.5f)] float characterScale = .88f;
+        [SerializeField, Range(.5f, 1.5f)] float characterScale = .8f;
         [SerializeField, Range(0, .6f)] float stickDeadZone = .16f;
         [SerializeField, Range(0, 10)] float stepLift = 3;
         [SerializeField, Min(1)] float fallbackBpm = 120;
         [SerializeField] Vector2 spawn = new Vector2(650, 570);
         [Tooltip("Foot clearance in the 1280×720 Bar preview, measured from the upper left.")]
         [SerializeField] Rect[] obstacles = {
-            new Rect(122, 220, 92, 53),   // barrel
+            new Rect(60, 220, 180, 110),  // storage stack
+            new Rect(60, 330, 110, 24),   // front barrel
             new Rect(204, 212, 516, 151), // counter
             new Rect(230, 312, 92, 73), new Rect(406, 312, 92, 73), new Rect(566, 312, 92, 73),
             new Rect(619, 443, 355, 70),  // rear seating
@@ -96,6 +97,7 @@ namespace RhythmHunter.FightDemo
         void Update()
         {
             if (width != Screen.width || height != Screen.height) FitView();
+            if (Time.timeScale == 0 || SceneTransitionManager.Busy) return;
             Vector2 input = ReadMove();
             if (Mathf.Abs(input.x) > .05f) facingRight = input.x > 0;
             Vector2 before = feet;

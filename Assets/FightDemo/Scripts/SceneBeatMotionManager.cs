@@ -32,6 +32,7 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private FmodBeatClock beatClock;
         [SerializeField] private bool motionEnabled = true;
         [SerializeField] private List<MotionTarget> targets = new List<MotionTarget>();
+        internal event Action<long, float> BeatSampled;
 
         // Only subtract our own offset, preserving the authored pose and avoiding drift.
         // Keeping last frame's targets also restores objects removed from the Inspector list.
@@ -46,8 +47,9 @@ namespace RhythmHunter.FightDemo
         {
             RestoreOffsets();
             if (!motionEnabled || beatClock == null || !beatClock.isActiveAndEnabled ||
-                !beatClock.IsPlaying || !beatClock.TryGetBeatPhase(out float phase)) return;
+                !beatClock.IsPlaying || !beatClock.TryGetBeatPosition(out long beat, out float phase)) return;
 
+            BeatSampled?.Invoke(beat, phase);
             foreach (var entry in targets)
             {
                 if (entry == null || !entry.enabled || entry.target == null ||
