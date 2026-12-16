@@ -1,0 +1,240 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using Hero = RhythmHunter.FightDemo.BarHubCatalog.Hero;
+
+namespace RhythmHunter.FightDemo
+{
+    public sealed partial class BarHubController
+    {
+        static readonly Color Ink = new Color32(34,23,30,255);
+        static readonly Color Wood = new Color32(63,39,39,255);
+        static readonly Color Honey = new Color32(255,201,109,255);
+        static readonly Color Cream = new Color32(255,238,209,255);
+        static readonly Color Muted = new Color32(210,177,148,255);
+        static readonly Color[] Bands = { new Color32(227,113,78,255), new Color32(105,202,180,255), new Color32(160,167,246,255) };
+        static readonly string[] Slots = { "前衛", "中衛", "後衛" };
+        FightChapterDefinition chapter;
+        int stageIndex;
+        FightStageDefinition Stage => chapter.Stages[stageIndex];
+        FightHeroGuide.Entry Entry(Hero hero) => catalog.guide.heroes[hero.guideIndex];
+
+        static RectTransform Box(Transform parent,int x,int y,int w,int h,Color color)
+        {
+            var rect = FightMenuUi.Rect("Panel",parent,new Vector2(x,-y),new Vector2(w,h));
+            rect.gameObject.AddComponent<Image>().color = color;
+            return rect;
+        }
+
+        Text Label(Transform parent,string title,int x,int y,int w,int h,int size,Color color,bool left=false)
+        {
+            var t = FightMenuUi.Label(parent,title,new Vector2(x,-y),new Vector2(w,h),font,size);
+            t.color = color;
+            if (left) t.alignment = TextAnchor.MiddleLeft;
+            return t;
+        }
+
+        Button Key(string text,int x,int y,int w,int h,Action click,bool primary=false)
+        {
+            var btn = FightMenuUi.Button(page,text,new Vector2(x,-y),new Vector2(w,h),font,() => click());
+            btn.image.color = primary ? Honey : new Color32(105,66,52,255);
+            var label = btn.GetComponentInChildren<Text>();
+            label.color = primary ? Ink : Cream;
+            label.fontSize = 20;
+            var colors = btn.colors;
+            colors.colorMultiplier = 1;
+            colors.highlightedColor = colors.selectedColor = Color.white;
+            colors.normalColor = new Color(.95f,.95f,.95f);
+            btn.colors = colors;
+            var rim = btn.gameObject.AddComponent<Outline>();
+            rim.effectColor = Honey;
+            rim.effectDistance = new Vector2(2,-2);
+            rim.enabled = false;
+            btn.gameObject.AddComponent<BarButtonFocus>();
+            return btn;
+        }
+
+        void Portrait(Hero hero,int x,int y,int size)
+        {
+            var img = FightMenuUi.Rect("Portrait",page,new Vector2(x,-y),new Vector2(size,size)).gameObject.AddComponent<Image>();
+            img.sprite = Entry(hero).portrait;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+        }
+
+        void Close()
+        {
+            if (page)
+            {
+                page.gameObject.SetActive(false);
+                Destroy(page.gameObject);
+                page = null;
+            }
+            player.Interacting = false;
+        }
+
+        void Page(string title,string subtitle,Action previous)
+        {
+            Close();
+            Hint(null);
+            back = previous;
+            player.Interacting = true;
+            page = Box(viewport,0,0,1280,720,new Color( .05f,.025f,.045f,.76f));
+            page.name = title;
+            page.gameObject.AddComponent<FightMenuNavigation>();
+            Box(page,98,50,1084,620,new Color32(155,99,55,255));
+            Box(page,101,53,1078,614,Ink);
+            Box(page,136,89,6,38,Honey);
+            Label(page,title,158,80,420,52,32,Cream,true);
+            Label(page,subtitle,560,86,576,42,18,Muted).alignment = TextAnchor.MiddleRight;
+            Box(page,136,150,1008,2,Wood);
+            Box(page,136,555,1008,2,Wood);
+        }
+
+        void Footer()
+        {
+            Key("返回",136,584,148,54,back);
+            Label(page,"ESC / B",296,584,90,54,16,Muted);
+        }
+
+        public void Services()
+        {
+            Page("酒館功能","對拍酒館",Close);
+            string[] names = { "玩家資料","存檔","角色升級","商店" };
+            for (int i=0;i<names.Length;i++)
+            {
+                string name = names[i];
+                Key(name,160+i%2*492,212+i/2*150,468,126,() => Placeholder(name,Services));
+            }
+            Footer();
+        }
+
+        void Placeholder(string name,Action previous)
+        {
+            Page(name,"對拍酒館",previous);
+            Label(page,"尚未開放",140,282,1000,120,28,Muted);
+            Footer();
+        }
+
+        static string StageTitle(FightStageDefinition stage)
+        {
+            if (stage.BossStage) return "哥布林王";
+            if (!stage.Tutorial) return "一般戰鬥";
+            if (stage.TeachesFever) return "Fever 練習";
+            if (stage.TutorialFullParty) return "團隊練習";
+            return Slots[(int)stage.TutorialPosition] + "練習";
+        }
+
+        public void Stages()
+        {
+            Page("選擇關卡","一般戰鬥與首領戰可自由編隊　／　教學使用指定陣容",Close);
+            for (int c=0;c<catalog.chapters.Length;c++)
+            {
+                var book = catalog.chapters[c];
+                int x = 136+516*c;
+                Label(page,book.DisplayName, x,168,460,44,23,Honey,true);
+                int row = 0;
+                for (int j=0;j<book.Stages.Count;j++)
+                {
+                    var stage = book.Stages[j];
+                    if (!stage || !stage.IncludeInProgression) continue;
+                    int index = j;
+                    var key = Key($"{j+1:00}　　{StageTitle(stage)}",x,224+row++*64,492,52,() =>
+                    {
+                        chapter = book;
+                        stageIndex = index;
+                        Formation();
+                    },stage.BossStage);
+                    key.name = $"Stage {c+1}-{j+1}";
+                }
+            }
+            Footer();
+        }
+
+        Hero At(int i)
+        {
+            if (!Stage.Tutorial) return party[i];
+            if (Stage.TutorialFullParty) return catalog.heroes[i];
+            return (int)Stage.TutorialPosition == i ? Array.Find(catalog.heroes,h => h.prefab == Stage.TutorialHero) : null;
+        }
+
+        void Formation()
+        {
+            bool fixedTeam = Stage.Tutorial;
+            Page(fixedTeam ? "教學陣容" : "隊伍編排",$"{chapter.DisplayName}　／　{stageIndex+1:00}　{StageTitle(Stage)}",Stages);
+            for (int i=0;i<3;i++)
+            {
+                int slot = i;
+                int x = 136+i*344;
+                var hero = At(i);
+                Box(page,x,176,320,354,Wood);
+                Box(page,x,176,320,5,Bands[i]);
+                Label(page,Slots[i],x,188,320,36,22,Bands[i]);
+                if (hero != null)
+                {
+                    Portrait(hero,x+94,230,132);
+                    Label(page,Entry(hero).characterName,x,366,320,38,24,Cream);
+                    Label(page,Entry(hero).profession + "　／　" + Entry(hero).role,x,403,320,32,17,Muted);
+                    Key("角色詳情",x+20,460,fixedTeam ? 280 : 130,48,() => Profile(hero,Formation)).name = "Details "+i;
+                }
+                else Label(page,fixedTeam ? "未出戰" : "空位",x,250,320,140,25,Muted);
+                if (!fixedTeam)
+                    Key(hero != null ? "替換角色" : "加入角色",x+(hero != null ? 164 : 20),460,hero != null ? 136 : 280,48,
+                        () => Picker(slot),true).name = "Edit "+i;
+            }
+            Footer();
+            bool ready = fixedTeam || party.Complete;
+            var message = Label(page,fixedTeam ? "本關使用指定陣容" : ready ? "選取已上陣的角色可交換站位" : "請先補齊三個站位",388,584,500,54,18,Muted);
+            Key("出發",938,584,206,54,() =>
+            {
+                if (!Stage.Validate(out string error)) { message.text = error; return; }
+                if (!fixedTeam && !party.Confirm()) return;
+                FightLevelPlanner.SelectFromBar(chapter,stageIndex);
+                if (!SceneTransitionManager.Travel(SceneTransitionManager.Battle,clock)) message.text = "無法載入戰鬥場景";
+            },true).interactable = ready;
+        }
+
+        void Picker(int slot,int first=0)
+        {
+            var current = party[slot];
+            Page(Slots[slot] + (current == null ? "　加入角色" : "　替換角色"),"選擇角色後立即更新陣容",Formation);
+            for (int i=first;i<Mathf.Min(first+3,catalog.heroes.Length);i++)
+            {
+                var hero = catalog.heroes[i];
+                int old = party.Position(hero);
+                int x = 136+(i-first)*344;
+                Box(page,x,176,320,354,Wood);
+                Portrait(hero,x+88,190,144);
+                Label(page,Entry(hero).characterName,x,340,320,40,23,Cream);
+                Label(page,old < 0 ? "待命" : Slots[old]+"　上陣中",x,390,320,36,18,old < 0 ? Muted : Bands[old]);
+                string action = old == slot ? "目前位置" : old < 0 ? "選用" : current == null ? "移至"+Slots[slot] : "交換站位";
+                Key(action,x+20,460,136,48,() => { party.Set(slot,hero); Formation(); },true).interactable = old != slot;
+                Key("角色詳情",x+170,460,130,48,() => Profile(hero,() => Picker(slot,first)));
+            }
+            Footer();
+            if (first > 0) Key("上一頁",490,584,132,54,() => Picker(slot,first-3));
+            if (first+3 < catalog.heroes.Length) Key("下一頁",646,584,132,54,() => Picker(slot,first+3));
+            if (current != null) Key("移出隊伍",938,584,206,54,() => { party.Set(slot,null); Formation(); });
+        }
+
+        void Profile(Hero hero,Action previous)
+        {
+            var entry = Entry(hero);
+            Page(entry.characterName,entry.profession + "　／　" + entry.role,previous);
+            Box(page,136,180,318,348,Wood);
+            Portrait(hero,161,205,268);
+            Label(page,$"生命 {hero.prefab.MaxHp:0}　　 防禦 {hero.prefab.Defense}",136,472,318,42,20,Cream);
+            Label(page,hero.introduction,490,171,648,82,20,Cream,true);
+            Label(page,"戰鬥技巧",490,264,640,36,20,Honey,true);
+            Label(page,entry.abilities,490,300,640,68,19,Cream,true);
+            Label(page,"站位被動",490,380,640,34,20,Honey,true);
+            for (int i=0;i<3;i++)
+            {
+                Label(page,Slots[i],490,420+i*36,76,32,18,Bands[i],true);
+                string passive = hero.Passive(i);
+                Label(page,string.IsNullOrEmpty(passive) ? "尚未開放" : passive,570,420+i*36,560,32,18,Muted,true);
+            }
+            Footer();
+        }
+    }
+}

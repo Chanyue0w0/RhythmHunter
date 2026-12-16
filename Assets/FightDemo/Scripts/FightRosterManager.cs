@@ -95,6 +95,8 @@ namespace RhythmHunter.FightDemo
             SoloTutorialPosition = stage.TutorialPosition;
             heroPrefabs = IsSoloTutorialStage ? new FightCharacterDefinition[3] : (FightCharacterDefinition[])defaultStageHeroes.Clone();
             if (IsSoloTutorialStage) heroPrefabs[(int)SoloTutorialPosition] = stage.TutorialHero;
+            if (!stage.Tutorial && gameObject.scene.name == SceneTransitionManager.Battle)
+                BarParty.ApplyTo(heroPrefabs);
             stagePressure = pressureSnapshot;
             stageWaveKinds = kindSnapshot;
             IsBossStage = stage.BossStage;

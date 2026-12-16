@@ -252,7 +252,7 @@ MonoBehaviour:
   - {fileID: -4753702385071775785, guid: 0bf61d77b2a16e946bb24d04504aa65f, type: 3}
   - {fileID: -4357705645274307756, guid: 241a0e8fe37899e489d4023c22c99b30, type: 3}
   - {fileID: 2244847242733787956, guid: cdbbed3de40539242b800c1f4f96f423, type: 3}
-  speed: 265
+  speed: 310
   characterScale: 0.8
   stickDeadZone: 0.16
   stepLift: 3

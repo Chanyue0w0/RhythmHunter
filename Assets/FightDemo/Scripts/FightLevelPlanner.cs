@@ -22,6 +22,13 @@ namespace RhythmHunter.FightDemo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetSessionSelection(){selectedScene=null;runtimeChapter=null;runtimeStage=0;previewBoss=false;}
         static bool previewBoss;
+        public static void SelectFromBar(FightChapterDefinition target, int index)
+        {
+            selectedScene = SceneTransitionManager.Battle;
+            runtimeChapter = target;
+            runtimeStage = index;
+            previewBoss = false;
+        }
         public bool TrySelectForReload(FightChapterDefinition target, int index, out string error, bool phaseTwo = false)
         {
             if(target==null || (target!=chapter && System.Array.IndexOf(selectableChapters,target)<0))
@@ -68,7 +75,7 @@ namespace RhythmHunter.FightDemo
 
         private void Awake()
         {
-            bool selected = runtimeChapter && selectedScene == gameObject.scene.path;
+            bool selected = runtimeChapter && (selectedScene == gameObject.scene.path || selectedScene == gameObject.scene.name);
             bool jumpToBoss = selected && previewBoss;
             previewBoss = false;
             if(selected){chapter=runtimeChapter;stageIndex=runtimeStage;}

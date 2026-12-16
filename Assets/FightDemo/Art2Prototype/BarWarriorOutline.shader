@@ -7,6 +7,7 @@ Shader "RhythmHunter/Bar/WarriorOutline"
         [Enum(OnePixel,1,Thin,2,Medium,4,Thick,6,Custom,0)] _WidthPreset ("Outline Width (px)", Float) = 1
         [IntRange] _CustomWidth ("Custom Width (px)", Range(1, 7)) = 1
         _OutlineColor ("Outline Color", Color) = (0,0,0,1)
+        [ToggleUI] _OutlineOnly ("Highlight only", Float) = 0
         _AlphaThreshold ("Alpha Threshold", Range(0.05,0.95)) = 0.5
         [ToggleUI] _PixelSnap ("Pixel Snap", Float) = 1
         _AmbientTint ("Hero Fill Tint", Color) = (1,.96,.94,1)
@@ -39,6 +40,7 @@ Shader "RhythmHunter/Bar/WarriorOutline"
             CBUFFER_START(UnityPerMaterial)
                 float _OutlineEnabled, _WidthPreset, _CustomWidth, _AlphaThreshold, _PixelSnap;
                 half4 _OutlineColor;
+                float _OutlineOnly;
                 half4 _AmbientTint;
                 half _AmbientStrength, _LightInfluence;
                 float4 _BarLightOrigin;
@@ -100,6 +102,7 @@ Shader "RhythmHunter/Bar/WarriorOutline"
             {
                 float2 dx = ddx(i.uv), dy = ddy(i.uv);
                 half4 sprite = Artwork(i.uv);
+                if (_OutlineOnly > .5 && sprite.a >= _AlphaThreshold) discard;
                 if (sprite.a > 0)
                     sprite.rgb *= Art2Light(half3(0,.6,-.8), i.positionWS, i.vertexLight,
                         GetNormalizedScreenSpaceUV(i.positionCS), .5h);

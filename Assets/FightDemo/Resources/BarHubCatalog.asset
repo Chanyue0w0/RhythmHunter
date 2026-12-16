@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db9080248a945474d8445331c1da0afc, type: 3}
+  m_Name: BarHubCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.BarHubCatalog
+  chapters:
+  - {fileID: 11400000, guid: d42c845434c163849bc67a7a7698645c, type: 2}
+  - {fileID: 11400000, guid: f10b282c4e3349dfbadbfb9bb9823a1e, type: 2}
+  guide: {fileID: 11400000, guid: cd92f5b72d36fef4588fe19f4b1a291f, type: 2}
+  heroes:
+  - prefab: {fileID: 1698642025307986667, guid: bd3b0004258f3ef40ac6017ec0694d53, type: 3}
+    guideIndex: 0
+    introduction: "\u827E\u529B\u514B\u65AF\u63EE\u821E\u9577\u528D\uFF0C\u8DDF\u8457\u7BC0\u62CD\u63A5\u9023\u65AC\u64CA\u3002\u7559\u610F\u4E0B\u4E00\u62CD\u7684\u6642\u6A5F\uFF0C\u84C4\u529B\u5F8C\u518D\u6253\u51FA\u91CD\u64CA\u3002"
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
+    idle: []
+    feet: {x: 0, y: 0}
+    scale: 0
+    flip: 0
+  - prefab: {fileID: 5101759564044618693, guid: 36f448331cb44310bc10b52d1c294d8b, type: 3}
+    guideIndex: 1
+    introduction: "\u745E\u7DF9\u7D72\u548C\u53F2\u840A\u59C6\u8DEF\u514B\u662F\u5F62\u5F71\u4E0D\u96E2\u7684\u642D\u6A94\u3002\u8DEF\u514B\u80FD\u66FF\u968A\u53CB\u64CB\u4E0B\u653B\u64CA\uFF0C\u9084\u80FD\u7528\u9ECF\u6DB2\u524A\u5F31\u6575\u4EBA\u3002"
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
+    idle:
+    - {fileID: 21300000, guid: afd70e71bd42f0b4f91f434f1e2ebf0d, type: 3}
+    - {fileID: 21300000, guid: 0265af33de2606d4db5e01d04a492d75, type: 3}
+    - {fileID: 21300000, guid: a556db45e22c1ac45a6a08421373cf86, type: 3}
+    feet: {x: 456, y: 416}
+    scale: 0.33
+    flip: 1
+  - prefab: {fileID: 4415416321156734532, guid: 81c1367b5bbb4f45ab9a7039e857c330, type: 3}
+    guideIndex: 2
+    introduction: "\u6B7B\u4EA1\u6BD4\u5229\u64C5\u9577\u5F9E\u9060\u8655\u9396\u5B9A\u7375\u7269\u3002\u4ED6\u96A8\u7BC0\u62CD\u65CB\u8F49\u624B\u69CD\u5145\u80FD\uFF0C\u518D\u767C\u5C04\u80FD\u91CF\u5F48\u8FFD\u64CA\u3002"
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
+    idle:
+    - {fileID: 21300000, guid: 5d1f531a40cd8274fb1f907658adfc9c, type: 3}
+    - {fileID: 21300000, guid: 9fabf38bc5c172e458f3bf2981ca567d, type: 3}
+    - {fileID: 21300000, guid: 0696a4751759f0a4c953a9de9d04cf65, type: 3}
+    feet: {x: 1024, y: 468}
+    scale: 0.51
+    flip: 0
+  outline: {fileID: 2100000, guid: cb63bbc9c9180bb4ca60360e62ebd253, type: 2}
+  shadow: {fileID: 2100000, guid: fd15e0aabc714c78b06288c1bbd710f8, type: 2}

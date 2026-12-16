@@ -17,6 +17,7 @@ namespace RhythmHunter.FightDemo
         Font font;
         float previousScale;
         bool paused;
+        BarHubController hub;
 
         void Start()
         {
@@ -33,6 +34,8 @@ namespace RhythmHunter.FightDemo
             scaler.referenceResolution = new Vector2(1280, 720);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             font = Font.CreateDynamicFontFromOSFont(new[] {"Microsoft JhengHei", "Noto Sans CJK TC", "Arial"}, 24);
+            hub = gameObject.AddComponent<BarHubController>();
+            hub.Initialize(clock, font);
             var shade = FightMenuUi.Rect("Shade", canvas.transform, Vector2.zero, Vector2.zero);
             shade.anchorMin = Vector2.zero;
             shade.anchorMax = Vector2.one;
@@ -60,7 +63,8 @@ namespace RhythmHunter.FightDemo
             volume = Label("",224,19);
             Button("音量 − 5%",137,269,174,() => Adjust(-.05f));
             Button("音量 ＋ 5%",323,269,174,() => Adjust(.05f));
-            Button("離開遊戲",230,354,360,Quit);
+            Button("酒館功能",137,342,174,() => { Pause(false); hub.Services(); });
+            Button("離開遊戲",323,342,174,Quit);
             Label("ESC / START 繼續　　方向鍵或搖桿選擇",428,16);
             overlay.AddComponent<FightMenuNavigation>();
             overlay.SetActive(false);
@@ -68,7 +72,7 @@ namespace RhythmHunter.FightDemo
 
         void Update()
         {
-            if (SceneTransitionManager.Busy) return;
+            if (SceneTransitionManager.Busy || hub.IsOpen) return;
             var pad = Gamepad.current;
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true ||
                 (paused && pad?.buttonEast.wasPressedThisFrame == true)) Pause(!paused);
@@ -95,8 +99,8 @@ namespace RhythmHunter.FightDemo
 
         void EnterBattle()
         {
-            if (SceneTransitionManager.Travel(SceneTransitionManager.Battle, clock))
-                overlay.GetComponent<FightMenuNavigation>().Ready = false;
+            Pause(false);
+            hub.Stages();
         }
 
         void Quit()

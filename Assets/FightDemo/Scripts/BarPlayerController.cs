@@ -14,7 +14,7 @@ namespace RhythmHunter.FightDemo
         MaterialPropertyBlock lighting;
         [SerializeField] Sprite[] walk;
         [SerializeField] Sprite[] idle;
-        [SerializeField, Min(1)] float speed = 265;
+        [SerializeField, Min(1)] float speed = 310;
         [SerializeField, Range(.5f, 1.5f)] float characterScale = .8f;
         [SerializeField, Range(0, .6f)] float stickDeadZone = .16f;
         [SerializeField, Range(0, 10)] float stepLift = 3;
@@ -36,6 +36,9 @@ namespace RhythmHunter.FightDemo
         bool facingRight;
         int width, height;
         public bool IsWalking { get; private set; }
+        public Vector2 Feet => feet;
+        public bool Interacting { get; set; }
+        public Rect[] CompanionBounds { get; set; } = System.Array.Empty<Rect>();
 
         void Awake()
         {
@@ -90,6 +93,7 @@ namespace RhythmHunter.FightDemo
 
         bool Clear(Vector2 point)
         {
+            foreach (var area in CompanionBounds) if (area.Contains(point)) return false;
             if (point.y < 264 || point.y > 662) return false;
             float wall = Mathf.Lerp(164, 58, Mathf.InverseLerp(250, 533, point.y));
             if (point.x < wall || point.x > 1280 - wall) return false;
@@ -101,7 +105,7 @@ namespace RhythmHunter.FightDemo
         void Update()
         {
             if (width != Screen.width || height != Screen.height) FitView();
-            if (Time.timeScale == 0 || SceneTransitionManager.Busy) return;
+            if (Interacting || Time.timeScale == 0 || SceneTransitionManager.Busy) { IsWalking = false; return; }
             Vector2 input = ReadMove();
             if (Mathf.Abs(input.x) > .05f) facingRight = input.x > 0;
             Vector2 before = feet;
