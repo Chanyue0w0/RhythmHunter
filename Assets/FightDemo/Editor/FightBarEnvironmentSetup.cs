@@ -316,6 +316,30 @@ namespace RhythmHunter.FightDemoEditor
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = .62f;
             sun.transform.rotation = Quaternion.Euler(53, -52, 0);
+            ConfigureAtmosphere(root);
+        }
+
+        internal static void ConfigureAtmosphere(GameObject root)
+        {
+            if (!root.TryGetComponent<BarAtmosphere>(out var effects))
+                effects = root.AddComponent<BarAtmosphere>();
+            var data = new SerializedObject(effects);
+            var lamps = data.FindProperty("lamps");
+            var halos = data.FindProperty("halos");
+            lamps.arraySize = halos.arraySize = 2;
+            for (int i = 0; i < 2; i++)
+            {
+                string side = i == 0 ? "_L" : "_R";
+                lamps.GetArrayElementAtIndex(i).objectReferenceValue =
+                    root.transform.Find("Wall Lights/LampLight" + side).GetComponent<Light>();
+                halos.GetArrayElementAtIndex(i).objectReferenceValue =
+                    root.transform.Find("Doors and Machinery/lamp" + side + "/BarAmber_lamp" + side).GetComponent<MeshRenderer>();
+            }
+            data.FindProperty("pixelShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(Art + "SpriteCardUnlit.shader");
+            data.FindProperty("tube").objectReferenceValue = root.transform.Find("Alchemy/tube");
+            data.FindProperty("amberFlask").objectReferenceValue = root.transform.Find("Alchemy/flask_1");
+            data.FindProperty("mintFlask").objectReferenceValue = root.transform.Find("Alchemy/flask_2");
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

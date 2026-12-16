@@ -2622,6 +2622,7 @@ GameObject:
   - component: {fileID: 717894848299634643}
   - component: {fileID: 4899446477689205456}
   - component: {fileID: 3124975301701402942}
+  - component: {fileID: 4589993189997517391}
   m_Layer: 0
   m_Name: BarEnvironment_2_5D
   m_TagString: Untagged
@@ -2928,6 +2929,41 @@ MonoBehaviour:
   lowerLeft: {fileID: 5419160194651026381}
   shakeDegrees: 5
   shakeBeats: 0.4
+--- !u!114 &4589993189997517391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4070185355101775270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75c23bd5033b62f48b85897befbb24f7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.BarAtmosphere
+  breathe: 1
+  lightBeats: 4
+  lightAmount: 0.105
+  dust: 1
+  dustPerLamp: 11
+  dustBeats: 12
+  dustOpacity: 0.53
+  bubbles: 1
+  bubbleBeats: 4
+  bubbleOpacity: 0.82
+  steam: 1
+  steamBeats: 8
+  steamOpacity: 0.45
+  pixelShader: {fileID: 4800000, guid: 06808d6e854e40e9992f06e07bc423db, type: 3}
+  lamps:
+  - {fileID: 8598557555676463235}
+  - {fileID: 5233584256727161162}
+  halos:
+  - {fileID: 4921990635646231842}
+  - {fileID: 5330022302697064811}
+  tube: {fileID: 4193224905007853691}
+  amberFlask: {fileID: 5028749122637503362}
+  mintFlask: {fileID: 7964015065117665666}
 --- !u!1 &4183104436841014907
 GameObject:
   m_ObjectHideFlags: 0
