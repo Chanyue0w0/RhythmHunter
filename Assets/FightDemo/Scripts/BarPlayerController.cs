@@ -127,11 +127,11 @@ namespace RhythmHunter.FightDemo
                 beat = Mathf.FloorToInt(time);
                 phase = time - beat;
             }
-            // Both the planted foot and the lowest idle pose land on the downstroke.
+            // Plant a foot while walking or reach the highest idle pose on each beat.
             // Switching states selects the current pose without restarting the cycle.
             int contact = (beat & 1) == 0 ? 1 : 3;
             int frame = (contact + (phase >= .5f ? 1 : 0)) % 4;
-            int breath = Mathf.Abs(2 - Mathf.FloorToInt(phase * 4));
+            int breath = 2 - Mathf.Abs(2 - Mathf.FloorToInt(phase * 4));
             body.sprite = IsWalking ? walk[frame] : idle[breath];
             body.flipX = facingRight;
             body.sortingOrder = feet.y < 478 ? -30 : feet.y < 566 ? -20 : -10;
