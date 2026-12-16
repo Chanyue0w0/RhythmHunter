@@ -26,6 +26,8 @@ namespace RhythmHunter.FightDemo
         private int normalImpactLastMs;
         private bool hasNormalImpactTime;
         public event Action<FightUnitSlot, bool, int> AimedShotHit;
+        // Contact includes lethal shots, which cannot apply a mark.
+        public event Action<bool> AimedProjectileContact;
 
         private FightUnitSlot FindAimedTarget(FightUnitSlot owner, bool goldOnly)
         {
@@ -64,7 +66,7 @@ namespace RhythmHunter.FightDemo
                     (settings != null ? settings.forwardSpawnDistance : .25f);
                 visual = Instantiate(prefab, position, anchor.rotation * Quaternion.Euler(0, 0, prefab.transform.eulerAngles.z));
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(visual, gameObject.scene);
-                (visual.GetComponent<FightBattleEffect>() ?? visual.AddComponent<FightBattleEffect>()).Configure(this, false, 0);
+                (visual.GetComponent<FightBattleEffect>() ?? visual.AddComponent<FightBattleEffect>()).Configure(this, false, 0, suppressCameraShake: true);
             }
             int version = rosterVersion;
             int issuedFrame = Time.frameCount;
@@ -73,7 +75,8 @@ namespace RhythmHunter.FightDemo
                 // Contact and damage are distinct: armor/guard may make damage zero.
                 // Entry invulnerability, death, and a different wave are not legal contacts.
                 if (WaveTransitionActive || !IsCurrentHeroAction(version, actor, target) || target.CurrentHp <= 0) return;
-                ApplyHeroDamage(version, actor, target, damage, false, followUp);
+                AimedProjectileContact?.Invoke(followUp);
+                ApplyHeroDamage(version, actor, target, damage, false, followUp, suppressCameraShake: true);
                 if (target.CurrentHp <= 0 || !IsCurrentHeroAction(version, actor, target)) return;
                 if (!followUp)
                 {
@@ -81,7 +84,7 @@ namespace RhythmHunter.FightDemo
                     bool applied = target.ApplyAimed(actor, true);
                     if (data.AimedTargetEffect != null)
                         actor.EffectPlayer.SpawnConfiguredAbility(data.AimedTargetEffect, target.ImpactEffectAnchor, 0,
-                            FightAttackEffect.VisualStyle.Skill, Color.yellow);
+                            FightAttackEffect.VisualStyle.Skill, Color.yellow, suppressCameraShake: true);
                     if (applied) AimedShotHit?.Invoke(actor, refreshed, issuedFrame);
                 }
                 else { PulseAimedIcon(target); AimedFollowUpHit?.Invoke(actor, target, issuedFrame); }

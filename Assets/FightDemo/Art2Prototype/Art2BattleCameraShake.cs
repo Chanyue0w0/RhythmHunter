@@ -15,14 +15,20 @@ namespace RhythmHunter.FightDemo.Art2
         [Min(0)] public float maximumEffectShake = .08f;
         [Min(1)] public float frequency = 24;
         [Header("Warrior primary hits (world units / seconds)")]
-        [Min(0)] public float normalStrength = .04f;
-        [Min(.01f)] public float normalDuration = .07f;
+        [Min(0)] public float swordBasicStrength = .064f;
+        [Min(.01f)] public float swordBasicDuration = .05f;
         [Min(0)] public float chargedStrength = .07f;
         [Min(.01f)] public float chargedDuration = .09f;
+        [Header("Archer impact (world units / seconds)")]
+        [Min(0)] public float shotStrength = .06f;
+        [Min(.01f)] public float shotDuration = .045f;
+        [Header("Shared hit cooldown")]
         [Min(0)] public float hitCooldown = .12f;
         private float hitAge = float.PositiveInfinity;
         private float hitDuration, hitStrength;
-        private bool chargedHit;
+        private enum HitPriority { FollowUp, Shot, Sword, ChargedSword }
+        private HitPriority priority;
+        private Vector2 hitDirection;
         private sealed class Voice
         {
             public CFXR_Effect effect;
@@ -37,16 +43,27 @@ namespace RhythmHunter.FightDemo.Art2
             if (!combat) return;
             combat.BattleEffectSpawned += OnEffect;
             combat.SwordPrimaryHit += OnSwordHit;
+            combat.AimedProjectileContact += OnShot;
         }
 
         private void OnSwordHit(FightUnitSlot actor, bool charged, int issuedFrame)
+            => Pulse(charged ? HitPriority.ChargedSword : HitPriority.Sword,
+                charged ? chargedStrength : swordBasicStrength, charged ? chargedDuration : swordBasicDuration,
+                new Vector2(.92f, -.39f));
+
+        private void OnShot(bool followUp)
+            => Pulse(followUp ? HitPriority.FollowUp : HitPriority.Shot,
+                shotStrength * (followUp ? .65f : 1f), shotDuration, new Vector2(.99f, -.14f));
+
+        private void Pulse(HitPriority next, float strength, float duration, Vector2 direction)
         {
-            if (!enableEffectShake || combat.IsPaused) return;
-            if (hitAge < hitCooldown && (!charged || chargedHit)) return;
-            chargedHit = charged;
+            if (!enableEffectShake || combat.IsPaused || strength <= 0) return;
+            if (hitAge < hitCooldown && next <= priority) return;
+            priority = next;
             hitAge = 0;
-            hitStrength = charged ? chargedStrength : normalStrength;
-            hitDuration = charged ? chargedDuration : normalDuration;
+            hitStrength = strength;
+            hitDuration = duration;
+            hitDirection = direction;
         }
         private void OnEffect(FightBattleEffect owner)
         {
@@ -56,7 +73,7 @@ namespace RhythmHunter.FightDemo.Art2
                 if (settings == null || !settings.enabled) continue;
                 settings.StopShake(); settings.enabled = false;
                 adapted.Add(effect);
-                // Sword contacts have one dedicated pulse regardless of their particle count.
+                // Combat contacts have one dedicated pulse regardless of their particle count.
                 if (owner.SuppressCameraShake) continue;
                 // Bound simultaneous contributions; multiple particles cannot amplify indefinitely.
                 if (voices.Count >= 8) voices.RemoveAt(0);
@@ -94,7 +111,7 @@ namespace RhythmHunter.FightDemo.Art2
                 // Immediate contact, one smaller rebound, then settle.
                 float t = hitAge / hitDuration;
                 float pulse = Mathf.Cos(t * Mathf.PI * 1.5f) * (1 - t) * (1 - t);
-                offset = new Vector2(.92f, -.39f) * (pulse * hitStrength);
+                offset = hitDirection * (pulse * hitStrength);
             }
             hitAge += Time.deltaTime;
             if (cameraController) cameraController.SetEffectShake(Vector2.ClampMagnitude(offset, maximumEffectShake));
@@ -105,6 +122,7 @@ namespace RhythmHunter.FightDemo.Art2
             {
                 combat.BattleEffectSpawned -= OnEffect;
                 combat.SwordPrimaryHit -= OnSwordHit;
+                combat.AimedProjectileContact -= OnShot;
             }
             hitAge = float.PositiveInfinity;
             if (cameraController) cameraController.SetEffectShake(Vector2.zero);
