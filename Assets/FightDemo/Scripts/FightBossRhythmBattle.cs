@@ -220,7 +220,7 @@ namespace RhythmHunter.FightDemo
                         scale = pixelArc.ScaleToFit(width, t);
                     note.visual.PresentFlight(position, direction, view.transform.rotation, scale,
                         note.accepted ? new Color(1, .85f, .25f, 1) : new Color(1, .2f, .12f, 1),
-                        t, chartLight ? chartLight.FloorHeight : 0);
+                        t, chartLight ? chartLight.FloorHeight : 0, beat);
                 }
                 if (note.accepted && beat >= note.beat) Resolve(note, true);
                 // Delay only failure settlement through the same calibrated late-input window; visual arrival stays exact.
@@ -366,11 +366,15 @@ namespace RhythmHunter.FightDemo
                 finale?.BossDied();
             }
         }
-        public void EnterGemFinale()
+        internal void SkipRemainingNotes()
         {
             ClearVisuals();
             foreach(var note in notes)note.resolved=note.skipped=true;
             fight.AudioPlayer.StopBeatSounds();
+        }
+        public void EnterGemFinale()
+        {
+            SkipRemainingNotes();
             boss?.CombatAnimator?.InterruptPlayback();boss?.CombatAnimator?.SetIdleOverride(chopIdle);
             displayedAttack=null;animationPlaying=false;
         }

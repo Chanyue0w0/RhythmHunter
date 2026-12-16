@@ -23,10 +23,14 @@ namespace RhythmHunter.FightDemo
         private MaterialPropertyBlock properties;
         private MeshRenderer arcRenderer;
         private Transform arcShadow;
-        internal void SetArcRenderer(MeshRenderer renderer, Transform shadow)
+        private MeshFilter arcFire;
+        private Mesh[] fireFrames;
+        internal void SetArcRenderer(MeshRenderer renderer, Transform shadow, MeshFilter fire, Mesh[] frames)
         {
             arcRenderer = renderer;
             arcShadow = shadow;
+            arcFire = fire;
+            fireFrames = frames;
         }
         private void Awake()
         {
@@ -63,7 +67,7 @@ namespace RhythmHunter.FightDemo
             foreach(var p in particles)if(p&&p.gameObject.activeInHierarchy){if(value)p.Pause(false);else p.Play(false);}
         }
         public void PresentFlight(Vector3 position, Vector3 direction, Quaternion cameraFacing, float scale, Color color,
-            float progress, float floorHeight)
+            float progress, float floorHeight, double beat)
         {
             if (arcRenderer)
             {
@@ -79,6 +83,10 @@ namespace RhythmHunter.FightDemo
                 Vector3 shadowPosition = position + forward * .45f;
                 shadowPosition.y = floorHeight + .025f;
                 arcShadow.SetPositionAndRotation(shadowPosition, Quaternion.LookRotation(forward) * Quaternion.Euler(0, -angle, 0));
+                // Use chart time so the fire also freezes on pause and follows seeks.
+                float phase = (float)(beat - System.Math.Floor(beat));
+                int frame = Mathf.Min(fireFrames.Length - 1, (int)(phase * fireFrames.Length));
+                if (arcFire.sharedMesh != fireFrames[frame]) arcFire.sharedMesh = fireFrames[frame];
                 properties ??= new MaterialPropertyBlock();
                 Color tint = Color.Lerp(new Color(.92f,.88f,1f,.95f), Color.white, progress);
                 properties.SetColor("_Color", color.g > .5f ? new Color(1, 1.65f, 1.5f, 1) : tint);

@@ -10,13 +10,25 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private bool completePhaseOneOnStart;
         [Tooltip("Testing only: after the opening, complete phase one and jump to Normal_End for phase-two music preview.")]
         [SerializeField] private bool skipToPhaseTwoOnStart;
-        private bool applied;
+        private bool applied, queued;
+        internal void QueuePhaseTwo() => queued = true;
         public bool PhaseTwoSkipRequested { get; private set; }
         public string MusicPhase => fight != null ? fight.CurrentBossMusicPhase.ToString() : "No controller";
         public bool CanTest => Application.isPlaying && fight && !fight.AwaitingBattleStart &&
             fight.RosterManager && fight.RosterManager.IsBossStage && !fight.IsPaused;
         private void Update()
         {
+            if (queued && fight && !fight.IsPaused && !fight.TimingCalibrationActive)
+            {
+                if (fight.AwaitingBattleStart) { fight.TryBeginBattle(); return; }
+                if (CanTest && !fight.BattleEntranceRunning && !fight.WaveEntranceRunning)
+                {
+                    queued = false;
+                    applied = true;
+                    RequestPhaseTwoSkip();
+                }
+                return;
+            }
             if(!CanTest || applied || (!completePhaseOneOnStart && !skipToPhaseTwoOnStart))return;
             if (skipToPhaseTwoOnStart) { RequestPhaseTwoSkip(); applied = true; return; }
             applied=CompletePhaseOne();

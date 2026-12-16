@@ -20,8 +20,9 @@ namespace RhythmHunter.FightDemo
         static FightChapterDefinition runtimeChapter;
         static int runtimeStage;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetSessionSelection(){selectedScene=null;runtimeChapter=null;runtimeStage=0;}
-        public bool TrySelectForReload(FightChapterDefinition target, int index, out string error)
+        static void ResetSessionSelection(){selectedScene=null;runtimeChapter=null;runtimeStage=0;previewBoss=false;}
+        static bool previewBoss;
+        public bool TrySelectForReload(FightChapterDefinition target, int index, out string error, bool phaseTwo = false)
         {
             if(target==null || (target!=chapter && System.Array.IndexOf(selectableChapters,target)<0))
             {error="Chapter is not available in this scene.";return false;}
@@ -29,9 +30,10 @@ namespace RhythmHunter.FightDemo
             {error="Stage is not configured.";return false;}
             var stage=target.Stages[index];
             if(!stage.Validate(out error))return false;
+            if(phaseTwo && !stage.BossStage){error="請先選擇首領關卡。";return false;}
             var environment=stage.Environment?stage.Environment:target.DefaultEnvironment;
             if(environmentSelector&&!environmentSelector.CanApply(environment,out error))return false;
-            selectedScene=gameObject.scene.path;runtimeChapter=target;runtimeStage=index;
+            selectedScene=gameObject.scene.path;runtimeChapter=target;runtimeStage=index;previewBoss=phaseTwo;
             error=null;return true;
         }
         public FightChapterDefinition Chapter => chapter;
@@ -66,7 +68,10 @@ namespace RhythmHunter.FightDemo
 
         private void Awake()
         {
-            if(runtimeChapter&&selectedScene==gameObject.scene.path){chapter=runtimeChapter;stageIndex=runtimeStage;}
+            bool selected = runtimeChapter && selectedScene == gameObject.scene.path;
+            bool jumpToBoss = selected && previewBoss;
+            previewBoss = false;
+            if(selected){chapter=runtimeChapter;stageIndex=runtimeStage;}
             if (chapter == null) return; // Legacy scenes retain their own roster and song.
             var stage = SelectedStage;
             if (stage == null) { Fail("Selected Chapter/Stage is missing."); return; }
@@ -83,6 +88,7 @@ namespace RhythmHunter.FightDemo
             // BossMusicStage disarms the native loop only when phase one is cleared.
             beatClock.ConfigureStageSections(true);
             ActiveStage = stage;
+            if(jumpToBoss && stage.BossStage) GetComponent<FightBossStageDebug>()?.QueuePhaseTwo();
         }
         private void Fail(string message)
         {

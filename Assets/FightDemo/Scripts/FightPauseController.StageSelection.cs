@@ -11,6 +11,11 @@ namespace RhythmHunter.FightDemo
         int chapterChoice,stageChoice;
         Text chapterLabel,stageLabel,selectionHint;
         Button loadStage;
+        Button bossStart, bossAction;
+        Text bossLabel, bossHint;
+        FightChapterDefinition bossChapter;
+        int bossIndex;
+        bool confirmSkip;
         void BuildStageSelector(Transform parent,Font font)
         {
             var planner=GetComponent<FightLevelPlanner>();
@@ -18,14 +23,47 @@ namespace RhythmHunter.FightDemo
             foreach(var item in planner.SelectableChapters)if(item&&!chapters.Contains(item))chapters.Add(item);
             if(planner.Chapter&&!chapters.Contains(planner.Chapter))chapters.Add(planner.Chapter);
             chapterChoice=Mathf.Max(0,chapters.IndexOf(planner.Chapter));
-            chapterLabel=FightMenuUi.Label(parent,"",new Vector2(0,-10),new Vector2(620,42),font,24);Center(chapterLabel.rectTransform);
-            stageLabel=FightMenuUi.Label(parent,"",new Vector2(0,-75),new Vector2(620,52),font,20);Center(stageLabel.rectTransform);
-            void Arrow(string label,int x,int y,UnityEngine.Events.UnityAction action)
-            {var b=FightMenuUi.Button(parent,label,new Vector2(x,y),new Vector2(60,44),font,action);Center((RectTransform)b.transform);}
-            Arrow("<",-355,-10,()=>ChangeChapter(-1));Arrow(">",355,-10,()=>ChangeChapter(1));
-            Arrow("<",-355,-75,()=>ChangeStage(-1));Arrow(">",355,-75,()=>ChangeStage(1));
-            loadStage=FightMenuUi.Button(parent,"進入所選關卡",new Vector2(0,-155),new Vector2(370,46),font,LoadSelection);Center((RectTransform)loadStage.transform);
-            selectionHint=FightMenuUi.Label(parent,"",new Vector2(0,-199),new Vector2(1040,54),font,17);Center(selectionHint.rectTransform);
+            Text Label(string text, int x, int y, int width, int size)
+            {
+                var label=FightMenuUi.Label(parent,text,new Vector2(x,y),new Vector2(width,38),font,size);
+                Center(label.rectTransform);
+                label.resizeTextForBestFit=true;
+                label.resizeTextMinSize=13;
+                label.resizeTextMaxSize=size;
+                return label;
+            }
+            Button ActionButton(string text,int x,int y,int width,UnityEngine.Events.UnityAction action)
+            {
+                var button=FightMenuUi.Button(parent,text,new Vector2(x,y),new Vector2(width,42),font,action);
+                Center((RectTransform)button.transform);
+                return button;
+            }
+            void Panel(string name,int x,int width)
+            {
+                var rect=FightMenuUi.Rect(name,parent,new Vector2(x,-108),new Vector2(width,238));
+                Center(rect);
+                var background=rect.gameObject.AddComponent<Image>();
+                background.color=new Color(.045f,.10f,.15f,.97f);
+                background.raycastTarget=false;
+            }
+            Panel("StagePanel",-264,636);
+            Panel("BossPanel",327,510);
+            var accent=new Color(.48f,.86f,1);
+            Label("關卡切換",-270,-6,620,21).color=accent;
+            chapterLabel=Label("",-270,-52,520,20);
+            stageLabel=Label("",-270,-104,520,19);
+            ActionButton("<",-540,-52,52,()=>ChangeChapter(-1));
+            ActionButton(">",12,-52,52,()=>ChangeChapter(1));
+            ActionButton("<",-540,-104,52,()=>ChangeStage(-1));
+            ActionButton(">",12,-104,52,()=>ChangeStage(1));
+            loadStage=ActionButton("進入所選關卡",-270,-158,370,LoadSelection);
+            selectionHint=Label("",-270,-207,640,16);
+
+            Label("Boss 測試",330,-6,500,21).color=accent;
+            bossLabel=Label("",330,-52,490,18);
+            bossStart=ActionButton("從 Boss 第一階段開始",330,-104,400,LoadBoss);
+            bossAction=ActionButton("直達 Boss 第二階段",330,-158,400,UseBossAction);
+            bossHint=Label("",330,-207,510,16);
             PopulateStages();stageChoice=Mathf.Max(0,stageIndices.IndexOf(planner.StageIndex));RefreshStageLabels();
         }
         void PopulateStages()
@@ -41,13 +79,76 @@ namespace RhythmHunter.FightDemo
         {if(stageIndices.Count==0)return;stageChoice=(stageChoice+delta+stageIndices.Count)%stageIndices.Count;RefreshStageLabels();}
         void RefreshStageLabels()
         {
-            chapterLabel.text=chapters.Count>0?chapters[chapterChoice].DisplayName:"NO CHAPTERS";
+            RefreshBossActions();
+            chapterLabel.text=chapters.Count>0?chapters[chapterChoice].DisplayName:"未設定章節";
             loadStage.interactable=stageIndices.Count>0;
-            if(stageIndices.Count==0){stageLabel.text="NO CONFIGURED STAGES";selectionHint.text="Assign Chapters on Fight Level Planner.";return;}
+            if(stageIndices.Count==0){stageLabel.text="此章節沒有可用關卡";selectionHint.text="請切換章節";return;}
             var chapter=chapters[chapterChoice];var stage=chapter.Stages[stageIndices[stageChoice]];
-            stageLabel.text=$"Stage {stageIndices[stageChoice]+1}  |  {stage.DisplayName}";
+            stageLabel.text=stage.DisplayName;
             var environment=stage.Environment?stage.Environment:chapter.DefaultEnvironment;
-            selectionHint.text=$"{(stage.Tutorial?"教學":stage.BossStage?"首領戰":"戰鬥")}  /  {(environment?environment.DisplayName:"洞窟")}\n進入所選關卡將重新開始該關卡。";
+            selectionHint.text=$"{(stage.Tutorial?"教學":stage.BossStage?"首領戰":"戰鬥")}  /  {(environment?environment.DisplayName:"洞窟")}　・　切換後從關卡開頭開始";
+        }
+        void RefreshBossActions()
+        {
+            confirmSkip=false;
+            var planner=GetComponent<FightLevelPlanner>();
+            var fight=GetComponent<FightCombatController>();
+            bossChapter=null;
+            // Prefer the current boss, then the selected stage, then a configured boss.
+            if(planner.ActiveStage && planner.ActiveStage.BossStage)
+            {
+                bossChapter=planner.Chapter;
+                bossIndex=planner.StageIndex;
+            }
+            else if(stageIndices.Count>0 && chapters[chapterChoice].Stages[stageIndices[stageChoice]].BossStage)
+            {
+                bossChapter=chapters[chapterChoice];
+                bossIndex=stageIndices[stageChoice];
+            }
+            else foreach(var chapter in chapters)
+            {
+                if(bossChapter)break;
+                for(int i=0;i<chapter.Stages.Count;i++)
+                    if(chapter.Stages[i] && chapter.Stages[i].BossStage)
+                    { bossChapter=chapter; bossIndex=i; break; }
+            }
+            bossLabel.text=bossChapter?bossChapter.Stages[bossIndex].DisplayName:"未設定首領戰";
+            bossStart.interactable=bossChapter;
+            bool phaseTwo=fight && fight.BossPhaseTwoActive;
+            bossAction.GetComponentInChildren<Text>().text=phaseTwo?"跳過第二階段並結算":"直達 Boss 第二階段";
+            bossAction.interactable=bossChapter && fight && !fight.BattleEnded &&
+                (phaseTwo ? fight.CanSkipBossPhaseTwo : GetComponent<FightBossStageDebug>() != null);
+            bossHint.text=!bossChapter?"":phaseTwo
+                ? (fight.CanSkipBossPhaseTwo?"跳過剩餘譜面，直接進入勝利結算":"轉場或收尾中，暫時無法跳過")
+                : fight && fight.IsBossMusicStage?"直達會保留本場隊伍與生命值":"直達會載入首領戰，本次略過第一階段";
+        }
+        void LoadBoss()
+        {
+            if(bossChapter && !TryLoadStage(bossChapter,bossIndex,out string error))bossHint.text=error;
+        }
+        void UseBossAction()
+        {
+            if(!IsPaused || !bossAction.interactable)return;
+            var fight=GetComponent<FightCombatController>();
+            if(fight.BossPhaseTwoActive)
+            {
+                if(!fight.CanSkipBossPhaseTwo)return;
+                if(!confirmSkip)
+                {
+                    confirmSkip=true;
+                    bossAction.GetComponentInChildren<Text>().text="再次確認　跳過並結算";
+                    bossHint.text="按 ESC 返回戰鬥可取消";
+                    return;
+                }
+                SetPaused(false);
+                fight.SkipBossPhaseTwo();
+            }
+            else if(fight.IsBossMusicStage)
+            {
+                GetComponent<FightBossStageDebug>().QueuePhaseTwo();
+                SetPaused(false);
+            }
+            else if(!TryLoadStage(bossChapter,bossIndex,out string error,true))bossHint.text=error;
         }
         void LoadSelection()
         {
@@ -55,6 +156,8 @@ namespace RhythmHunter.FightDemo
             if(!TryLoadStage(chapters[chapterChoice],stageIndices[stageChoice],out string error))selectionHint.text=error;
         }
         public bool TryLoadStage(FightChapterDefinition chapter,int index,out string error)
+            => TryLoadStage(chapter,index,out error,false);
+        bool TryLoadStage(FightChapterDefinition chapter,int index,out string error,bool phaseTwo)
         {
             if(!Application.isPlaying||restarting||string.IsNullOrEmpty(gameObject.scene.path))
             {error="Stage loading requires a saved, running battle scene.";return false;}
@@ -64,7 +167,7 @@ namespace RhythmHunter.FightDemo
 #endif
             var planner=GetComponent<FightLevelPlanner>();
             if(!planner){error="No Level Planner in this scene.";return false;}
-            if(!planner.TrySelectForReload(chapter,index,out error))return false;
+            if(!planner.TrySelectForReload(chapter,index,out error,phaseTwo))return false;
             RestartBattle();return true;
         }
     }

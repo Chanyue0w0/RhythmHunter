@@ -61,6 +61,7 @@ namespace RhythmHunter.FightDemo
         public void ShowMusicPage(bool show)
         {
             musicPageOpen = show;
+            if (show && confirmSkip) RefreshBossActions();
             pauseContent.gameObject.SetActive(!show); musicContent.gameObject.SetActive(show);
             EventSystem.current?.SetSelectedGameObject(null);
             RefreshMusicPage();

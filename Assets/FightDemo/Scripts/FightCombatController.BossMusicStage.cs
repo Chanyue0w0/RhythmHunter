@@ -54,9 +54,7 @@ namespace RhythmHunter.FightDemo
                     ? (bossEnd - normalEnd) / 1000f : Mathf.Max(0, (bossEnd - raw) / 1000f);
                 if (!beatClock.BossSectionJumpInProgress && raw >= bossEnd && bossMusicPhase == BossMusicPhase.PhaseTwo)
                 {
-                    bossMusicPhase = BossMusicPhase.PhaseTwoMusicEnded;
-                    BossPhaseTwoMusicEnded?.Invoke();
-                    beatClock.FadeOutAndStop();
+                    EndBossMusic();
                 }
                 return;
             }
@@ -89,6 +87,25 @@ namespace RhythmHunter.FightDemo
                 bossMusicPhase = BossMusicPhase.Overtime;
                 BeginOvertimePressure();
             }
+        }
+
+        internal bool CanSkipBossPhaseTwo => BossPhaseTwoActive && bossMusicPhase == BossMusicPhase.PhaseTwo &&
+            !battleEnded && !DefeatSlowMotionActive && BossRhythm && BossRhythm.Running &&
+            GetComponent<FightBossPhaseTwoTransition>()?.Ready == true;
+
+        internal void SkipBossPhaseTwo()
+        {
+            if (!CanSkipBossPhaseTwo || IsPaused) return;
+            BossRhythm.SkipRemainingNotes();
+            EndBossMusic();
+        }
+
+        private void EndBossMusic()
+        {
+            bossMusicPhase = BossMusicPhase.PhaseTwoMusicEnded;
+            bossPhaseTwoSecondsRemaining = 0;
+            BossPhaseTwoMusicEnded?.Invoke();
+            beatClock.FadeOutAndStop();
         }
 
         private void EnterBossPhaseTwoMusic(float duration)

@@ -106,6 +106,7 @@ namespace RhythmHunter.FightDemo
             if (restarting) return;
             if (clock == null || value == IsPaused) return;
             IsPaused = value;
+            if (value && loadStage) RefreshStageLabels();
             if (!value) lastMenuCloseFrame = Time.frameCount;
             if (!value) { GetComponent<FightCombatController>()?.SaveMusicSettings(); PlayerPrefs.Save(); }
             if (!value && musicPageOpen) ShowMusicPage(false);
