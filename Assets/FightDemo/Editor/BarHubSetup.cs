@@ -40,23 +40,32 @@ namespace RhythmHunter.FightDemo.Editor
                 if (i > 0) hero.idle = Enumerable.Range(1, 3).Select(n =>
                     AssetDatabase.LoadAllAssetsAtPath(Root + "Arts/角色/" + frames[i] + n + ".png").OfType<Sprite>().First()).ToArray();
             }
-            var dwarf = Load<GameObject>("Prefabs/ArtBattle/Dwarf.prefab");
-            var guest = catalog.guests.FirstOrDefault(h => h.prefab && h.prefab.CharacterId == "Dwarf");
-            if (guest == null)
-            {
-                guest = new BarHubCatalog.Hero { feet = new Vector2(210,445), scale = .37f,
-                    introduction = "這位矮人正在酒桶旁歇腳，頭盔上的金角隨著節拍輕輕晃動。" };
-                catalog.guests = catalog.guests.Append(guest).ToArray();
-            }
-            guest.prefab = dwarf.GetComponent<FightCharacterDefinition>();
-            guest.pivotAtFeet = true;
-            var portrait = Load<Sprite>("Arts/全角色頭像/dwarf.PNG");
-            guest.guideIndex = System.Array.FindIndex(catalog.guide.heroes, h => h.portrait == portrait);
-            if (guest.guideIndex < 0) throw new System.Exception("Missing dwarf portrait in FightHeroGuide");
-            guest.idle = dwarf.GetComponentInChildren<FightCharacterCombatAnimator>(true).Frames.ToArray();
+            AddGuest(catalog, "Dwarf", "dwarf", new Vector2(210,445), .37f,
+                "這位矮人正在酒桶旁歇腳，頭盔上的金角隨著節拍輕輕晃動。");
+            AddGuest(catalog, "Alchemist", "herbalist", new Vector2(748,350), .37f,
+                "煉金術師盯著玻璃管裡的氣泡，輕聲數著拍子。\n「等到第四拍再加一滴，這次應該就不會冒煙了。」");
             if (create) AssetDatabase.CreateAsset(catalog, path);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
+        }
+
+        static void AddGuest(BarHubCatalog catalog, string prefabName, string portraitName,
+            Vector2 feet, float scale, string introduction)
+        {
+            var prefab = Load<GameObject>("Prefabs/ArtBattle/" + prefabName + ".prefab");
+            var definition = prefab.GetComponent<FightCharacterDefinition>();
+            var guest = catalog.guests.FirstOrDefault(h => h.prefab == definition);
+            if (guest == null)
+            {
+                guest = new BarHubCatalog.Hero { feet = feet, scale = scale, introduction = introduction };
+                catalog.guests = catalog.guests.Append(guest).ToArray();
+            }
+            guest.prefab = definition;
+            guest.pivotAtFeet = true;
+            var portrait = Load<Sprite>("Arts/全角色頭像/" + portraitName + ".PNG");
+            guest.guideIndex = System.Array.FindIndex(catalog.guide.heroes, h => h.portrait == portrait);
+            if (guest.guideIndex < 0) throw new System.Exception($"Missing {portraitName} portrait in FightHeroGuide");
+            guest.idle = prefab.GetComponentInChildren<FightCharacterCombatAnimator>(true).Frames.ToArray();
         }
     }
 }
