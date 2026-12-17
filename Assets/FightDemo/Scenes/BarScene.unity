@@ -244,10 +244,10 @@ MonoBehaviour:
   body: {fileID: 280310174}
   shadowCaster: {fileID: 1026896609}
   walk:
-  - {fileID: 21300000, guid: f851c1f3352472d4bb2d63212a199a22, type: 3}
-  - {fileID: 21300000, guid: 3c2fdef32b14e7f41a919f93699b4b20, type: 3}
-  - {fileID: 21300000, guid: e9e34479fe4a8e240a4034360074fbe4, type: 3}
-  - {fileID: 21300000, guid: cadc55f22c3a9fb459e17ff45b39716d, type: 3}
+  - {fileID: 21300000, guid: 831036c0081d44e4b827e74307e07c19, type: 3}
+  - {fileID: 21300000, guid: c85a0812003ce9947b297c4d65b8948c, type: 3}
+  - {fileID: 21300000, guid: 20c89de628a27be4e94f8b080acab87b, type: 3}
+  - {fileID: 21300000, guid: 83d04a458316bb54badabc5448567f06, type: 3}
   idle:
   - {fileID: 21300000, guid: 191bd3a17928b604796c9d0ae96c2035, type: 3}
   - {fileID: 21300000, guid: d9ad7476b98f63c4cac940bd9054e1bc, type: 3}
