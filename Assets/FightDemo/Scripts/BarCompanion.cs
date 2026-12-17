@@ -53,7 +53,7 @@ namespace RhythmHunter.FightDemo
             var sprite = hero.idle[frame];
             Body.sprite = sprite;
             Body.sortingOrder = player.Feet.y < hero.feet.y ? -28 : -32;
-            float height = sprite.pivot.y * hero.scale;
+            float height = hero.pivotAtFeet ? 0f : sprite.pivot.y * hero.scale;
             float pixel = 2 * Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad / 2) / 720;
             Body.transform.position = view.ViewportToWorldPoint(new Vector3(hero.feet.x/1280,1-(hero.feet.y-height)/720,10));
             Body.transform.rotation = view.transform.rotation;

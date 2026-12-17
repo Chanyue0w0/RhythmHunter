@@ -16,12 +16,16 @@ namespace RhythmHunter.FightDemo
             public Vector2 feet;
             public float scale;
             public bool flip;
+            [Tooltip("勾選時將 Sprite 的 Pivot 對準腳底，否則使用圖片底邊。")]
+            public bool pivotAtFeet;
             public string Passive(int slot) => slot == 0 ? frontPassive : slot == 1 ? middlePassive : backPassive;
         }
 
         public FightChapterDefinition[] chapters;
         public FightHeroGuide guide;
         public Hero[] heroes;
+        [Tooltip("只在酒館出現的訪客，不會進入出戰名單。")]
+        public Hero[] guests = Array.Empty<Hero>();
         public Material outline, shadow;
     }
 

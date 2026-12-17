@@ -75,15 +75,18 @@ namespace RhythmHunter.FightDemo
             Register("boiler",566,370,246,"角色升級",() => Placeholder("角色升級",Close));
             Register("controlpanel",1040,262,232,"酒館功能",Services);
             var obstacles = new List<Rect>();
-            foreach (var hero in catalog.heroes)
+            void AddCompanion(BarHubCatalog.Hero hero, bool guest)
             {
-                if (hero.idle == null || hero.idle.Length == 0) continue;
-                var npc = new GameObject(Entry(hero).characterName).AddComponent<BarCompanion>();
+                if (hero.idle == null || hero.idle.Length == 0) return;
+                string title = guest ? hero.prefab.DisplayName : Entry(hero).characterName;
+                var npc = new GameObject(title).AddComponent<BarCompanion>();
                 npc.Initialize(hero,clock,catalog);
-                targets.Add(new Target { feet = hero.feet, height = 150, radius = 118, title = Entry(hero).characterName,
-                    sprite = npc.Body, open = () => Profile(hero,Close) });
+                targets.Add(new Target { feet = hero.feet, height = 150, radius = 118, title = title,
+                    sprite = npc.Body, open = () => Profile(hero,Close,guest) });
                 obstacles.Add(new Rect(hero.feet.x-52,hero.feet.y-26,104,46));
             }
+            foreach (var hero in catalog.heroes) AddCompanion(hero,false);
+            foreach (var guest in catalog.guests) AddCompanion(guest,true);
             player.CompanionBounds = obstacles.ToArray();
         }
 

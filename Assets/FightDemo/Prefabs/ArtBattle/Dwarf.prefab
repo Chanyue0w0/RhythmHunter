@@ -143,7 +143,7 @@ MonoBehaviour:
   slimeFloorPrefab: {fileID: 0}
   slimeFloorOffset: {x: 0, y: 0, z: -0.1}
   characterId: Dwarf
-  displayName: DWARF
+  displayName: 矮人
   team: 1
   role: 1
   maxHp: 2

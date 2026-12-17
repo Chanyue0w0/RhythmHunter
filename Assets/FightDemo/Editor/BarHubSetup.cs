@@ -40,6 +40,20 @@ namespace RhythmHunter.FightDemo.Editor
                 if (i > 0) hero.idle = Enumerable.Range(1, 3).Select(n =>
                     AssetDatabase.LoadAllAssetsAtPath(Root + "Arts/角色/" + frames[i] + n + ".png").OfType<Sprite>().First()).ToArray();
             }
+            var dwarf = Load<GameObject>("Prefabs/ArtBattle/Dwarf.prefab");
+            var guest = catalog.guests.FirstOrDefault(h => h.prefab && h.prefab.CharacterId == "Dwarf");
+            if (guest == null)
+            {
+                guest = new BarHubCatalog.Hero { feet = new Vector2(210,445), scale = .37f,
+                    introduction = "這位矮人正在酒桶旁歇腳，頭盔上的金角隨著節拍輕輕晃動。" };
+                catalog.guests = catalog.guests.Append(guest).ToArray();
+            }
+            guest.prefab = dwarf.GetComponent<FightCharacterDefinition>();
+            guest.pivotAtFeet = true;
+            var portrait = Load<Sprite>("Arts/全角色頭像/dwarf.PNG");
+            guest.guideIndex = System.Array.FindIndex(catalog.guide.heroes, h => h.portrait == portrait);
+            if (guest.guideIndex < 0) throw new System.Exception("Missing dwarf portrait in FightHeroGuide");
+            guest.idle = dwarf.GetComponentInChildren<FightCharacterCombatAnimator>(true).Frames.ToArray();
             if (create) AssetDatabase.CreateAsset(catalog, path);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);

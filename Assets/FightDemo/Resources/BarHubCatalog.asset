@@ -27,6 +27,7 @@ MonoBehaviour:
     feet: {x: 0, y: 0}
     scale: 0
     flip: 0
+    pivotAtFeet: 0
   - prefab: {fileID: 5101759564044618693, guid: 36f448331cb44310bc10b52d1c294d8b, type: 3}
     guideIndex: 1
     introduction: "\u745E\u7DF9\u7D72\u548C\u53F2\u840A\u59C6\u8DEF\u514B\u662F\u5F62\u5F71\u4E0D\u96E2\u7684\u642D\u6A94\u3002\u8DEF\u514B\u80FD\u66FF\u968A\u53CB\u64CB\u4E0B\u653B\u64CA\uFF0C\u9084\u80FD\u7528\u9ECF\u6DB2\u524A\u5F31\u6575\u4EBA\u3002"
@@ -40,6 +41,7 @@ MonoBehaviour:
     feet: {x: 456, y: 416}
     scale: 0.33
     flip: 1
+    pivotAtFeet: 0
   - prefab: {fileID: 4415416321156734532, guid: 81c1367b5bbb4f45ab9a7039e857c330, type: 3}
     guideIndex: 2
     introduction: "\u6B7B\u4EA1\u6BD4\u5229\u64C5\u9577\u5F9E\u9060\u8655\u9396\u5B9A\u7375\u7269\u3002\u4ED6\u96A8\u7BC0\u62CD\u65CB\u8F49\u624B\u69CD\u5145\u80FD\uFF0C\u518D\u767C\u5C04\u80FD\u91CF\u5F48\u8FFD\u64CA\u3002"
@@ -53,5 +55,21 @@ MonoBehaviour:
     feet: {x: 1024, y: 468}
     scale: 0.51
     flip: 0
+    pivotAtFeet: 0
+  guests:
+  - prefab: {fileID: 5101759564044618693, guid: 9e06583e449c435c97c532695833d3a6, type: 3}
+    guideIndex: 5
+    introduction: "\u9019\u4F4D\u77EE\u4EBA\u6B63\u5728\u9152\u6876\u65C1\u6B47\u8173\uFF0C\u982D\u76D4\u4E0A\u7684\u91D1\u89D2\u96A8\u8457\u7BC0\u62CD\u8F15\u8F15\u6643\u52D5\u3002"
+    frontPassive:
+    middlePassive:
+    backPassive:
+    idle:
+    - {fileID: 21300000, guid: 24f1b8afb3a0e954e8cc808f04c6e278, type: 3}
+    - {fileID: 21300000, guid: 6a5ed58a72fb6674ea69c1062426eda4, type: 3}
+    - {fileID: 21300000, guid: 664f30c6a6b0b9c4e806dddd0c9fa111, type: 3}
+    feet: {x: 210, y: 445}
+    scale: 0.37
+    flip: 0
+    pivotAtFeet: 1
   outline: {fileID: 2100000, guid: cb63bbc9c9180bb4ca60360e62ebd253, type: 2}
   shadow: {fileID: 2100000, guid: fd15e0aabc714c78b06288c1bbd710f8, type: 2}

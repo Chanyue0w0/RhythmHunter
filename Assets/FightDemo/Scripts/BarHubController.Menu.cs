@@ -217,14 +217,20 @@ namespace RhythmHunter.FightDemo
             if (current != null) Key("移出隊伍",938,584,206,54,() => { party.Set(slot,null); Formation(); });
         }
 
-        void Profile(Hero hero,Action previous)
+        void Profile(Hero hero,Action previous,bool guest = false)
         {
             var entry = Entry(hero);
-            Page(entry.characterName,entry.profession + "　／　" + entry.role,previous);
+            Page(guest ? hero.prefab.DisplayName : entry.characterName,guest ? "酒館訪客" : entry.profession + "　／　" + entry.role,previous);
             Box(page,136,180,318,348,Wood);
             Portrait(hero,161,205,268);
-            Label(page,$"生命 {hero.prefab.MaxHp:0}　　 防禦 {hero.prefab.Defense}",136,472,318,42,20,Cream);
             Label(page,hero.introduction,490,171,648,82,20,Cream,true);
+            if (guest)
+            {
+                Label(page,"暫未加入隊伍",136,472,318,42,20,Muted);
+                Footer();
+                return;
+            }
+            Label(page,$"生命 {hero.prefab.MaxHp:0}　　 防禦 {hero.prefab.Defense}",136,472,318,42,20,Cream);
             Label(page,"戰鬥技巧",490,264,640,36,20,Honey,true);
             Label(page,entry.abilities,490,300,640,68,19,Cream,true);
             Label(page,"站位被動",490,380,640,34,20,Honey,true);
