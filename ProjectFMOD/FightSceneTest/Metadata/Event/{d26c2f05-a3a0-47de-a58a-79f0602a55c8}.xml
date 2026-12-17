@@ -89,7 +89,7 @@
     </object>
     <object class="SingleSound" id="{50829eb5-f5b2-4ef6-9695-99b8e8f65672}">
 		<relationship name="audioFile">
-			<destination>{fdc58644-9e35-4432-b4c9-898b12bacbde}</destination>
+			<destination>{82faac0a-3797-5e53-aa9b-f03e14346de4}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusEffectChain" id="{ccff19b6-1c31-47a8-ab41-70b695a45d92}">
