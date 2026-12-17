@@ -185,7 +185,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -4753702385071775785, guid: 0bf61d77b2a16e946bb24d04504aa65f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 191bd3a17928b604796c9d0ae96c2035, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -249,9 +249,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e9e34479fe4a8e240a4034360074fbe4, type: 3}
   - {fileID: 21300000, guid: cadc55f22c3a9fb459e17ff45b39716d, type: 3}
   idle:
-  - {fileID: -4753702385071775785, guid: 0bf61d77b2a16e946bb24d04504aa65f, type: 3}
-  - {fileID: -4357705645274307756, guid: 241a0e8fe37899e489d4023c22c99b30, type: 3}
-  - {fileID: 2244847242733787956, guid: cdbbed3de40539242b800c1f4f96f423, type: 3}
+  - {fileID: 21300000, guid: 191bd3a17928b604796c9d0ae96c2035, type: 3}
+  - {fileID: 21300000, guid: d9ad7476b98f63c4cac940bd9054e1bc, type: 3}
+  - {fileID: 21300000, guid: 7493dddeb1d90374ba481a00d3ad21db, type: 3}
   speed: 310
   characterScale: 0.8
   stickDeadZone: 0.16
@@ -775,7 +775,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -4753702385071775785, guid: 0bf61d77b2a16e946bb24d04504aa65f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 191bd3a17928b604796c9d0ae96c2035, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
