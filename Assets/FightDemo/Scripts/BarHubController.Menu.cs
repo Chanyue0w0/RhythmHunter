@@ -91,10 +91,11 @@ namespace RhythmHunter.FightDemo
             Box(page,136,555,1008,2,Wood);
         }
 
-        void Footer()
+        Button Footer()
         {
-            Key("返回",136,584,148,54,back);
+            var cancel = Key("返回",136,584,148,54,back);
             Label(page,"ESC / B 返回\n空白 / A 確認",286,584,102,54,15,Muted);
+            return cancel;
         }
 
         public void Services()
@@ -125,9 +126,12 @@ namespace RhythmHunter.FightDemo
             return Slots[(int)stage.TutorialPosition] + "練習";
         }
 
-        public void Stages()
+        public void Stages() => ShowStages(false);
+
+        void ShowStages(bool restoreSelection)
         {
             Page("出征","哥布林洞穴　／　教學使用指定陣容",Close);
+            var navigation = page.GetComponent<FightMenuNavigation>();
             for (int c=0;c<catalog.chapters.Length;c++)
             {
                 var book = catalog.chapters[c];
@@ -146,6 +150,8 @@ namespace RhythmHunter.FightDemo
                         Formation();
                     },!stage.Tutorial);
                     key.name = $"Stage {c+1}-{j+1}";
+                    if (restoreSelection ? book==chapter && j==stageIndex : !stage.Tutorial && !navigation.InitialFocus)
+                        navigation.InitialFocus = key;
                 }
             }
             Footer();
@@ -161,7 +167,9 @@ namespace RhythmHunter.FightDemo
         void Formation()
         {
             bool fixedTeam = Stage.Tutorial;
-            Page(fixedTeam ? "教學陣容" : "隊伍編排",fixedTeam ? StageTitle(Stage) : "哥布林洞穴",Stages);
+            Page(fixedTeam ? "教學陣容" : "隊伍編排",fixedTeam ? StageTitle(Stage) : "哥布林洞穴",() => ShowStages(true));
+            var navigation = page.GetComponent<FightMenuNavigation>();
+            var actions = new Button[6];
             for (int i=0;i<3;i++)
             {
                 int slot = i;
@@ -176,17 +184,23 @@ namespace RhythmHunter.FightDemo
                     Label(page,Entry(hero).characterName,x,366,320,38,24,Cream);
                     Label(page,Entry(hero).profession,x+66,404,66,40,19,Muted);
                     FightMenuUi.RoleBadge(page,Entry(hero),new Vector2(x+144,-404),font);
-                    Key("角色詳情",x+20,460,fixedTeam ? 280 : 130,48,() => Profile(hero,Formation)).name = "Details "+i;
+                    actions[2*i] = Key("角色詳情",x+20,460,fixedTeam ? 280 : 130,48,() => Profile(hero,Formation));
+                    actions[2*i].name = "Details "+i;
                 }
                 else Label(page,fixedTeam ? "未出戰" : "空位",x,250,320,140,25,Muted);
                 if (!fixedTeam)
-                    Key(hero != null ? "替換角色" : "加入角色",x+(hero != null ? 164 : 20),460,hero != null ? 136 : 280,48,
-                        () => Picker(slot),true).name = "Edit "+i;
+                {
+                    var edit = Key(hero != null ? "替換角色" : "加入角色",x+(hero != null ? 164 : 20),460,hero != null ? 136 : 280,48,
+                        () => Picker(slot),hero==null);
+                    edit.name = "Edit "+i;
+                    actions[2*i+1] = edit;
+                    if (hero==null && !navigation.InitialFocus) navigation.InitialFocus = edit;
+                }
             }
-            Footer();
+            var cancel = Footer();
             bool ready = fixedTeam || party.Complete;
-            var message = Label(page,fixedTeam ? "本關使用指定陣容" : ready ? "選取已上陣的角色可交換站位" : "請先補齊三個站位",388,584,500,54,18,Muted);
-            Key("出發",938,584,206,54,() =>
+            var message = Label(page,fixedTeam ? "本關使用指定陣容" : ready ? "上鍵編隊　下鍵出發" : "請先補齊三個站位",820,580,324,62,18,Muted);
+            var depart = Key("出發",480,584,320,54,() =>
             {
                 if (!Stage.Validate(out string error)) { message.text = error; return; }
                 if (!fixedTeam)
@@ -200,7 +214,15 @@ namespace RhythmHunter.FightDemo
                 }
                 FightLevelPlanner.SelectFromBar(chapter,stageIndex);
                 if (!SceneTransitionManager.Travel(SceneTransitionManager.Battle,clock)) message.text = "無法載入戰鬥場景";
-            },true).interactable = ready;
+            },true);
+            depart.interactable = ready;
+            depart.GetComponentInChildren<Text>().fontSize = 26;
+            if (ready) navigation.InitialFocus = depart;
+            foreach (var action in actions)
+                if (action) navigation.Link(action,Vector2.down,ready ? depart : cancel);
+            navigation.Link(depart,Vector2.left,cancel);
+            navigation.Link(cancel,Vector2.right,navigation.InitialFocus);
+            if (actions[3]) navigation.Link(depart,Vector2.up,actions[3]);
         }
 
         void Picker(int slot,int first=0)

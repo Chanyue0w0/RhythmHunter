@@ -13,9 +13,18 @@ namespace RhythmHunter.FightDemo
     {
         public bool Ready { get; set; } = true;
         public bool Armed { get; private set; }
+        public Button InitialFocus { get; set; }
+        System.Collections.Generic.Dictionary<(Button,Vector2),Button> links;
+        public void Link(Button from,Vector2 direction,Button to)
+        {
+            links ??= new();
+            links[(from,direction)] = to;
+        }
         CanvasGroup group;
         Button[] buttons;
-        bool joystickHeld;
+        bool stickHeld;
+        Button moveSource;
+        Vector2Int pendingMove;
         int releasedFrame = -1;
         public static bool ConfirmHeld => (Gamepad.current?.buttonSouth.isPressed ?? false) ||
             (Keyboard.current?.enterKey.isPressed ?? false) || (Keyboard.current?.spaceKey.isPressed ?? false);
@@ -35,6 +44,7 @@ namespace RhythmHunter.FightDemo
         }
         void Update()
         {
+            moveSource = null;
             EnsureGroup();
             AdvanceConfirmation(ConfirmHeld || HubInput.Press(0,true), Time.frameCount);
             group.interactable = Armed;
@@ -48,7 +58,7 @@ namespace RhythmHunter.FightDemo
                 return;
             }
             buttons ??= GetComponentsInChildren<Button>(true);
-            Button first = null;
+            Button first = Eligible(InitialFocus) ? InitialFocus : null;
             foreach (var button in buttons)
             {
                 if (!Eligible(button)) continue;
@@ -64,11 +74,19 @@ namespace RhythmHunter.FightDemo
             if (!focus || !focus.transform.IsChildOf(transform)) return;
             var current = focus.GetComponent<Button>();
             if (!Eligible(current)) return;
-            var step = HubInput.Step(HubInput.Stick(true),ref joystickHeld);
+            var step = HubInput.Step(HubInput.Stick(),ref stickHeld);
+            var kb = Keyboard.current;
+            if (kb!=null)
+            {
+                if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) step=Vector2Int.up;
+                else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) step=Vector2Int.down;
+                else if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) step=Vector2Int.left;
+                else if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) step=Vector2Int.right;
+            }
             if (step!=Vector2Int.zero)
             {
-                var next = Nearest(current,step);
-                if (next) events.SetSelectedGameObject(next.gameObject);
+                moveSource = current;
+                pendingMove = step;
             }
             else if (HubInput.Press(0) || HubInput.SpacePressed)
             {
@@ -77,6 +95,14 @@ namespace RhythmHunter.FightDemo
                     module.submit?.action?.WasPerformedThisFrame() == true) return;
                 if (current.IsInteractable()) current.OnSubmit(new BaseEventData(events));
             }
+        }
+        // Let Unity handle mapped inputs first. Fall back only if focus did not move.
+        void LateUpdate()
+        {
+            var events = EventSystem.current;
+            if (!moveSource || !events || events.currentSelectedGameObject!=moveSource.gameObject) return;
+            var next = Nearest(moveSource,pendingMove);
+            if (next) events.SetSelectedGameObject(next.gameObject);
         }
         private void AdvanceConfirmation(bool held, int frame)
         {
@@ -91,6 +117,8 @@ namespace RhythmHunter.FightDemo
         bool Eligible(Button button) => button && button.gameObject.activeInHierarchy && button.interactable;
         Button Nearest(Button source, Vector2 direction)
         {
+            if (links!=null && links.TryGetValue((source,direction),out var target) && Eligible(target))
+                return target;
             Button nearest = null; float best = float.PositiveInfinity;
             foreach (var candidate in buttons)
             {
