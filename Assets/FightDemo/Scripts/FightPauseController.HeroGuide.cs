@@ -30,7 +30,9 @@ namespace RhythmHunter.FightDemo
                 }
                 Line("CharacterName", entry?.characterName, 10, 22, new Color(1, .86f, .56f));
                 Line("Profession", entry?.profession, -24, 19, Color.white);
-                Line("Role", entry?.role, -55, 19, new Color(.48f, .83f, 1));
+                if (entry != null && entry.roleIcon)
+                    FightMenuUi.RoleBadge(card,entry,new Vector2(39,-178),font);
+                else Line("Role", entry?.role, -55, 19, new Color(.48f, .83f, 1));
                 Line("Abilities", entry?.abilities, -105, 18, new Color(.85f, .9f, .95f), 64);
             }
         }

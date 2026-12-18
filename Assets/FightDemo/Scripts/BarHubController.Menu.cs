@@ -174,7 +174,8 @@ namespace RhythmHunter.FightDemo
                 {
                     Portrait(hero,x+94,230,132);
                     Label(page,Entry(hero).characterName,x,366,320,38,24,Cream);
-                    Label(page,Entry(hero).profession + "　／　" + Entry(hero).role,x,403,320,32,17,Muted);
+                    Label(page,Entry(hero).profession,x+66,404,66,40,19,Muted);
+                    FightMenuUi.RoleBadge(page,Entry(hero),new Vector2(x+144,-404),font);
                     Key("角色詳情",x+20,460,fixedTeam ? 280 : 130,48,() => Profile(hero,Formation)).name = "Details "+i;
                 }
                 else Label(page,fixedTeam ? "未出戰" : "空位",x,250,320,140,25,Muted);
@@ -206,7 +207,8 @@ namespace RhythmHunter.FightDemo
                 Box(page,x,176,320,354,Wood);
                 Portrait(hero,x+88,190,144);
                 Label(page,Entry(hero).characterName,x,340,320,40,23,Cream);
-                Label(page,old < 0 ? "待命" : Slots[old]+"　上陣中",x,390,320,36,18,old < 0 ? Muted : Bands[old]);
+                Label(page,old < 0 ? "待命" : Slots[old]+" · 上陣中",x+28,391,135,40,18,old < 0 ? Muted : Bands[old]);
+                FightMenuUi.RoleBadge(page,Entry(hero),new Vector2(x+175,-391),font);
                 string action = old == slot ? "目前位置" : old < 0 ? "選用" : current == null ? "移至"+Slots[slot] : "交換站位";
                 Key(action,x+20,460,136,48,() => { party.Set(slot,hero); Formation(); },true).interactable = old != slot;
                 Key("角色詳情",x+170,460,130,48,() => Profile(hero,() => Picker(slot,first)));
@@ -220,7 +222,9 @@ namespace RhythmHunter.FightDemo
         void Profile(Hero hero,Action previous,bool guest = false)
         {
             var entry = Entry(hero);
-            Page(guest ? hero.prefab.DisplayName : entry.characterName,guest ? "酒館訪客" : entry.profession + "　／　" + entry.role,previous);
+            Page(guest ? hero.prefab.DisplayName : entry.characterName,"",previous);
+            Label(page,guest ? "酒館訪客" : entry.profession,890,87,124,40,20,Muted).alignment = TextAnchor.MiddleRight;
+            FightMenuUi.RoleBadge(page,entry,new Vector2(1030,-87),font);
             Box(page,136,180,318,348,Wood);
             Portrait(hero,161,205,268);
             Label(page,hero.introduction,490,171,648,82,20,Cream,true);

@@ -11,6 +11,8 @@ namespace RhythmHunter.FightDemo
         {
             public Sprite portrait;
             public string characterName, profession, role;
+            public Sprite roleIcon;
+            public Color roleColor = Color.white;
             [TextArea] public string abilities;
         }
         public Entry[] heroes = Array.Empty<Entry>();
