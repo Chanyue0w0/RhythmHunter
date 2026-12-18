@@ -35,7 +35,7 @@ namespace RhythmHunter.FightDemo
             font = guideFont;
             pauseContent = FightMenuUi.Rect("PauseContent", panel, Vector2.zero, new Vector2(1280, 720)); Center(pauseContent);
             BuildHeroGuide(pauseContent, font);
-            var hint = FightMenuUi.Label(pauseContent,"已暫停　｜　START / ESC 繼續　・　方向鍵／搖桿選擇　・　A 確認　・　B 返回",new Vector2(0,-336),new Vector2(1160,32),font,18);
+            var hint = FightMenuUi.Label(pauseContent,"已暫停　｜　START / ESC 繼續　・　方向鍵／搖桿選擇　・　空白 / A 確認　・　B 返回",new Vector2(0,-336),new Vector2(1160,32),font,18);
             Center(hint.rectTransform);
             var resume = FightMenuUi.Button(pauseContent,"繼續戰鬥",new Vector2(-480,-40),new Vector2(224,46),font,TogglePause);
             Center((RectTransform)resume.transform);

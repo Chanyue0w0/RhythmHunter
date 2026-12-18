@@ -133,7 +133,7 @@ namespace RhythmHunter.FightDemo
             clock.TryGetBeatPosition(out _,out float phase);
             var hint = (RectTransform)prompt.transform.parent;
             hint.anchoredPosition = new Vector2(target.feet.x-101,-target.feet.y+target.height+Mathf.Round(4*Mathf.Pow(1-phase,3)));
-            prompt.text = (usingPad ? "[ A ]   " : "[ E ]   ") + target.title;
+            prompt.text = (usingPad ? "[ A ]   " : "[E / 空白]  ") + target.title;
         }
 
         void LateUpdate()

@@ -128,6 +128,9 @@ namespace RhythmHunter.FightDemo
             if (stageCamera) stageCamera.enabled = !paused;
             SetStagePaused(paused);
             if (paused) { rumble.Stop(); cameraRig?.SetFeverShake(Vector2.zero); return; }
+            if ((CurrentPhase == Phase.Introduction || CurrentPhase == Phase.Explanation) &&
+                HubInput.SpacePressed && GetComponent<FightPauseController>()?.ConsumedMenuInputThisFrame != true)
+                AdvancePage();
             if (tutorial && !introShown && !fight.AwaitingBattleStart && !fight.WaveTransitionActive && !fight.BattleEntranceRunning && !fight.BattleEnded)
             {
                 introShown = true; fight.SetFeverMana(true); fight.SetFeverSuspended(true);
@@ -181,6 +184,7 @@ namespace RhythmHunter.FightDemo
         }
         private void AdvancePage()
         {
+            if (enteredFrame == Time.frameCount || fight.IsPaused || fight.TimingCalibrationActive) return;
             if (CurrentPhase == Phase.Explanation)
             {
                 TutorialCompleted = true; SetPhase(Phase.Idle); dialogue.gameObject.SetActive(false);

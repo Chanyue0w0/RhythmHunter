@@ -80,7 +80,7 @@ namespace RhythmHunter.FightDemo
             title.color = new Color(.55f, .9f, 1);
             body = Label(panel, font, new Vector2(0, 5), new Vector2(dialogueSize.x - 90, 175), bodyFontSize);
             body.alignment = TextAnchor.MiddleLeft;
-            var next = FightMenuUi.Button(panel, "A　繼續", new Vector2(0, -125), new Vector2(340, 48), font, AdvanceDialogue);
+            var next = FightMenuUi.Button(panel, "空白 / A　繼續", new Vector2(0, -125), new Vector2(340, 48), font, AdvanceDialogue);
             Center((RectTransform)next.transform);
             var nextText = next.GetComponentInChildren<Text>(); nextText.fontSize = 25;
             Center(nextText.rectTransform);
@@ -112,6 +112,8 @@ namespace RhythmHunter.FightDemo
                 started = true; EnterNext();
             }
             if (fight.BattleEnded) { Hide(); return; }
+            if (Reading && HubInput.SpacePressed && !fight.TimingCalibrationActive &&
+                !(pause && pause.ConsumedMenuInputThisFrame)) AdvanceDialogue();
             if (advancePending && !fight.IsPaused) { advancePending = false; EnterNext(); }
         }
         // Called before combat routes A to Fever. Reuses the configured input asset, no extra key binding.

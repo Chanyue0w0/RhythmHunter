@@ -46,7 +46,8 @@ namespace RhythmHunter.FightDemo
             return false;
         }
 
-        public static bool Confirm => Press(0) || Gamepad.current?.buttonSouth.wasPressedThisFrame==true;
+        public static bool SpacePressed => Keyboard.current?.spaceKey.wasPressedThisFrame==true;
+        public static bool Confirm => SpacePressed || Press(0) || Gamepad.current?.buttonSouth.wasPressedThisFrame==true;
         public static bool Back => Press(1) || Gamepad.current?.buttonEast.wasPressedThisFrame==true ||
             Keyboard.current?.escapeKey.wasPressedThisFrame==true;
         public static bool Pause => Press(2) || Gamepad.current?.startButton.wasPressedThisFrame==true;

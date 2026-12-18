@@ -94,7 +94,7 @@ namespace RhythmHunter.FightDemo
         void Footer()
         {
             Key("返回",136,584,148,54,back);
-            Label(page,"ESC / B",296,584,90,54,16,Muted);
+            Label(page,"ESC / B 返回\n空白 / A 確認",286,584,102,54,15,Muted);
         }
 
         public void Services()

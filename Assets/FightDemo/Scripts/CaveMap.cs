@@ -108,7 +108,7 @@ namespace RhythmHunter.FightDemo
             back=Label("",985,502,238,50,18,Muted,true);
             message=Label("",312,655,656,48,19,Gold,true);
             Label("方向鍵 / WASD / 搖桿　選格",34,655,310,48,16,Muted);
-            Label("Enter / A　確認　　Esc / B　返回",957,655,320,48,16,Muted);
+            Label("Enter / 空白 / A 確認　Esc / B 返回",957,655,320,48,16,Muted);
             selected=run.Position;
             Refresh();
         }
@@ -155,7 +155,7 @@ namespace RhythmHunter.FightDemo
                 return;
             }
             var kb=Keyboard.current;
-            bool confirm=HubInput.Confirm || kb?.enterKey.wasPressedThisFrame==true || kb?.spaceKey.wasPressedThisFrame==true;
+            bool confirm=HubInput.Confirm || kb?.enterKey.wasPressedThisFrame==true;
             bool cancel=HubInput.Back || HubInput.Pause;
             var stick=HubInput.Stick();
             if (stick.sqrMagnitude<.09f) heldDirection=default;

@@ -26,6 +26,7 @@ namespace RhythmHunter.FightDemo
             panel = FightMenuUi.Rect("BattlePreparation", canvas.transform, Vector2.zero, new Vector2(870, 310));
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(.5f, .5f);
             panel.gameObject.AddComponent<Image>().color = new Color(.02f, .04f, .07f, .97f);
+            panel.gameObject.AddComponent<FightMenuNavigation>();
             FightMenuUi.Label(panel, "CHOOSE YOUR FORMATION", new Vector2(20, -8), new Vector2(830, 34), font, 24);
             FightMenuUi.Label(panel, "Formation stays locked until this battle ends, across every wave.",
                 new Vector2(20, -43), new Vector2(830, 24), font, 16);

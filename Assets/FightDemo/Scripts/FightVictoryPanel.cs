@@ -184,7 +184,7 @@ namespace RhythmHunter.FightDemo
                 cursor += content.Length / Mathf.Max(1,charactersPerSecond) + (i == values.Count-1 ? ratingHoldSeconds : itemDelaySeconds);
             }
             navigation.Ready = revealElapsed >= Mathf.Max(3,minimumResultSeconds) && revealElapsed >= cursor;
-            actionHint.text = navigation.Ready ? "方向鍵／搖桿選擇　A 確認" : "結算中…";
+            actionHint.text = navigation.Ready ? "方向鍵／搖桿選擇　空白 / A 確認" : "結算中…";
         }
     }
 }

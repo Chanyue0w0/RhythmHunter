@@ -65,7 +65,7 @@ namespace RhythmHunter.FightDemo
             Button("音量 ＋ 5%",323,269,174,() => Adjust(.05f));
             Button("酒館功能",137,342,174,() => { Pause(false); hub.Services(); });
             Button("離開遊戲",323,342,174,Quit);
-            Label("ESC / START 繼續　　方向鍵或搖桿選擇",428,16);
+            Label("ESC / START 繼續　方向鍵選擇　空白 / A 確認",428,16);
             overlay.AddComponent<FightMenuNavigation>();
             overlay.SetActive(false);
         }

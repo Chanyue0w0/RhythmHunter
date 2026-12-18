@@ -179,6 +179,7 @@ namespace RhythmHunter.FightDemo
             var box = Rect("TimingCalibration", parent, Vector2.zero, new Vector2(780,490));
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f,.5f);
             panel = box.gameObject;
+            panel.AddComponent<FightMenuNavigation>();
             var background = panel.AddComponent<Image>(); background.color = new Color(.025f,.045f,.075f,.98f);
             Label(box, "TIMING CALIBRATION", new Vector2(30,-20), new Vector2(700,34), 26);
             Label(box, Standalone ? "Tap Q / W / E or X / Y / B once per beat. SAVE before entering battle."

@@ -90,7 +90,7 @@ namespace RhythmHunter.FightDemo
             emptyExample = Image(dialogue, "EmptyGem", new Vector2(-135, -80), new Vector2(65, 85), Color.white);
             fullExample = Image(dialogue, "FullGem", new Vector2(135, -80), new Vector2(65, 85), Color.white);
             emptyExample.preserveAspect = fullExample.preserveAspect = true;
-            var button = FightMenuUi.Button(dialogue, "A　繼續", new Vector2(0, -170), new Vector2(260, 46), font, AdvancePage);
+            var button = FightMenuUi.Button(dialogue, "空白 / A　繼續", new Vector2(0, -170), new Vector2(260, 46), font, AdvancePage);
             var rect = (RectTransform)button.transform; rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * .5f;
             var textRect = button.GetComponentInChildren<Text>().rectTransform; textRect.anchorMin = textRect.anchorMax = textRect.pivot = Vector2.one * .5f;
             show.gameObject.SetActive(false); dialogue.gameObject.SetActive(false);

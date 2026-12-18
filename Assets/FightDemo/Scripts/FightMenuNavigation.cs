@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace RhythmHunter.FightDemo
@@ -69,7 +70,13 @@ namespace RhythmHunter.FightDemo
                 var next = Nearest(current,step);
                 if (next) events.SetSelectedGameObject(next.gameObject);
             }
-            else if (HubInput.Press(0)) current.onClick.Invoke();
+            else if (HubInput.Press(0) || HubInput.SpacePressed)
+            {
+                // The UI module submits later in this frame when its action already handled the key.
+                if (events.currentInputModule is InputSystemUIInputModule module &&
+                    module.submit?.action?.WasPerformedThisFrame() == true) return;
+                if (current.IsInteractable()) current.OnSubmit(new BaseEventData(events));
+            }
         }
         private void AdvanceConfirmation(bool held, int frame)
         {
