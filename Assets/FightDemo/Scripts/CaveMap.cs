@@ -223,22 +223,19 @@ namespace RhythmHunter.FightDemo
 
         void LateUpdate()
         {
-            // Every tile attacks on the same FMOD beat, with its own weight and decay.
+            // Alternate the two checkerboard halves on FMOD beats. The rim stays fixed.
             long beat=0;
             float phase=1;
-            if (!clock || !clock.IsPlaying || !clock.TryGetBeatPosition(out beat,out phase)) phase=1;
-            for (int i=0;i<36;i++)
+            if (!clock || !clock.IsPlaying || clock.IsPaused || !clock.TryGetBeatPosition(out beat,out phase)) phase=1;
+            float decay=1-Mathf.Clamp01(phase*3);
+            float lift=Mathf.Round(5*decay*decay);
+            for (int cell=0;cell<16;cell++)
             {
-                int x=i%6,y=i/6;
-                bool border=x==0||x==5||y==0||y==5;
-                int cell=(y-1)*4+x-1;
-                bool stone=border || run[cell]==CaveTile.Wall;
-                int variation=(int)((beat+i*7+i/6)%3);
-                float strength=stone ? 2 : cell==run.Position ? 6 : run.CanEnter(cell) ? 5 : 3;
-                float t=Mathf.Clamp01(phase*(3.2f+variation*.4f));
-                float lift=Mathf.Round((strength+variation)*(1-t)*(1-t));
-                tiles[i].anchoredPosition=new Vector2(352+x*96,-60-y*96+lift);
-                if (!border && cell==selected) cursor.anchoredPosition=tiles[i].anchoredPosition;
+                int x=cell%4,y=cell/4;
+                var position=Cell(cell);
+                if (((x+y+beat)&1)==0) position.y+=lift;
+                tiles[(y+1)*6+x+1].anchoredPosition=position;
+                if (cell==selected) cursor.anchoredPosition=position;
             }
         }
         void OnDestroy() => pixels.Dispose();
