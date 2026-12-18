@@ -25,7 +25,7 @@ namespace RhythmHunter.FightDemoEditor
         static int lethalEvents;
         static bool sawMage, magePauseChecked, mageFinished;
         static long mageResumeBeat;
-        static bool sawSkeleton, skeletonFinished, skeletonPauseChecked;
+        static bool sawSkeleton, skeletonFinished, skeletonPauseChecked, capturedShot, capturedBlast;
         static bool layersAudible;
         static bool UsesLayerValidation => File.Exists(Request) && (File.ReadAllText(Request).Trim()=="layers" || File.ReadAllText(Request).Trim()=="v3");
         static Vector3[] skeletonGround;
@@ -198,7 +198,7 @@ namespace RhythmHunter.FightDemoEditor
                         }
                         Check(!fight.FeverBattleSuspended && targets.All(t => !fight.HasMageWeaken(t)), "Weaken must expire after eight actual normal battle beats");
                         Check(GameObject.Find("Fever Isolated Render Stage") == null, "Mage render stage leaked after resume");
-                        Finish("PASS: warrior/mage damage, 20 penetrating shots, pause, and actual post-Fever eight-beat weaken countdown/expiry. Screenshots saved."); return;
+                        Finish("PASS: warrior/mage damage, four penetrating shots, pause, and actual post-Fever eight-beat weaken countdown/expiry. Screenshots saved."); return;
                     }
                     if (fever.CurrentPhase == FightFeverController.Phase.Performing)
                     {
@@ -206,9 +206,11 @@ namespace RhythmHunter.FightDemoEditor
                         {
                             if (!sawSkeleton)
                             { sawSkeleton = true; skeletonGround = targets.Select(t => t.ActorInstance.transform.position).ToArray(); }
-                            if (fever.PerformanceElapsedBeats < .8)
-                                Check(targets.Select((t, i) => t.CurrentHp == (lethal && i == 0 ? 0 : 30)).All(x => x), "Skeleton bombs must not deal damage");
-                            if (fever.PerformanceElapsedBeats > 1.5 && fever.PerformanceElapsedBeats < 4.8)
+                            if (fever.PerformanceElapsedBeats < .45)
+                                Check(targets.Select((t, i) => t.CurrentHp == (lethal && i == 0 ? 0 : 30)).All(x => x), "No damage before bomb impact");
+                            if (fever.PerformanceElapsedBeats >= .5 && fever.PerformanceElapsedBeats < 1.2)
+                                Check(targets.Select((t, i) => t.CurrentHp == (lethal && i == 0 ? 0 : 25)).All(x => x), "Launch must deal five damage per enemy");
+                            if (fever.PerformanceElapsedBeats > 1.5 && fever.PerformanceElapsedBeats < 4.7)
                             {
                                 Check(fever.SkeletonBombsThrown == 3, "Expected one bomb per enemy, maximum three");
                                 Vector3 up = Camera.main.transform.up;
@@ -232,11 +234,21 @@ namespace RhythmHunter.FightDemoEditor
                                 }
                                 foreach (var target in targets.Where(t => t.CurrentHp > 0))
                                     Check(fight.MageWeakenBeatsRemaining(target) == 8, "Mage weaken must remain frozen throughout skeleton performance");
-                                ScreenCapture.CaptureScreenshot("Temp/Fever-skeleton-volley.png");
+                                Check(fever.SkeletonBulletHits == 0 || fever.SkeletonBulletHits == targets.Length, "Shots must hit simultaneously");
+                                if (!capturedShot && fever.SkeletonVolleysFired == 1 && fever.SkeletonBulletHits == 0)
+                                {
+                                    capturedShot = true;
+                                    ScreenCapture.CaptureScreenshot("Temp/Fever-skeleton-volley.png");
+                                }
+                                if (!capturedBlast && fever.SkeletonBulletHits > 0)
+                                {
+                                    capturedBlast = true;
+                                    ScreenCapture.CaptureScreenshot("Temp/Fever-skeleton-blast.png");
+                                }
                             }
                             if (fever.PerformanceElapsedBeats >= 5.6 && !skeletonFinished)
                             {
-                                Check(fever.SkeletonVolleysFired == 20 && fever.SkeletonBulletHits == 60, "Expected twenty skeleton volleys with three bullets each");
+                                Check(fever.SkeletonVolleysFired == 1 && fever.SkeletonBulletHits == 3, "Expected one simultaneous shot per enemy");
                                 Check(targets.Select((t, i) => t.CurrentHp == (lethal && i == 0 ? 0 : 10)).All(x => x), "Skeleton must deal exactly twenty HP per enemy");
                                 Check(targets.Select((t, i) => Vector3.Distance(t.ActorInstance.transform.position, skeletonGround[i]) < .001f).All(x => x), "Enemies must return to their ground positions");
                                 Check(fever.PerformingHero.CombatAnimator.ActiveAnimation == FightCharacterCombatAnimator.CombatAnimation.OpeningIdle ||
@@ -264,11 +276,11 @@ namespace RhythmHunter.FightDemoEditor
                                     Check(fight.MageWeakenBeatsRemaining(target) == 8, "Mage debuff must not count down during Fever");
                                     Check(fight.GetSlimeReducedDamage(target, 10) < 10, "Mage weaken must already be effective during Fever");
                                 }
-                            if (fever.PerformanceElapsedBeats > 1 && fever.PerformanceElapsedBeats < 3)
+                            if (fever.PerformanceElapsedBeats > 1.45 && fever.PerformanceElapsedBeats < 1.7)
                                 ScreenCapture.CaptureScreenshot("Temp/Fever-mage-volley.png");
                             if (fever.PerformanceElapsedBeats >= 5.1 && !mageFinished)
                             {
-                                Check(fever.MageShotsFired == 20 && fever.MageHitCount == 60, "Expected twenty piercing volleys, each hitting all three enemies");
+                                Check(fever.MageShotsFired == 4 && fever.MageHitCount == 12, "Expected four piercing shots hitting all three enemies");
                                 Check(targets.Select((t, i) => Mathf.Abs(t.CurrentHp - (lethal && i == 0 ? 0 : 30)) < .001f).All(x => x), "Mage must deal exactly 20 damage per enemy after warrior's 50");
                                 Check(GameObject.Find("MagicAura(Clone)") == null && GameObject.Find("EnergyStrike(Clone)") == null, "Mage projectiles or aura remained after firing");
                                 // Advance only the ordinary battle clock to verify the post-Fever duration contract.
@@ -348,7 +360,7 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 Check(GameObject.Find("Fever Isolated Render Stage") == null, "Render stage leaked");
                 if (UsesLayerValidation) Check(layersAudible,"Layer event produced no audio signal");
-                Finish("PASS: Three three-beat performances; warrior 50 HP, mage 20 HP, skeleton 20 HP per enemy; three zero-damage bombs, common airborne height, twenty three-target volleys; pause; landing/Idle; mage weaken frozen through skeleton; tutorial victory and next stage. Screenshots saved.");
+                Finish("PASS: Three beats per hero; warrior 50 HP, mage 20 HP, skeleton 20 HP per enemy; four large shots, common airborne height, one simultaneous explosive volley; pause; landing/Idle; mage weaken frozen through skeleton; tutorial victory and next stage. Screenshots saved.");
             }
             catch (Exception e) { Finish("FAIL: " + e); }
         }
@@ -357,7 +369,7 @@ namespace RhythmHunter.FightDemoEditor
             if (UsesLayerValidation) result += " Layer mode="+File.ReadAllText(Request).Trim()+", Fever music full, audio output detected: " + layersAudible;
             layersAudible = false;
             sawMage = magePauseChecked = mageFinished = false;
-            sawSkeleton = skeletonFinished = skeletonPauseChecked = false; skeletonGround = null;
+            sawSkeleton = skeletonFinished = skeletonPauseChecked = capturedShot = capturedBlast = false; skeletonGround = null;
             File.WriteAllText("Temp/FeverPlay.result", result); File.Delete(Request);
             step = frames = 0; deadline = nextPress = phaseAt = 0; pauseChecked = false;
             targets = null; sawSlash = sawIdle = performancePauseChecked = lethal = false; lethalEvents = 0;

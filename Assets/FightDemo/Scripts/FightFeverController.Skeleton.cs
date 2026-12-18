@@ -6,8 +6,8 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightFeverController
     {
-        const double SkeletonFireStart = .8, SkeletonFireEnd = SkeletonFireStart + 4, SkeletonLandingStart = SkeletonFireEnd + SkeletonBulletBeats;
-        const double BombFlightBeats = .45, SkeletonBulletBeats = .4;
+        const double SkeletonFireStart = 1.2, SkeletonFireEnd = 3.8, SkeletonLandingStart = 4.75;
+        const double BombFlightBeats = .45, SkeletonBulletBeats = .8;
         sealed class AirborneEnemy
         {
             public FightUnitSlot enemy;
@@ -28,7 +28,6 @@ namespace RhythmHunter.FightDemo
         bool skeletonPerforming, skeletonBombsThrown;
         double skeletonThrowOffset, skeletonShotOffset;
         FightCharacterCombatAnimator.Sequence skeletonNormal;
-        int skeletonAnimationLoop = -1;
         public int SkeletonBombsThrown { get; private set; }
         public int SkeletonVolleysFired { get; private set; }
         public int SkeletonBulletHits { get; private set; }
@@ -41,7 +40,7 @@ namespace RhythmHunter.FightDemo
             var normal = animator.FindSequence(FightCharacterCombatAnimator.CombatAnimation.NormalAttack);
             if (!data.QteProjectilePrefab || !data.NormalAbilityEffectPrefab || skill == null || normal == null || skill.Frames.Count == 0 || normal.Frames.Count == 0) return false;
             introSequence = FitSequence(skill, 2);
-            skeletonNormal = FitSequence(normal, .2);
+            skeletonNormal = FitSequence(normal, SkeletonFireEnd - SkeletonFireStart);
             skeletonThrowOffset = FirstEffectBeat(introSequence);
             skeletonShotOffset = FirstEffectBeat(skeletonNormal);
             if (skeletonThrowOffset < 0 || skeletonShotOffset < 0)
@@ -66,7 +65,7 @@ namespace RhythmHunter.FightDemo
             }
             idleSequence = FitSequence(idle, 2);
             PerformingHero = hero; skeletonPerforming = true; skeletonBombsThrown = false;
-            SkeletonBombsThrown = SkeletonVolleysFired = SkeletonBulletHits = 0; skeletonAnimationLoop = -1;
+            SkeletonBombsThrown = SkeletonVolleysFired = SkeletonBulletHits = 0;
             animator.InterruptPlayback(); animator.SetPlaybackPaused(false);
             animator.PlayVisualSequence(animator.TargetRenderer, introSequence, false, true, true); sampledSequence = introSequence;
             performanceStarted = started; PerformanceElapsedBeats = 0; hint.text = "";
@@ -90,18 +89,16 @@ namespace RhythmHunter.FightDemo
             var animator = PerformingHero.CombatAnimator;
             FightCharacterCombatAnimator.Sequence sequence;
             double local;
-            int loop = -1;
             if (PerformanceElapsedBeats < SkeletonFireStart) { sequence = introSequence; local = skeletonThrowOffset + PerformanceElapsedBeats; }
             else if (PerformanceElapsedBeats < SkeletonFireEnd)
             {
-                loop = Math.Min(19, (int)((PerformanceElapsedBeats - SkeletonFireStart) / .2));
-                sequence = skeletonNormal; local = PerformanceElapsedBeats - SkeletonFireStart - loop * .2;
+                sequence = skeletonNormal; local = PerformanceElapsedBeats - SkeletonFireStart;
             }
             else { sequence = idleSequence; local = PerformanceElapsedBeats - SkeletonFireEnd; }
-            if (sampledSequence != sequence || skeletonAnimationLoop != loop)
+            if (sampledSequence != sequence)
             {
                 animator.PlayVisualSequence(animator.TargetRenderer, sequence, sequence == idleSequence, true, true);
-                sampledSequence = sequence; skeletonAnimationLoop = loop;
+                sampledSequence = sequence;
             }
             animator.SampleVisualSequenceBeats(local);
             if (!skeletonBombsThrown)
@@ -111,18 +108,18 @@ namespace RhythmHunter.FightDemo
                 foreach (var target in airborneEnemies)
                 { LaunchSkeletonProjectile(target, 0, true); SkeletonBombsThrown++; }
             }
-            while (SkeletonVolleysFired < 20 && PerformanceElapsedBeats + 1e-7 >= SkeletonFireStart + SkeletonVolleysFired * .2 + skeletonShotOffset)
+            double launched = SkeletonFireStart + skeletonShotOffset;
+            if (SkeletonVolleysFired == 0 && PerformanceElapsedBeats >= launched)
             {
-                double launched = SkeletonFireStart + SkeletonVolleysFired * .2 + skeletonShotOffset;
                 foreach (var target in airborneEnemies) LaunchSkeletonProjectile(target, launched, false);
-                PlayFeverSound(SkeletonVolleysFired % 2 == 0 ? "Ranger_Fire_S03" : "Ranger_Fire_S01", .25f);
-                SkeletonVolleysFired++; pulse = .3f;
+                PlayFeverSound("Ranger_Fire_S03", .95f);
+                SkeletonVolleysFired++; pulse = .5f;
             }
             foreach (var enemy in airborneEnemies)
             {
                 if (!enemy.actor || !enemy.bombHit) continue;
                 float lift = Mathf.SmoothStep(0, 1, (float)((PerformanceElapsedBeats - BombFlightBeats) / .35));
-                float landing = 1 - Mathf.SmoothStep(0, 1, (float)((PerformanceElapsedBeats - SkeletonLandingStart) / .35));
+                float landing = 1 - Mathf.SmoothStep(0, 1, (float)((PerformanceElapsedBeats - SkeletonLandingStart) / .7));
                 enemy.actor.position = enemy.ground + enemy.lift * (lift * landing);
             }
             for (int i = skeletonFlights.Count - 1; i >= 0; i--)
@@ -143,14 +140,20 @@ namespace RhythmHunter.FightDemo
                 if (flight.bomb)
                 {
                     flight.target.bombHit = true;
+                    fight.ApplyFeverDamage(PerformingHero, flight.target.enemy, 5);
                     SpawnPerformanceEffect(data.QteImpactEffectPrefab, end, Quaternion.identity, .65f);
                     PlaySkeletonHit(flight.target.enemy, flight.launched + BombFlightBeats);
                 }
-                else if (fight.ApplyFeverDamage(PerformingHero, flight.target.enemy, 1))
+                else if (fight.ApplyFeverDamage(PerformingHero, flight.target.enemy, 15))
                 {
-                    SkeletonBulletHits++;
-                    var settings = data.NormalAbilityEffectPrefab.GetComponent<FightEffectSettings>();
-                    SpawnPerformanceEffect(settings ? settings.onHitPrefab : data.QteImpactEffectPrefab, end, Quaternion.identity, .35f);
+                    // The simultaneous impacts share one sound and one pulse.
+                    if (SkeletonBulletHits++ == 0)
+                    {
+                        PlayFeverSound("Ranger_FeverBlast_M02", 1f);
+                        pulse = .85f;
+                    }
+                    var blast = SpawnPerformanceEffect(data.QteImpactEffectPrefab, end, Quaternion.identity, .65f);
+                    if (blast) blast.transform.localScale *= 1.2f;
                     PlaySkeletonHit(flight.target.enemy, flight.launched + SkeletonBulletBeats);
                 }
                 RemoveMageEffect(flight.visual); skeletonFlights.RemoveAt(i);
@@ -169,7 +172,7 @@ namespace RhythmHunter.FightDemo
             foreach (var behaviour in visual.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled = false;
             if (!bomb)
             {
-                visual.transform.localScale *= .65f;
+                visual.transform.localScale *= 1.2f;
                 SetMageEffectLoop(visual, true);
                 foreach (var particle in visual.GetComponentsInChildren<ParticleSystem>(true)) particle.Emit(1);
             }

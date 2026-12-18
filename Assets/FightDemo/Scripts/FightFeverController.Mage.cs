@@ -19,7 +19,8 @@ namespace RhythmHunter.FightDemo
         readonly List<(Transform source, GameObject copy)> mageFloors = new();
         bool magePerforming, mageAuraCreated;
         double mageCastOffset;
-        const double MageSkillBeats = 2;
+        const double MageSkillBeats = 2, MageShotInterval = 1.3;
+        const int MageShotCount = 4;
         Vector3 mageOrigin;
         GameObject mageAura;
         public int MageShotsFired { get; private set; }
@@ -75,23 +76,21 @@ namespace RhythmHunter.FightDemo
                 mageAura = SpawnPerformanceEffect(data.FeverMagicAura, mageOrigin, Quaternion.identity, 60);
                 SetMageEffectLoop(mageAura, true);
             }
-            while (MageShotsFired < 20 && PerformanceElapsedBeats + 1e-7 >= MageShotsFired * .2)
+            while (MageShotsFired < MageShotCount && PerformanceElapsedBeats + 1e-7 >= MageShotsFired * MageShotInterval)
             {
-                double launched = MageShotsFired * .2;
-                // Alternate above/below the aura centre with varied heights for each volley.
-                float height = (.12f + ((MageShotsFired * 7) % 10) * .035f) * (MageShotsFired % 2 == 0 ? 1 : -1);
-                Vector3 shotOrigin = mageOrigin + battleCamera.transform.up * height;
+                double launched = MageShotsFired * MageShotInterval;
+                Vector3 shotOrigin = mageOrigin;
                 var direction = -battleCamera.transform.right;
                 float distance = 4;
                 foreach (var enemy in performanceEnemies)
                     if (enemy && enemy.ActorInstance) distance = Mathf.Max(distance, Vector3.Dot(enemy.ActorInstance.transform.position - mageOrigin, direction) + 2);
                 // The authored thruster emits its trail toward local +X, behind a leftward shot.
                 var visual = SpawnPerformanceEffect(data.FeverEnergyStrike, shotOrigin, Quaternion.identity, 60);
-                if (visual) visual.transform.localScale *= .45f;
+                if (visual) visual.transform.localScale *= 1.15f;
                 SetMageEffectLoop(visual, true);
                 mageShots.Add(new MageShot { visual = visual, launched = launched, start = shotOrigin, direction = direction, distance = distance });
-                PlayFeverSound("MageGoblin_FireBall", .15f);
-                MageShotsFired++; pulse = .3f;
+                PlayFeverSound("MageGoblin_FireBall", .45f);
+                MageShotsFired++; pulse = .55f;
             }
             for (int i = mageShots.Count - 1; i >= 0; i--)
             {
@@ -104,7 +103,7 @@ namespace RhythmHunter.FightDemo
                     Vector3 impact = target.ImpactEffectAnchor ? target.ImpactEffectAnchor.position : target.ActorInstance.transform.position + Vector3.up;
                     if (Vector3.Dot(impact - shot.start, shot.direction) > shot.distance * travel) continue;
                     shot.hit.Add(target);
-                    if (!fight.ApplyFeverDamage(PerformingHero, target, 1)) continue;
+                    if (!fight.ApplyFeverDamage(PerformingHero, target, 5)) continue;
                     MageHitCount++;
                     SpawnPerformanceEffect(data.FeverBlueExplosion, impact, Quaternion.identity, .45f);
                     var hitAnimator = target.CombatAnimator;
@@ -133,7 +132,7 @@ namespace RhythmHunter.FightDemo
             }
             foreach (var pair in enemyHitStarts)
                 if (pair.Key && pair.Key.CombatAnimator) pair.Key.CombatAnimator.SampleVisualSequenceBeats(PerformanceElapsedBeats - pair.Value);
-            if (PerformanceElapsedBeats >= 4 && mageAura) { RemoveMageEffect(mageAura); mageAura = null; }
+            if (MageShotsFired == MageShotCount && mageAura) { RemoveMageEffect(mageAura); mageAura = null; }
             if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + PerformanceDurationBeats);
         }
         private void SetMageEffectLoop(GameObject visual, bool loop)
