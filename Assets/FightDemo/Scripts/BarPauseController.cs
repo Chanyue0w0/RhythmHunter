@@ -59,7 +59,7 @@ namespace RhythmHunter.FightDemo
             }
             Label("對拍酒館", 43, 30).color = new Color(1,.8f,.46f);
             Button("繼續遊戲",230,103,360,() => Pause(false));
-            Button("進入戰鬥",230,161,360,EnterBattle);
+            Button("出征與教學",230,161,360,EnterBattle);
             volume = Label("",224,19);
             Button("音量 − 5%",137,269,174,() => Adjust(-.05f));
             Button("音量 ＋ 5%",323,269,174,() => Adjust(.05f));
@@ -72,10 +72,9 @@ namespace RhythmHunter.FightDemo
 
         void Update()
         {
-            if (SceneTransitionManager.Busy || hub.IsOpen) return;
-            var pad = Gamepad.current;
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true ||
-                (paused && pad?.buttonEast.wasPressedThisFrame == true)) Pause(!paused);
+            if (SceneTransitionManager.Busy || CaveExpedition.Exploring || hub.IsOpen) return;
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true || HubInput.Pause ||
+                (paused && HubInput.Back)) Pause(!paused);
         }
 
         void Pause(bool value)

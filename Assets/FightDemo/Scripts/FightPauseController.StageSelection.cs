@@ -168,6 +168,7 @@ namespace RhythmHunter.FightDemo
             var planner=GetComponent<FightLevelPlanner>();
             if(!planner){error="No Level Planner in this scene.";return false;}
             if(!planner.TrySelectForReload(chapter,index,out error,phaseTwo))return false;
+            CaveExpedition.End();
             RestartBattle();return true;
         }
     }

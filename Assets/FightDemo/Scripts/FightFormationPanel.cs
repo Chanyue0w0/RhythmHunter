@@ -76,7 +76,8 @@ namespace RhythmHunter.FightDemo
                     ? $"{data.DisplayName}\nHP {data.MaxHp:0.#}  DEF {data.Defense}  MP {data.TeamSkillManaCost}"
                     : "EMPTY");
             }
-            summary.text = $"TEAM  HP {fight.MaxPartyHp:0.#}   DEF {fight.MaxPartyArmor:0.#}   MP {fight.TeamSkillGauge}/{fight.TeamSkillGaugeMax}";
+            string armor = fight.MaxPartyArmor>0 ? $"   DEF {fight.MaxPartyArmor:0.#}" : "";
+            summary.text = $"TEAM  HP {fight.PartyHp:0.#}/{fight.MaxPartyHp:0.#}{armor}   MP {fight.TeamSkillGauge}/{fight.TeamSkillGaugeMax}";
             buttons[3].interactable = complete;
         }
 

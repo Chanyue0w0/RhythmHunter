@@ -102,10 +102,10 @@ namespace RhythmHunter.FightDemo
                 return;
             root.gameObject.SetActive(hudVisible && fight.HealthSystemEnabled);
             hpText.text = $"HP  {fight.PartyHp:0.#} / {fight.MaxPartyHp:0.#}";
-            armorText.text = $"ARMOR  {fight.PartyArmor:0.#} / {fight.MaxPartyArmor:0.#}";
+            armorText.text = fight.MaxPartyArmor>0 ? $"ARMOR  {fight.PartyArmor:0.#} / {fight.MaxPartyArmor:0.#}" : "";
             hpHearts.Set(fight.PartyHp, fight.MaxPartyHp);
             armorHearts.Set(fight.PartyArmor, fight.MaxPartyArmor);
-            recoveryText.text = fight.BattleEnded ? (fight.BattleWon ? "VICTORY" : "DEFEATED") : fight.AwaitingNextWave ? "WAVE CLEAR — armor restored" : fight.MaxPartyArmor <= 0 ? "No frontline armor"
+            recoveryText.text = fight.BattleEnded ? (fight.BattleWon ? "VICTORY" : "DEFEATED") : fight.MaxPartyArmor<=0 ? "" : fight.AwaitingNextWave ? "WAVE CLEAR — armor restored"
                 : fight.PartyArmor >= fight.MaxPartyArmor ? "Armor full"
                 : "Armor: abilities / wave clear only";
             basicText.text = BasicStatus();

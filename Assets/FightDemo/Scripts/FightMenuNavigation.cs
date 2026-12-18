@@ -14,6 +14,7 @@ namespace RhythmHunter.FightDemo
         public bool Armed { get; private set; }
         CanvasGroup group;
         Button[] buttons;
+        bool joystickHeld;
         int releasedFrame = -1;
         public static bool ConfirmHeld => (Gamepad.current?.buttonSouth.isPressed ?? false) ||
             (Keyboard.current?.enterKey.isPressed ?? false) || (Keyboard.current?.spaceKey.isPressed ?? false);
@@ -34,7 +35,7 @@ namespace RhythmHunter.FightDemo
         void Update()
         {
             EnsureGroup();
-            AdvanceConfirmation(ConfirmHeld, Time.frameCount);
+            AdvanceConfirmation(ConfirmHeld || HubInput.Press(0,true), Time.frameCount);
             group.interactable = Armed;
             group.blocksRaycasts = true; // Never click through a locked menu.
             var events = EventSystem.current;
@@ -58,6 +59,17 @@ namespace RhythmHunter.FightDemo
             var selected = events.currentSelectedGameObject;
             if (first && (!selected || !selected.transform.IsChildOf(transform) || !Eligible(selected.GetComponent<Button>())))
                 events.SetSelectedGameObject(first.gameObject);
+            var focus = events.currentSelectedGameObject;
+            if (!focus || !focus.transform.IsChildOf(transform)) return;
+            var current = focus.GetComponent<Button>();
+            if (!Eligible(current)) return;
+            var step = HubInput.Step(HubInput.Stick(true),ref joystickHeld);
+            if (step!=Vector2Int.zero)
+            {
+                var next = Nearest(current,step);
+                if (next) events.SetSelectedGameObject(next.gameObject);
+            }
+            else if (HubInput.Press(0)) current.onClick.Invoke();
         }
         private void AdvanceConfirmation(bool held, int frame)
         {

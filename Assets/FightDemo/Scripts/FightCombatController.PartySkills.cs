@@ -20,7 +20,7 @@ namespace RhythmHunter.FightDemo
         }
         public float RecoverPartyArmor(FightCharacterDefinition.ArmorRestoreMode mode, float amount = 0)
         {
-            if (!HealthSystemEnabled || battleEnded || AwaitingBattleStart || mode == FightCharacterDefinition.ArmorRestoreMode.None) return 0;
+            if (maxPartyArmor<=0 || !HealthSystemEnabled || battleEnded || AwaitingBattleStart || mode == FightCharacterDefinition.ArmorRestoreMode.None) return 0;
             if (mode != FightCharacterDefinition.ArmorRestoreMode.Full &&
                 (float.IsNaN(amount) || float.IsInfinity(amount) || amount <= 0)) return 0;
             float previous = partyArmor;

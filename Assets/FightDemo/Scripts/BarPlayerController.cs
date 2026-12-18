@@ -69,25 +69,7 @@ namespace RhythmHunter.FightDemo
                 if (keys != Vector2.zero) return keys.normalized;
             }
 
-            Vector2 strongest = Vector2.zero;
-            void Consider(Vector2 value)
-            {
-                if (value.sqrMagnitude > strongest.sqrMagnitude) strongest = value;
-            }
-            foreach (var pad in Gamepad.all)
-            {
-                Consider(pad.leftStick.ReadValue());
-                Consider(pad.rightStick.ReadValue());
-                Consider(pad.dpad.ReadValue());
-            }
-            foreach (var joystick in Joystick.all)
-            {
-                if (joystick.stick != null) Consider(joystick.stick.ReadValue());
-                // Some standalone Joy-Con HID layouts expose the stick as a hat.
-                if (joystick.description.product?.Contains("Joy-Con") == true)
-                    foreach (var control in joystick.children)
-                        if (control is UnityEngine.InputSystem.Controls.DpadControl hat) Consider(hat.ReadValue());
-            }
+            Vector2 strongest = HubInput.Stick();
             strongest.y = -strongest.y;
             return strongest.normalized * Mathf.InverseLerp(stickDeadZone, 1, strongest.magnitude);
         }

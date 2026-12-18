@@ -143,7 +143,7 @@ namespace RhythmHunter.FightDemo
             CancelEnemyCombatWork();
             foreach (var hero in new[] { frontHero.UnitSlot, secondHero.UnitSlot, thirdHero.UnitSlot })
                 if (hero != null) hero.CombatAnimator?.InterruptPlayback();
-            if (StageDeadlineEnabled || IsBossMusicStage) beatClock?.FadeOutAndStop();
+            if ((!won || !CaveExpedition.ReturnToMap) && (StageDeadlineEnabled || IsBossMusicStage)) beatClock?.FadeOutAndStop();
             if (won) BattleVictory?.Invoke(); else BattleLost?.Invoke();
         }
     }

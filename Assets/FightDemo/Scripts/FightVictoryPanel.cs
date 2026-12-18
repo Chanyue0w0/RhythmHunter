@@ -119,8 +119,16 @@ namespace RhythmHunter.FightDemo
             buttons.GetComponent<CanvasGroup>().interactable = false;
             var planner = GetComponent<FightLevelPlanner>();
             bool hasNext = results.Won && planner && planner.TryFindNextStage(out _,out _);
-            if (hasNext) AddButton(buttons,"下一場戰鬥",new Vector2(-210,-245),labelFont,Next);
-            AddButton(buttons,"再來一場",new Vector2(hasNext ? 210 : 0,-245),labelFont,Restart);
+            if (CaveExpedition.InBattle)
+            {
+                bool explore = results.Won && CaveExpedition.ReturnToMap;
+                AddButton(buttons,explore ? "繼續探索" : "返回酒館",new Vector2(0,-245),labelFont,ContinueRun);
+            }
+            else
+            {
+                if (hasNext) AddButton(buttons,"下一場戰鬥",new Vector2(-210,-245),labelFont,Next);
+                AddButton(buttons,"再來一場",new Vector2(hasNext ? 210 : 0,-245),labelFont,Restart);
+            }
             actionHint = Label(panel,"結算中…",new Vector2(0,-335),new Vector2(880,55),22,labelFont);
             if (results.Won) CompletePresentation();
         }
@@ -129,6 +137,18 @@ namespace RhythmHunter.FightDemo
             var button = FightMenuUi.Button(parent,caption,position,new Vector2(360,62),labelFont,action);
             Center((RectTransform)button.transform);
             var text = button.GetComponentInChildren<Text>(); Center(text.rectTransform); text.rectTransform.anchoredPosition = Vector2.zero; text.fontSize = 27;
+        }
+        void ContinueRun()
+        {
+            if (!ActionsReady || SceneTransitionManager.Busy || !CaveExpedition.InBattle) return;
+            if (!results.Won || !CaveExpedition.ReturnToMap)
+            {
+                if (SceneTransitionManager.Travel(SceneTransitionManager.Bar,results.BeatClock)) CaveExpedition.End();
+                return;
+            }
+            CaveExpedition.Run.Win(results.RemainingHp,results.MaximumHp);
+            CaveMap.Open(results.BeatClock,actionHint.font);
+            canvasObject.SetActive(false);
         }
         void Next()
         {

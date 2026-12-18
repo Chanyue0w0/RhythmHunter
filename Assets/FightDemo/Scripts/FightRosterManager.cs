@@ -78,15 +78,16 @@ namespace RhythmHunter.FightDemo
             // explicit front/middle/back rather than exposing that legacy ordering.
             int[] order = { 0, 1, 2 };
             Array.Sort(order, (a, b) => enemySpawnSlots[b].SlotIndex.CompareTo(enemySpawnSlots[a].SlotIndex));
-            var snapshot = new FightCharacterDefinition[stage.Waves.Count][];
-            var pressureSnapshot = new FightEnemyPressureSettings[stage.Waves.Count];
-            var kindSnapshot = new FightStageDefinition.WaveKind[stage.Waves.Count];
+            var waves = stage.Waves;
+            var snapshot = new FightCharacterDefinition[waves.Count][];
+            var pressureSnapshot = new FightEnemyPressureSettings[waves.Count];
+            var kindSnapshot = new FightStageDefinition.WaveKind[waves.Count];
             for (int w = 0; w < snapshot.Length; w++)
             {
                 snapshot[w] = new FightCharacterDefinition[3];
-                kindSnapshot[w] = stage.Waves[w].kind;
-                pressureSnapshot[w] = stage.Waves[w].pressure?.Copy() ?? new FightEnemyPressureSettings();
-                for (int p = 0; p < 3; p++) snapshot[w][order[p]] = stage.Waves[w].At(p);
+                kindSnapshot[w] = waves[w].kind;
+                pressureSnapshot[w] = waves[w].pressure?.Copy() ?? new FightEnemyPressureSettings();
+                for (int p = 0; p < 3; p++) snapshot[w][order[p]] = waves[w].At(p);
             }
             stageWaves = snapshot; // Do not mutate shared assets or re-read edits mid-battle.
             defaultStageHeroes ??= (FightCharacterDefinition[])heroPrefabs.Clone();

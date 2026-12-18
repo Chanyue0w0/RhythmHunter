@@ -147,6 +147,15 @@ namespace RhythmHunter.FightDemo
                 {
                     defenseHud = gameObject.AddComponent<FightDefenseHud>();
                     defenseHud.Configure(fight, playerUiCanvas, healthText.font, partyResourceHudPrefab == null);
+                    if (CaveExpedition.InBattle)
+                    {
+                        bool ambush = CaveExpedition.Run.Entry == CaveEntry.Ambush;
+                        var mark = FightMenuUi.Label(playerUiRoot,ambush ? "劣勢進場" : "優勢進場",
+                            new Vector2(0,-24),new Vector2(176,38),healthText.font,22);
+                        mark.rectTransform.anchorMin = mark.rectTransform.anchorMax = mark.rectTransform.pivot = new Vector2(.5f,1);
+                        mark.color = ambush ? new Color32(255,116,84,255) : new Color32(139,241,195,255);
+                        mark.gameObject.AddComponent<UnityEngine.UI.Outline>();
+                    }
                     MoveUi("DefenseHud", developerUiRoot);
                     defenseHud.SetEnemyHealthVisible(showEnemyHealthUi);
                     if (partyResourceHudPrefab != null)

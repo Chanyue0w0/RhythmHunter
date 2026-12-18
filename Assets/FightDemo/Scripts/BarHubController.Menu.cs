@@ -127,24 +127,24 @@ namespace RhythmHunter.FightDemo
 
         public void Stages()
         {
-            Page("選擇關卡","一般戰鬥與首領戰可自由編隊　／　教學使用指定陣容",Close);
+            Page("出征","哥布林洞穴　／　教學使用指定陣容",Close);
             for (int c=0;c<catalog.chapters.Length;c++)
             {
                 var book = catalog.chapters[c];
                 int x = 136+516*c;
-                Label(page,book.DisplayName, x,168,460,44,23,Honey,true);
+                Label(page,c==0 ? "教學" : "出征地區", x,168,460,44,23,Honey,true);
                 int row = 0;
                 for (int j=0;j<book.Stages.Count;j++)
                 {
                     var stage = book.Stages[j];
-                    if (!stage || !stage.IncludeInProgression) continue;
+                    if (!stage || !stage.IncludeInProgression || stage.BossStage) continue;
                     int index = j;
-                    var key = Key($"{j+1:00}　　{StageTitle(stage)}",x,224+row++*64,492,52,() =>
+                    var key = Key(stage.Tutorial ? $"{j+1:00}　　{StageTitle(stage)}" : "哥布林洞穴",x,224+row++*64,492,52,() =>
                     {
                         chapter = book;
                         stageIndex = index;
                         Formation();
-                    },stage.BossStage);
+                    },!stage.Tutorial);
                     key.name = $"Stage {c+1}-{j+1}";
                 }
             }
@@ -161,7 +161,7 @@ namespace RhythmHunter.FightDemo
         void Formation()
         {
             bool fixedTeam = Stage.Tutorial;
-            Page(fixedTeam ? "教學陣容" : "隊伍編排",$"{chapter.DisplayName}　／　{stageIndex+1:00}　{StageTitle(Stage)}",Stages);
+            Page(fixedTeam ? "教學陣容" : "隊伍編排",fixedTeam ? StageTitle(Stage) : "哥布林洞穴",Stages);
             for (int i=0;i<3;i++)
             {
                 int slot = i;
@@ -189,7 +189,15 @@ namespace RhythmHunter.FightDemo
             Key("出發",938,584,206,54,() =>
             {
                 if (!Stage.Validate(out string error)) { message.text = error; return; }
-                if (!fixedTeam && !party.Confirm()) return;
+                if (!fixedTeam)
+                {
+                    if (!CaveExpedition.Begin(chapter,stageIndex,party,out error)) { message.text=error; return; }
+                    party.Confirm();
+                    Close();
+                    player.Interacting = true;
+                    CaveMap.Open(clock,font);
+                    return;
+                }
                 FightLevelPlanner.SelectFromBar(chapter,stageIndex);
                 if (!SceneTransitionManager.Travel(SceneTransitionManager.Battle,clock)) message.text = "無法載入戰鬥場景";
             },true).interactable = ready;

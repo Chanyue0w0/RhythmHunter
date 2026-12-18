@@ -22,6 +22,8 @@ namespace RhythmHunter.FightDemo
         }
 
         public FightChapterDefinition[] chapters;
+        [Tooltip("地圖專用 FMOD event:/ 路徑。留空時沿用洞穴一般戰鬥曲。")]
+        public string mapMusicEventPath;
         public FightHeroGuide guide;
         public Hero[] heroes;
         [Tooltip("只在酒館出現的訪客，不會進入出戰名單。")]

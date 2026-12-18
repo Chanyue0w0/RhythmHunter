@@ -84,7 +84,7 @@ namespace RhythmHunter.FightDemo
 
         void Update()
         {
-            if (SceneTransitionManager.Busy) return;
+            if (SceneTransitionManager.Busy || CaveExpedition.Exploring) return;
             if (IsPaused) { FitPauseContent(); RefreshMusicPage(); }
             if (restarting) return;
             if (IsPaused && musicPageOpen && ((Gamepad.current?.buttonEast.wasPressedThisFrame ?? false) ||
@@ -134,6 +134,7 @@ namespace RhythmHunter.FightDemo
         void ReturnToBar()
         {
             if (!IsPaused || restarting || !SceneTransitionManager.Travel(SceneTransitionManager.Bar, clock)) return;
+            CaveExpedition.End();
             GetComponent<FightCombatController>()?.SaveMusicSettings();
             restarting = true;
             overlay.GetComponent<FightMenuNavigation>().Ready = false;

@@ -92,17 +92,17 @@ namespace RhythmHunter.FightDemo
 
         void Update()
         {
-            if (Time.timeScale == 0 || SceneTransitionManager.Busy) { Hint(null); return; }
+            if (Time.timeScale == 0 || CaveExpedition.Exploring || SceneTransitionManager.Busy) { Hint(null); return; }
             var kb = Keyboard.current;
             var pad = Gamepad.current;
             if (IsOpen)
             {
-                if (kb?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true ||
-                    pad?.startButton.wasPressedThisFrame == true) back();
+                if (HubInput.Back || HubInput.Pause) back();
                 return;
             }
             if (pad != null && (pad.leftStick.ReadValue().sqrMagnitude > .04f || pad.rightStick.ReadValue().sqrMagnitude > .04f ||
                 pad.dpad.IsPressed() || pad.buttonSouth.isPressed)) usingPad = true;
+            if (HubInput.Stick(true).sqrMagnitude>.04f || HubInput.Press(0)) usingPad=true;
             if (kb?.anyKey.isPressed == true) usingPad = false;
             Target best = null;
             float distance = float.MaxValue;
@@ -112,7 +112,7 @@ namespace RhythmHunter.FightDemo
                 if (d < distance && d <= t.radius) { best = t; distance = d; }
             }
             Hint(best);
-            if (best != null && (kb?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true))
+            if (best != null && (kb?.eKey.wasPressedThisFrame == true || HubInput.Confirm))
                 best.open();
         }
 

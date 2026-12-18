@@ -247,6 +247,7 @@ namespace RhythmHunter.FightDemo
         private int rosterVersion;
         private long nextActionId;
         private float partyHp;
+        [SerializeField] private bool enablePartyArmor = false;
         private float partyArmor;
         private float maxPartyArmor;
         private long latestCombatBeat = -1;
@@ -434,7 +435,7 @@ namespace RhythmHunter.FightDemo
 
             if (!UsesEqualBeats)
                 maxPartyHp = tankSlot != null ? tankSlot.MaxHp : maxPartyHp;
-            partyHp = maxPartyHp;
+            partyHp = CaveExpedition.InitialHp(maxPartyHp);
             if (tankSlot != null)
                 tankSlot.RestoreFullHealth();
         }
@@ -1230,13 +1231,13 @@ namespace RhythmHunter.FightDemo
                   + (secondHero.UnitSlot != null ? secondHero.UnitSlot.MaxHp : 0f)
                   + (thirdHero.UnitSlot != null ? thirdHero.UnitSlot.MaxHp : 0f)
                 : tankSlot != null ? tankSlot.MaxHp : Mathf.Max(1f, maxPartyHp);
-            maxPartyArmor = UsesEqualBeats && tankSlot != null && tankSlot.CharacterDefinition != null
+            maxPartyArmor = enablePartyArmor && UsesEqualBeats && tankSlot != null && tankSlot.CharacterDefinition != null
                 ? ArmorForDefense(tankSlot.CharacterDefinition.Defense) + (enableCharacterPassives ? tankSlot.CharacterDefinition.FrontlineDefenseBonus : 0) : 0f;
             partyArmor = maxPartyArmor;
             latestCombatBeat = beatClock != null && beatClock.HasTimingAnchor ? beatClock.LatestBeat.GlobalBeat : -1;
             if (tankSlot != null)
                 tankSlot.RestoreFullHealth();
-            partyHp = maxPartyHp;
+            partyHp = CaveExpedition.InitialHp(maxPartyHp);
         }
 
         public float ArmorForDefense(int defense)
