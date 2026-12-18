@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RhythmHunter.RhythmDemo;
 using UnityEngine;
 
 namespace RhythmHunter.FightDemo
@@ -56,6 +57,9 @@ namespace RhythmHunter.FightDemo
         private void LaunchAimedShot(FightUnitSlot actor, FightUnitSlot target, float damage, bool followUp)
         {
             var data = actor.CharacterDefinition;
+            // Play on launch. Follow-ups sit 5 dB below the marking shot.
+            AudioPlayer.Play(followUp ? "event:/SoundEffects/InCombat/Ranger_Fire_S01"
+                : "event:/SoundEffects/InCombat/Ranger_Fire_S03", followUp ? 0.56234f : 1f, transform.position);
             var prefab = data.AimedGoldProjectile != null ? data.AimedGoldProjectile : actor.NormalAttackEffectPrefab;
             GameObject visual = null;
             if (prefab != null)

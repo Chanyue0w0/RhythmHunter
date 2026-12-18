@@ -10,7 +10,16 @@ namespace RhythmHunter.FightDemo
         [Header("Warrior Slash Audio")]
         [SerializeField, Range(0f, 1f)] private float swordSlashVolume = .52f;
         private const string SwordHitEvent = "event:/SoundEffects/InCombat/Warrior_SlashHit";
-        private static readonly string[] SwordHits = { SwordHitEvent, SwordHitEvent + "_B", SwordHitEvent + "_C", SwordHitEvent + "_D" };
+        private static readonly string[][] SwordHits =
+        {
+            SwordHitVariants(SwordHitEvent),
+            SwordHitVariants(SwordHitEvent + "_S2"),
+            SwordHitVariants(SwordHitEvent + "_S3")
+        };
+
+        private static string[] SwordHitVariants(string path) =>
+            new[] { path, path + "_B", path + "_C", path + "_D" };
+
         private int nextSlash;
 
         // One runtime state per warrior, never stored on the shared prefab asset.
@@ -114,10 +123,11 @@ namespace RhythmHunter.FightDemo
                 return "Sword — no vulnerable target";
             }
             // Same input frame as BeatTapping. Damage still follows the animation.
+            var variants = SwordHits[state.stage - 1];
             const float previewGain = 1.5f;
             if (swordSlashVolume > 0f)
-                AudioPlayer.Play(SwordHits[nextSlash], Mathf.Clamp01(swordSlashVolume * previewGain), transform.position);
-            nextSlash = (nextSlash + 1) % SwordHits.Length;
+                AudioPlayer.Play(variants[nextSlash], Mathf.Clamp01(swordSlashVolume * previewGain), transform.position);
+            nextSlash = (nextSlash + 1) % variants.Length;
 
             int version = rosterVersion, generation = state.generation;
             int issuedFrame = Time.frameCount;

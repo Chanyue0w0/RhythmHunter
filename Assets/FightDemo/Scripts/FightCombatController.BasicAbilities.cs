@@ -56,6 +56,8 @@ namespace RhythmHunter.FightDemo
                 var data = actor.CharacterDefinition;
                 if (data != null && data.EnableAimedFollowUp)
                 {
+                    if (aimedShotProgress == 1 && !WaveTransitionActive)
+                        AudioPlayer.Play("event:/SoundEffects/InCombat/Ranger_Spin_A04", 0.9f, transform.position);
                     if (data.AimedPreparationEffect != null)
                         actor.EffectPlayer.SpawnConfiguredAbility(data.AimedPreparationEffect, actor.CastEffectAnchor,
                             data.AimedPreparationEffectLifetime, FightAttackEffect.VisualStyle.Skill, Color.yellow);
