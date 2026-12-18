@@ -18,12 +18,12 @@ namespace RhythmHunter.FightDemo
         readonly HashSet<FightUnitSlot> mageSlimeTargets = new();
         readonly List<(Transform source, GameObject copy)> mageFloors = new();
         bool magePerforming, mageAuraCreated;
-        double mageAuraBeat, mageSkillBeats;
+        double mageCastOffset;
+        const double MageSkillBeats = 2;
         Vector3 mageOrigin;
         GameObject mageAura;
         public int MageShotsFired { get; private set; }
         public int MageHitCount { get; private set; }
-        public double MageFireStartBeat => mageAuraBeat + 3;
 
         private bool TryBeginMage(FightUnitSlot hero, double started)
         {
@@ -36,18 +36,18 @@ namespace RhythmHunter.FightDemo
                 if (skill.PlaysAttackEffectAt(i)) { effectFrame = i; break; }
             if (effectFrame < 0) { Debug.LogError("Mage Fever Skill needs an attack-effect frame.", hero); return false; }
             PerformingHero = hero; magePerforming = true; mageAuraCreated = false;
-            MageShotsFired = MageHitCount = 0; mageSkillBeats = 2;
+            MageShotsFired = MageHitCount = 0;
             mageSlimeTargets.Clear();
-            introSequence = FitSequence(skill, mageSkillBeats);
-            mageAuraBeat = 0;
-            for (int i = 0; i < effectFrame; i++) mageAuraBeat += introSequence.GetFrameBeats(i);
+            introSequence = FitSequence(skill, MageSkillBeats);
+            mageCastOffset = 0;
+            for (int i = 0; i < effectFrame; i++) mageCastOffset += introSequence.GetFrameBeats(i);
             var idle = animator.FindSequence("Idle");
             if (idle == null)
             {
                 idle = new FightCharacterCombatAnimator.Sequence();
                 idle.Configure(FightCharacterCombatAnimator.CombatAnimation.OpeningIdle, animator.Frames, 16, -1, -1, -1);
             }
-            idleSequence = FitSequence(idle, HeroBeats - mageSkillBeats);
+            idleSequence = FitSequence(idle, HeroBeats - MageSkillBeats + mageCastOffset);
             animator.InterruptPlayback(); animator.SetPlaybackPaused(false);
             animator.PlayVisualSequence(animator.TargetRenderer, introSequence, false, true, true);
             sampledSequence = introSequence;
@@ -59,13 +59,14 @@ namespace RhythmHunter.FightDemo
         {
             var animator = PerformingHero.CombatAnimator;
             var data = PerformingHero.CharacterDefinition;
-            if (PerformanceElapsedBeats >= mageSkillBeats && sampledSequence != idleSequence)
+            double castTime = PerformanceElapsedBeats + mageCastOffset;
+            if (castTime >= MageSkillBeats && sampledSequence != idleSequence)
             {
                 animator.PlayVisualSequence(animator.TargetRenderer, idleSequence, true, true, true);
                 sampledSequence = idleSequence;
             }
-            animator.SampleVisualSequenceBeats(sampledSequence == introSequence ? PerformanceElapsedBeats : PerformanceElapsedBeats - mageSkillBeats);
-            if (!mageAuraCreated && PerformanceElapsedBeats >= mageAuraBeat)
+            animator.SampleVisualSequenceBeats(sampledSequence == introSequence ? castTime : castTime - MageSkillBeats);
+            if (!mageAuraCreated)
             {
                 mageAuraCreated = true;
                 PlayFeverSound("Mage_Guard_M11", .55f);
@@ -74,9 +75,9 @@ namespace RhythmHunter.FightDemo
                 mageAura = SpawnPerformanceEffect(data.FeverMagicAura, mageOrigin, Quaternion.identity, 60);
                 SetMageEffectLoop(mageAura, true);
             }
-            while (MageShotsFired < 20 && PerformanceElapsedBeats + 1e-7 >= MageFireStartBeat + MageShotsFired * .2)
+            while (MageShotsFired < 20 && PerformanceElapsedBeats + 1e-7 >= MageShotsFired * .2)
             {
-                double launched = MageFireStartBeat + MageShotsFired * .2;
+                double launched = MageShotsFired * .2;
                 // Alternate above/below the aura centre with varied heights for each volley.
                 float height = (.12f + ((MageShotsFired * 7) % 10) * .035f) * (MageShotsFired % 2 == 0 ? 1 : -1);
                 Vector3 shotOrigin = mageOrigin + battleCamera.transform.up * height;
@@ -132,7 +133,7 @@ namespace RhythmHunter.FightDemo
             }
             foreach (var pair in enemyHitStarts)
                 if (pair.Key && pair.Key.CombatAnimator) pair.Key.CombatAnimator.SampleVisualSequenceBeats(PerformanceElapsedBeats - pair.Value);
-            if (PerformanceElapsedBeats >= MageFireStartBeat + 4 && mageAura) { RemoveMageEffect(mageAura); mageAura = null; }
+            if (PerformanceElapsedBeats >= 4 && mageAura) { RemoveMageEffect(mageAura); mageAura = null; }
             if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + PerformanceDurationBeats);
         }
         private void SetMageEffectLoop(GameObject visual, bool loop)

@@ -6,9 +6,9 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightFeverController
     {
-        // Sample the original ten-beat animation and damage tracks at twice song speed.
+        // Six local beats per attack track, played over three song beats.
         const double PerformanceSpeed = 2;
-        const double HeroBeats = 10, IntroBeats = 2, SlashEnd = 7.5, IdleStart = 8;
+        const double HeroBeats = 6, SlashEnd = 5.3, IdleStart = 5.6;
         const int SlashLoops = 10;
         const double DelayedHitBeats = .25;
         public FightUnitSlot PerformingHero { get; private set; }
@@ -55,16 +55,14 @@ namespace RhythmHunter.FightDemo
                 if (hero.CharacterDefinition.EnableUnusedGuardSlime && TryBeginMage(hero, started)) return;
                 if (hero.CharacterDefinition.EnableAimedFollowUp && TryBeginSkeleton(hero, started)) return;
                 if (hero.CharacterDefinition?.EnableSwordCharge != true) continue;
-                var intro = animator.FindSequence("FeverUlt");
                 authoredSlash = animator.FindSequence("Multi-Slash");
-                if (intro == null || authoredSlash == null || intro.Frames.Count == 0 || authoredSlash.Frames.Count == 0) continue;
+                if (authoredSlash == null || authoredSlash.Frames.Count == 0) continue;
                 int marked = 0;
                 for (int i = 0; i < authoredSlash.Frames.Count; i++) if (authoredSlash.PlaysAttackEffectAt(i)) marked++;
                 if (marked != 2) { Debug.LogError("Fever Multi-Slash requires two authored slash frames.", hero); continue; }
                 PerformingHero = hero; fight.SetFeverWarrior(hero); echoesReturned = false;
                 animator.InterruptPlayback(); animator.SetPlaybackPaused(false);
-                introSequence = FitSequence(intro, IntroBeats);
-                slashSequence = FitSequence(authoredSlash, (SlashEnd - IntroBeats) / SlashLoops);
+                slashSequence = FitSequence(authoredSlash, SlashEnd / SlashLoops);
                 var idle = animator.FindSequence("Idle");
                 if (idle == null)
                 {
@@ -73,11 +71,11 @@ namespace RhythmHunter.FightDemo
                 }
                 idleSequence = FitSequence(idle, HeroBeats - IdleStart);
                 slashEvents.Clear(); nextSlashEvent = 0;
-                double cycle = (SlashEnd - IntroBeats) / SlashLoops;
+                double cycle = SlashEnd / SlashLoops;
                 int strike = 0;
                 for (int loop = 0; loop < SlashLoops; loop++)
                 {
-                    double at = IntroBeats + loop * cycle;
+                    double at = loop * cycle;
                     for (int frame = 0; frame < slashSequence.Frames.Count; frame++)
                     {
                         if (authoredSlash.PlaysAttackEffectAt(frame))
@@ -114,12 +112,11 @@ namespace RhythmHunter.FightDemo
             var animator = PerformingHero.CombatAnimator;
             FightCharacterCombatAnimator.Sequence sequence;
             double local; int loopIndex;
-            if (PerformanceElapsedBeats < IntroBeats) { sequence = introSequence; local = PerformanceElapsedBeats; loopIndex = -1; }
-            else if (PerformanceElapsedBeats < IdleStart)
+            if (PerformanceElapsedBeats < IdleStart)
             {
-                double cycle = (SlashEnd - IntroBeats) / SlashLoops;
-                loopIndex = Math.Min(SlashLoops - 1, (int)((PerformanceElapsedBeats - IntroBeats) / cycle));
-                local = Math.Min(cycle, PerformanceElapsedBeats - IntroBeats - loopIndex * cycle); sequence = slashSequence;
+                double cycle = SlashEnd / SlashLoops;
+                loopIndex = Math.Min(SlashLoops - 1, (int)(PerformanceElapsedBeats / cycle));
+                local = Math.Min(cycle, PerformanceElapsedBeats - loopIndex * cycle); sequence = slashSequence;
             }
             else { sequence = idleSequence; local = PerformanceElapsedBeats - IdleStart; loopIndex = SlashLoops; }
             if (sampledSequence != sequence || sampledLoop != loopIndex)

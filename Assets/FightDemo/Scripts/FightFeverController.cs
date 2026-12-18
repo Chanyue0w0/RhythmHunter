@@ -155,7 +155,7 @@ namespace RhythmHunter.FightDemo
                 barRoot.gameObject.SetActive(true);
             }
             if (CurrentPhase == Phase.Charging) AdvanceChargeClock();
-            if (CurrentPhase == Phase.Released && phaseTime >= .3f) BeginPerformances();
+            if (CurrentPhase == Phase.Released && phaseTime >= .15f) BeginPerformances();
             if (CurrentPhase == Phase.Performing) AdvancePerformance();
             AdvancePerformanceEffects(Time.unscaledDeltaTime);
             if (CurrentPhase == Phase.Returning && phaseTime >= .45f) FinishReturn();
