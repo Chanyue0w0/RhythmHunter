@@ -72,6 +72,10 @@ namespace RhythmHunter.FightDemo
             }
             Register("back_door",910,262,220,"選擇關卡",Stages);
             Register("counter",300,370,176,"商店",() => Placeholder("商店",Close));
+            var counter = GameObject.Find("counter")?.GetComponent<SpriteRenderer>();
+            var bartender = Resources.Load<BarBartender>("BarBartender");
+            if (counter && bartender)
+                Instantiate(bartender, counter.transform, false).Initialize(clock, counter);
             Register("boiler",566,370,246,"角色升級",() => Placeholder("角色升級",Close));
             Register("controlpanel",1040,262,232,"酒館功能",Services);
             var obstacles = new List<Rect>();

@@ -168,7 +168,7 @@ namespace RhythmHunter.FightDemoEditor
             var arrivals = chart.notes.Select(Seconds).OrderBy(t => t).ToArray();
             if (arrivals.Zip(arrivals.Skip(1), (a, b) => (b - a) * 1000 < window * 2).Any(overlap => overlap))
                 EditorGUILayout.HelpBox("密集段落：判定窗口重疊是允許的，不會停止出招。每次按鍵只判定同方向最近的一顆；同距離優先較早音符。", MessageType.Info);
-            if (chart.notes.Any(n => Seconds(n) >= duration)) EditorGUILayout.HelpBox("有音符超過 Boss_End，歌曲結束前不會完成。請往前移動。", MessageType.Warning);
+            if (chart.notes.Any(n => Seconds(n) + n.Duration * MsPerBeat / 1000 >= duration)) EditorGUILayout.HelpBox("有音符超過 Boss_End，歌曲結束前不會完成。請往前移動。", MessageType.Warning);
             if (GUILayout.Button("儲存譜面")) AssetDatabase.SaveAssetIfDirty(chart);
         }
         private void DrawTimeline()
@@ -192,7 +192,14 @@ namespace RhythmHunter.FightDemoEditor
             {
                 var n = chart.notes[i]; float x = area.x + 50 + SecondsToPx(Seconds(n));
                 var rect = new Rect(x - 7, area.y + 124 + (int)n.lane * 36, 14, 26);
-                EditorGUI.DrawRect(rect, selection.Contains(i) || i == selected ? Color.yellow : n.useFreeTime ? Color.cyan : new Color(.95f,.3f,.15f));
+                if (n.counter)
+                {
+                    float length = SecondsToPx(n.Duration * MsPerBeat / 1000);
+                    EditorGUI.DrawRect(new Rect(x, rect.y + 7, length, 12), new Color(1, .7f, .08f, .5f));
+                    for (int tick = 1; tick < n.TickCount; tick++)
+                        EditorGUI.DrawRect(new Rect(x + length * tick / (n.TickCount - 1) - 2, rect.y + 5, 4, 16), Color.yellow);
+                }
+                EditorGUI.DrawRect(rect, selection.Contains(i) || i == selected ? Color.yellow : n.counter ? new Color(1,.68f,.09f) : n.useFreeTime ? Color.cyan : new Color(.95f,.3f,.15f));
                 GUI.Label(rect,new GUIContent("",$"#{i+1} · {Seconds(n):F3}s · {Seconds(n)*1000/MsPerBeat:F3}拍 · {n.offsetMs:+0.0;-0.0;0}ms"));
                 if (e.type == EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
                 {
@@ -235,6 +242,12 @@ namespace RhythmHunter.FightDemoEditor
             var n = chart.notes[selected]; EditorGUILayout.LabelField($"選取音符 #{selected + 1} · 抵達 {Seconds(n):F3}s");
             EditorGUI.BeginChangeCheck();
             n.lane = (FightBossRhythmChart.Lane)EditorGUILayout.EnumPopup("方向", n.lane);
+            n.counter = EditorGUILayout.Toggle("金色長按反擊", n.counter);
+            if (n.counter)
+            {
+                n.holdTicks = EditorGUILayout.IntSlider("反擊次數（每半拍）", n.TickCount, 1, 32);
+                EditorGUILayout.LabelField($"長按時間 {n.Duration:0.#} 拍");
+            }
             bool free = EditorGUILayout.Toggle("自由時間模式", n.useFreeTime);
             if (free != n.useFreeTime)
             {

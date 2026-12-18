@@ -209,6 +209,9 @@ namespace RhythmHunter.FightDemo
             ShowDamageNumber(target, appliedDamage, false);
         }
 
+        internal void ShowCounterNumber(FightUnitSlot boss, float amount) =>
+            ShowCombatNumber(boss, amount, false, false, true);
+
         internal void ShowHealingNumber(FightUnitSlot target, float amount)
         {
             ShowCombatNumber(target, amount, target != null && target.Team != FightUnitSlot.UnitTeam.Enemy, true);
@@ -217,7 +220,7 @@ namespace RhythmHunter.FightDemo
         private void ShowDamageNumber(FightUnitSlot target, float appliedDamage, bool party) =>
             ShowCombatNumber(target, appliedDamage, party, false);
 
-        private void ShowCombatNumber(FightUnitSlot target, float appliedDamage, bool party, bool healing)
+        private void ShowCombatNumber(FightUnitSlot target, float appliedDamage, bool party, bool healing, bool gold = false)
         {
             if ((healing ? !showHealingNumbers : party ? !showPartyDamageNumbers : !showEnemyDamageNumbers) || target == null ||
                 appliedDamage <= 0 || float.IsNaN(appliedDamage) || float.IsInfinity(appliedDamage)) return;
@@ -244,9 +247,20 @@ namespace RhythmHunter.FightDemo
             var popup = idleDamageNumbers.Count > 0 ? idleDamageNumbers.Pop() : CreateDamageNumber();
             popup.transform.SetParent(damagePoolRoot, false);
             Vector3 offset = damageNumberCamera != null ? damageNumberCamera.transform.TransformDirection(damageNumberOffset) : damageNumberOffset;
-            Vector3 spawn = ChooseDamagePopupPosition(head + offset);
-            popup.Begin(this, spawn, Mathf.Max(.01f, damageNumberScale), Mathf.Max(.1f, damageNumberLifetime), damageNumberRise, damageNumberCamera);
-            popup.SetMotion((party ? 1 : -1) * damageNumberHorizontalTravel, damageNumberJumpHeight);
+            // The phase-two camera frames the king directly under the timer. Keep counters beside him.
+            float side = party ? 1 : -1;
+            Vector3 spawn;
+            if (gold && damageNumberCamera && target.CombatAnimator && target.CombatAnimator.TargetRenderer)
+            {
+                side = BossRhythm.CounterHits % 2 == 0 ? 1 : -1;
+                spawn = target.CombatAnimator.TargetRenderer.bounds.center +
+                    damageNumberCamera.transform.TransformDirection(new Vector3(side * 1.65f, .1f, -.4f));
+            }
+            else spawn = ChooseDamagePopupPosition(head + offset);
+            popup.Begin(this, spawn, Mathf.Max(.01f, damageNumberScale * (gold ? .52f : 1)),
+                Mathf.Max(.1f, gold ? .38f : damageNumberLifetime), gold ? .32f : damageNumberRise, damageNumberCamera);
+            popup.Gold = gold;
+            popup.SetMotion(side * damageNumberHorizontalTravel, gold ? .12f : damageNumberJumpHeight);
             activeDamageNumbers.Add(popup);
             // Compact active order avoids both reuse collisions and an ever-growing sorting order.
             int baseOrder = Mathf.Clamp(damageNumberSortingOrder, -32768, 32767 - activeDamageNumbers.Count);

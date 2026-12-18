@@ -47,11 +47,33 @@ namespace RhythmHunter.FightDemo
         [SerializeField,Min(0)] private float fireFlickerSpeed=3;
         [SerializeField] private Color fireWarmColor=new(1,.58f,.25f,1);
         [SerializeField,Range(0,1)] private float fireColorVariation=.2f;
+        [Header("Gold counter lane")]
+        [SerializeField, Min(.01f)] float pulseSeconds = .18f;
+        [SerializeField, ColorUsage(false, true)] Color pulseColor = new(1f, .72f, .18f);
+        [SerializeField, Range(0, 1)] float pulseStrength = .46f;
+        Vector4 lanePulse;
+        // Determine the lane from the actual hero destination. Camera left can be local +X.
+        internal void PulseLane(Vector3 target)
+        {
+            if (!fan || !separators) return;
+            Vector3 local = fan.transform.InverseTransformPoint(target);
+            float t = Mathf.Clamp01(local.z / Mathf.Max(.01f, vertices[2].z));
+            Vector4 edges = LaneEdges();
+            int lane = local.x < Mathf.Lerp(edges.x, edges.z, t) ? 0 :
+                       local.x < Mathf.Lerp(edges.y, edges.w, t) ? 1 : 2;
+            lanePulse[lane] = 1;
+        }
+        Vector4 LaneEdges() => new(
+            (separatorVertices[0].x + separatorVertices[1].x) * .5f,
+            (separatorVertices[4].x + separatorVertices[5].x) * .5f,
+            (separatorVertices[2].x + separatorVertices[3].x) * .5f,
+            (separatorVertices[6].x + separatorVertices[7].x) * .5f);
+
         float fireTime;
         float extension;float weight;bool ended;
         void OnEnable(){if(fight){fight.BossPhaseTwoStarted+=Begin;fight.BossPhaseTwoMusicEnded+=End;}}
-        void Begin(){ended=false;weight=0;extension=0;fireTime=0;}
-        void End(){ended=true;}
+        void Begin(){lanePulse=Vector4.zero;ended=false;weight=0;extension=0;fireTime=0;}
+        void End(){lanePulse=Vector4.zero;ended=true;}
         void CreateVisuals()
         {
             visuals=new GameObject("PhaseTwoChartLight_Runtime");visuals.transform.SetParent(transform,false);
@@ -138,6 +160,11 @@ namespace RhythmHunter.FightDemo
                 material.SetColor("_Color",fireColor*(fanBrightness*weight*fireGain));
                 material.SetVector("_ChartGeometry",new Vector4(startWidth,shownWidth,shownLength,Mathf.Clamp(edgeFeather,.001f,.5f)));
                 material.SetVector("_FireMotion",new Vector4(fireTime,fireFlickerEnabled?fireFlickerAmount:0,0,0));
+                material.SetVector("_LaneEdges", LaneEdges());
+                material.SetVector("_LanePulse", lanePulse * (weight * pulseStrength));
+                material.SetColor("_LaneGold", pulseColor);
+                for (int i = 0; i < 3; i++)
+                    lanePulse[i] = Mathf.Max(0, lanePulse[i] - Time.unscaledDeltaTime / pulseSeconds);
                 material.SetVector("_DoorCone",Vector4.zero);
                 // Do not match any scene light: this unshadowed ground overlay only marks the chart area.
                 material.SetVector("_DoorLightPosition",new Vector4(100000,100000,100000,0));

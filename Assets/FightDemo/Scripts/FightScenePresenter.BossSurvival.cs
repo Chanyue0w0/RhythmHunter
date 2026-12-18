@@ -35,7 +35,11 @@ namespace RhythmHunter.FightDemo
             float amount = Mathf.Clamp01(fight.BossPhaseTwoSecondsRemaining / Mathf.Max(.01f, fight.BossPhaseTwoDurationSeconds));
             var fill = bossSurvivalFill.rectTransform; fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(amount, 1); fill.offsetMin = fill.offsetMax = Vector2.zero;
             var battle = fight.BossRhythm;
-            bossSurvivalLabel.text = battle ? $"GOBLIN KING  ·  BLOCK {battle.Hits}  /  MISS {battle.MissedNotes}" : "GOBLIN KING";
+            bool counter = battle && battle.CounterActive;
+            bossSurvivalLabel.color = counter && !battle.HoldingCounter ? new Color(1, .83f, .36f) : Color.white;
+            bossSurvivalLabel.text = counter && battle.CounterFinished ? $"COUNTER {battle.CounterHits}" :
+                counter ? $"HOLD  ·  COUNTER {battle.CounterHits}" :
+                battle ? $"GOBLIN KING  ·  BLOCK {battle.Hits}  /  MISS {battle.MissedNotes}" : "GOBLIN KING";
         }
     }
 }

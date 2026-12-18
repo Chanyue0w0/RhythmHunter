@@ -13,7 +13,7 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private FightBossRhythmBattle rhythm;
         [SerializeField] private Camera view;
         [Header("Song section beats")]
-        [SerializeField] private bool finaleEnabled=true;
+        [SerializeField] private bool finaleEnabled=false;
         [SerializeField,Min(0)] private float startBeat=95;
         [SerializeField,Min(0)] private float fireBeat=104;
         [SerializeField,Min(.01f)] private float gatherBeats=1;

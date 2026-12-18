@@ -21,7 +21,7 @@
                 Varyings output = (Varyings)0;
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionWS = TransformObjectToWorld(input.positionOS);
-                output.positionWS.x += _HitOffsetX;
+                output.positionWS.xz += float2(_HitOffsetX, _HitOffsetZ);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(float3(0,0,-1));
                 output.tangentWS = TransformObjectToWorldDir(float3(unity_SpriteProps.x,0,0));

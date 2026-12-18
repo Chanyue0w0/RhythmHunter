@@ -7221,6 +7221,26 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!4 &423576959 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 468136245839138585, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &423576960 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 5810122124422855811, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &423576961 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3096543331651602426, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &423576962 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 1645190495544896573, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &455403624
 GameObject:
   m_ObjectHideFlags: 0
@@ -8288,6 +8308,9 @@ MonoBehaviour:
   fireFlickerSpeed: 3
   fireWarmColor: {r: 1, g: 0.58, b: 0.25, a: 1}
   fireColorVariation: 0.2
+  pulseSeconds: 0.18
+  pulseColor: {r: 1, g: 0.72, b: 0.18, a: 1}
+  pulseStrength: 0.46
 --- !u!1 &547510896
 GameObject:
   m_ObjectHideFlags: 0
@@ -12840,6 +12863,112 @@ Transform:
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 1103, guid: a05cd2b7058c4ec8b02b13446c02f004, type: 3}
   m_PrefabInstance: {fileID: 2147100100}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1400844345
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2258557229099982009, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5746298721180856917, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_Name
+      value: Cave_NormalEnvironment_2_5D
+      objectReference: {fileID: 0}
+    - target: {fileID: 5746298721180856917, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+--- !u!1 &1400844346 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5746298721180856917, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!108 &1400844347 stripped
+Light:
+  m_CorrespondingSourceObject: {fileID: 4432681326666752911, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &1400844348 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 8338225120343475124, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &1400844349 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 2380722291145086650, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &1400844350 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 7305132128992158556, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &1400844351 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 3827814296754293448, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &1400844352 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 5768881239632673596, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &1400844353 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 3938630089881242349, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &1400844354 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6267103189659577909, guid: 6d63df86bdd77c54992033e8b9e8a081, type: 3}
+  m_PrefabInstance: {fileID: 1400844345}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1423671221
 GameObject:
@@ -21143,6 +21272,7 @@ MonoBehaviour:
   statusIconSpacing: 0.55
   statusIconCamera: {fileID: 2147100302}
   statusIconOffset: {x: 0, y: 0.15, z: 0}
+  swordSlashVolume: 0.52
   startWithFullTeamSkill: 0
   teamSkillGaugeGain: 1
   teamSkillBurstBeats: 16
@@ -21183,6 +21313,7 @@ MonoBehaviour:
     heroLabel: MAGE
     unitSlot: {fileID: 828184398}
     skillActivationCount: 0
+  enablePartyArmor: 0
   deathCoinItem: {fileID: 5844825875154900834, guid: b6de0327e62b14443a6e3857d6656310, type: 3}
   deathCoinMaterial: {fileID: 2100000, guid: 7c93b0a8aee340d6a53a0f62bc9b3f28, type: 2}
   deathCoinCount: 7
@@ -21522,6 +21653,11 @@ MonoBehaviour:
   - Chop_Right
   chopIdle: Chop_Idle
   slashPrefab: {fileID: 8462109766123456702, guid: 6f8ae3104d60d1c4caf474de6ebd1946, type: 3}
+  usePixelArc: 1
+  counterDamage: 10
+  counterFlash: 0.72
+  counterFlashSeconds: 0.065
+  counterRecoil: 0.23
   guardPrefab: {fileID: 2370146639971403551, guid: bbb51d8f335b38243bcdbe79c16e4b45, type: 3}
   guardAtHeroCastAnchor: 1
   guardEffectOffset: {x: 0, y: 0, z: 0}
@@ -21729,7 +21865,7 @@ MonoBehaviour:
   fight: {fileID: 2021200326}
   rhythm: {fileID: 2021200342}
   view: {fileID: 2147100302}
-  finaleEnabled: 1
+  finaleEnabled: 0
   startBeat: 95
   fireBeat: 104
   gatherBeats: 1
@@ -21886,6 +22022,26 @@ MonoBehaviour:
     - {fileID: 621595463}
     controllers: []
     rootEnabled: 01
+    controllerEnabled: 
+  - environment: {fileID: 11400000, guid: c4496eef63f4cbf4d9ec4417a480b936, type: 2}
+    ready: 1
+    mainLight: {fileID: 1400844347}
+    floors:
+    - {fileID: 1400844354}
+    occluders:
+    - {fileID: 1400844353}
+    - {fileID: 1400844352}
+    - {fileID: 1400844351}
+    - {fileID: 1400844350}
+    - {fileID: 1400844349}
+    - {fileID: 1400844348}
+    - {fileID: 423576962}
+    - {fileID: 423576960}
+    roots:
+    - {fileID: 1400844346}
+    - {fileID: 2147500100}
+    controllers: []
+    rootEnabled: 0101
     controllerEnabled: 
   actorPresentation: {fileID: 2147100002}
   pressureVisuals: {fileID: 2147300105}
@@ -23311,6 +23467,13 @@ MonoBehaviour:
   strengthMultiplier: 0.65
   maximumEffectShake: 0.08
   frequency: 24
+  swordBasicStrength: 0.064
+  swordBasicDuration: 0.05
+  chargedStrength: 0.07
+  chargedDuration: 0.09
+  shotStrength: 0.06
+  shotDuration: 0.045
+  hitCooldown: 0.12
 --- !u!1 &2147200000
 GameObject:
   m_ObjectHideFlags: 0
@@ -24595,8 +24758,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   beatClock: {fileID: 2021200329}
   motionEnabled: 1
+  pauseHeavyProps: 0
   targets:
   - enabled: 1
+    heavyProp: 0
     target: {fileID: 2147500011}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24604,7 +24769,9 @@ MonoBehaviour:
     durationInBeats: 0.5
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
   - enabled: 1
+    heavyProp: 0
     target: {fileID: 2147500021}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24612,7 +24779,19 @@ MonoBehaviour:
     durationInBeats: 0.5
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
   - enabled: 1
+    heavyProp: 0
+    target: {fileID: 423576961}
+    directionSpace: 0
+    direction: {x: 0, y: 1, z: 0}
+    amplitude: 0.1
+    durationInBeats: 0.5
+    oscillations: 1
+    positiveOnly: 0
+    swingDegrees: 0
+  - enabled: 1
+    heavyProp: 0
     target: {fileID: 2147500031}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24620,7 +24799,19 @@ MonoBehaviour:
     durationInBeats: 0.5
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
   - enabled: 1
+    heavyProp: 0
+    target: {fileID: 423576959}
+    directionSpace: 0
+    direction: {x: 0, y: 1, z: 0}
+    amplitude: 0.1
+    durationInBeats: 0.5
+    oscillations: 1
+    positiveOnly: 0
+    swingDegrees: 0
+  - enabled: 1
+    heavyProp: 0
     target: {fileID: 2147500041}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24628,7 +24819,9 @@ MonoBehaviour:
     durationInBeats: 0.5
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
   - enabled: 1
+    heavyProp: 0
     target: {fileID: 1674957628}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24636,7 +24829,9 @@ MonoBehaviour:
     durationInBeats: 0.4
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
   - enabled: 1
+    heavyProp: 0
     target: {fileID: 1879600866}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24644,7 +24839,9 @@ MonoBehaviour:
     durationInBeats: 0.4
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
   - enabled: 1
+    heavyProp: 0
     target: {fileID: 640384060}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24652,7 +24849,9 @@ MonoBehaviour:
     durationInBeats: 0.4
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
   - enabled: 1
+    heavyProp: 0
     target: {fileID: 254189892}
     directionSpace: 0
     direction: {x: 0, y: 1, z: 0}
@@ -24660,6 +24859,7 @@ MonoBehaviour:
     durationInBeats: 0.4
     oscillations: 1
     positiveOnly: 0
+    swingDegrees: 0
 --- !u!199 &368671618323871200
 ParticleSystemRenderer:
   serializedVersion: 7
@@ -74538,3 +74738,4 @@ SceneRoots:
   - {fileID: 1250070996195521003}
   - {fileID: 7914867124251588753}
   - {fileID: 6828408510477649727}
+  - {fileID: 1400844345}

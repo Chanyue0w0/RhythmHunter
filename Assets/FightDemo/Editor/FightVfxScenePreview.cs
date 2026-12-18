@@ -37,6 +37,7 @@ namespace RhythmHunter.FightDemoEditor
             if (stage != null)
                 return UsesParticlePreview(stage) ||
                     stage.assetPath == "Assets/FightDemo/Prefabs/ArtBattle/CaveEnvironment_2_5D.prefab" ||
+                    stage.assetPath == "Assets/FightDemo/Prefabs/ArtBattle/Cave_NormalEnvironment_2_5D.prefab" ||
                     stage.assetPath == "Assets/FightDemo/Prefabs/ArtBattle/CaveStructureSample.prefab";
             string path = SceneManager.GetActiveScene().path;
             return path == "Assets/FightDemo/Scenes/Art2_FightScene.unity" ||

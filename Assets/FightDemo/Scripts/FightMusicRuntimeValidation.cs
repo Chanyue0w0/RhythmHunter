@@ -30,6 +30,7 @@ namespace RhythmHunter.FightDemo
         Keyboard testKeyboard;
         double releaseInputAt;
         readonly List<string> notes = new();
+        readonly HashSet<FightBossRhythmChart.Note> submittedNotes = new();
         readonly HashSet<double> submitted = new();
         float[] openingMix;
         double nextOpeningSample;
@@ -371,8 +372,8 @@ namespace RhythmHunter.FightDemo
                 foreach(var note in chart.notes)
                 {
                     double target=note.EffectiveBeat(clock.MillisecondsPerBeat,rhythm.CurrentBeat,raw-start);
-                    if(!submitted.Contains(note.arrivalBeat) && rhythm.CurrentBeat>=target-.10 && rhythm.CurrentBeat<target+.12)
-                    {submitted.Add(note.arrivalBeat);fight.SubmitHeroCommand((FightInputRouter.HeroCommand)note.lane);}
+                    if(!submittedNotes.Contains(note) && rhythm.CurrentBeat>=target-.10 && rhythm.CurrentBeat<target+.12)
+                    {submittedNotes.Add(note);fight.SubmitHeroCommand((FightInputRouter.HeroCommand)note.lane);}
                 }
             }
             var finale=fight.GetComponent<FightBossGemFinale>();

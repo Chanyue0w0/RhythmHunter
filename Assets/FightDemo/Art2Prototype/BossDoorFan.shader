@@ -25,7 +25,7 @@ Shader "RhythmHunter/Art2/BossDoorFan"
             half4 _Color;
             float4 _DoorLightPosition, _DoorLightForward, _DoorCone, _FireMotion;
             // Start/end width, revealed length, edge feather. Zero keeps entrance lighting unchanged.
-            float4 _ChartGeometry;
+            float4 _ChartGeometry, _LaneEdges, _LanePulse, _LaneGold;
             CBUFFER_END
             struct A { float3 positionOS:POSITION; float2 uv:TEXCOORD0; };
             struct V { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float3 positionWS:TEXCOORD1; float2 chartPosition:TEXCOORD2; };
@@ -81,7 +81,10 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                     }
                 LIGHT_LOOP_END
                 #endif
-                return half4(_Color.rgb*weight*shadow,0);
+                float2 split=lerp(_LaneEdges.xy,_LaneEdges.zw,uv.y);
+                float pulse=i.chartPosition.x<split.x ? _LanePulse.x :
+                    (i.chartPosition.x<split.y ? _LanePulse.y : _LanePulse.z);
+                return half4((_Color.rgb*shadow+_LaneGold.rgb*pulse)*weight,0);
             }
             ENDHLSL
         }

@@ -58,6 +58,11 @@ namespace RhythmHunter.FightDemo
         }
 
         public InputActionAsset FightControls => fightControls;
+        internal bool IsLaneHeld(int lane)
+        {
+            InputAction action = lane switch { 0 => tankAction, 1 => supportAction, 2 => damageAction, _ => null };
+            return isActiveAndEnabled && action != null && action.IsPressed();
+        }
         public bool IsConfigured => tankAction != null && supportAction != null &&
                                     damageAction != null && ultimateAction != null;
 

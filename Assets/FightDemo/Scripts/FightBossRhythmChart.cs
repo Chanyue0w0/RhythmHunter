@@ -12,6 +12,11 @@ namespace RhythmHunter.FightDemo
         {
             [Min(0)] public int arrivalBeat;
             public Lane lane;
+            public bool counter;
+            [Tooltip("Gold hold pulses, including the head. One pulse every half beat.")]
+            [Range(1, 32)] public int holdTicks;
+            public int TickCount => counter ? Mathf.Clamp(holdTicks, 1, 32) : 1;
+            public double Duration => (TickCount - 1) * .5;
             [Tooltip("Positive = later, negative = earlier. Song milliseconds, separate from input calibration.")]
             public float offsetMs;
             public bool useFreeTime;
@@ -40,13 +45,17 @@ namespace RhythmHunter.FightDemo
         public bool ValidateTiming(double msPerBeat, double currentBeat, double sectionTimeMs, double windowMs, out string error)
         {
             if (!Validate(out error)) return false;
-            var times = new List<double>();
-            foreach (var note in notes) times.Add(note.EffectiveBeat(msPerBeat, currentBeat, sectionTimeMs));
+            var times = new List<(double start, double end)>();
+            foreach (var note in notes)
+            {
+                double start = note.EffectiveBeat(msPerBeat, currentBeat, sectionTimeMs);
+                times.Add((start, start + note.Duration));
+            }
             times.Sort();
             for (int i = 0; i < times.Count; i++)
             {
-                if (times[i] < 0 || (i > 0 && Math.Abs(times[i] - times[i - 1]) * msPerBeat < .001))
-                { error = "Arrival precedes Normal_End or exactly coincides with another note. Simultaneous keys are not supported."; return false; }
+                if (times[i].start < 0 || (i > 0 && (times[i].start - times[i - 1].end) * msPerBeat < .001))
+                { error = "Arrival precedes Normal_End or overlaps a note or hold. Simultaneous keys are not supported."; return false; }
             }
             return true;
         }

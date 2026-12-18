@@ -29,7 +29,10 @@ namespace RhythmHunter.FightDemo
             foreach (var entry in originalLayers)
                 if (entry.Key) entry.Key.layer = isolated ? 31 : entry.Value;
         }
+        private static readonly int PopupGold = Shader.PropertyToID("_PopupGold");
         private static readonly int PopupOpacity = Shader.PropertyToID("_PopupOpacity");
+        internal bool Gold { get; set; }
+        static readonly Color CounterColor = new(1f, .82f, .25f);
         private MaterialPropertyBlock opacityProperties;
         private void SetOpacity(SpriteRenderer renderer, Color original, float alpha)
         {
@@ -39,6 +42,7 @@ namespace RhythmHunter.FightDemo
                 opacityProperties ??= new MaterialPropertyBlock();
                 renderer.GetPropertyBlock(opacityProperties);
                 opacityProperties.SetFloat(PopupOpacity, alpha);
+                opacityProperties.SetFloat(PopupGold, Gold ? 1 : 0);
                 renderer.SetPropertyBlock(opacityProperties);
             }
             else
@@ -111,7 +115,8 @@ namespace RhythmHunter.FightDemo
                 main.startLifetime = lifetime;
                 if (glyph.renderers[i] != null) glyph.renderers[i].sortingOrder = sortingOrder;
                 particles.Play(false);
-                particles.Emit(1);
+                if (Gold) particles.Emit(new ParticleSystem.EmitParams { startColor = CounterColor }, 1);
+                else particles.Emit(1);
             }
         }
 

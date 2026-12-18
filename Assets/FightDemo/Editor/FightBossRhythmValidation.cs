@@ -18,6 +18,7 @@ namespace RhythmHunter.FightDemoEditor
         static int step;
         static string mode, progress;
         static FightBossRhythmChart chart;
+        static readonly HashSet<(FightBossRhythmChart.Note, int)> submittedNotes = new();
         static HashSet<int> submitted = new();
         static bool captured, pauseChecked;
         static double pauseUntil;
@@ -56,7 +57,9 @@ namespace RhythmHunter.FightDemoEditor
                     chart = AssetDatabase.LoadAssetAtPath<FightBossRhythmChart>("Assets/FightDemo/Levels/GoblinKing_PhaseTwo_Chart.asset");
                     if (mode == "audio") { chart = ScriptableObject.CreateInstance<FightBossRhythmChart>(); chart.GeneratePrototype(); Set(battle, "chart", chart); }
                     Check(chart && chart.Validate(out _), "Chart invalid");
-                    Check(chart.notes.Select(n => n.arrivalBeat).Distinct().Count() == chart.notes.Count, "Simultaneous notes");
+                    double chartMs = fight.BeatClock.MillisecondsPerBeat;
+                    if (chartMs <= 0) chartMs = 60000d / 121; // Ritual Slam before FMOD's first timing anchor.
+                    Check(chart.ValidateTiming(chartMs, 0, 0, 0, out _), "Simultaneous notes");
                     var duplicate = UnityEngine.Object.Instantiate(chart); duplicate.notes.Add(duplicate.notes[0]);
                     Check(!duplicate.Validate(out _), "Duplicate beat allowed"); UnityEngine.Object.Destroy(duplicate);
                     if (mode == "offset")
@@ -65,7 +68,9 @@ namespace RhythmHunter.FightDemoEditor
                         double ms = fight.BeatClock.MillisecondsPerBeat;
                         for (int i = 0; i < chart.notes.Count; i++)
                         {
-                            var n = chart.notes[i]; n.offsetMs = i < 4 ? (i % 2 == 0 ? 180 : -180) : (i % 2 == 0 ? 50 : -50);
+                            var n = chart.notes[i];
+                            if (n.counter) continue;
+                            n.offsetMs = i < 4 ? (i % 2 == 0 ? 180 : -180) : (i % 2 == 0 ? 50 : -50);
                             if (i % 3 == 0) { n.useFreeTime = true; n.timeSeconds = n.arrivalBeat * ms / 1000; }
                             chart.notes[i] = n;
                         }
@@ -107,9 +112,11 @@ namespace RhythmHunter.FightDemoEditor
                         fight.BeatClock.TryGetMarkerPosition("Normal_End", out int start);
                         foreach (var note in chart.notes.Skip(1))
                         {
+                            if (mode == "counter-miss" && note.counter) continue;
                             double target = note.EffectiveBeat(fight.BeatClock.MillisecondsPerBeat, battle.CurrentBeat, raw - start);
-                            if (!submitted.Contains(note.arrivalBeat) && battle.CurrentBeat >= target - .14 && battle.CurrentBeat < target + .15)
-                            { submitted.Add(note.arrivalBeat); fight.SubmitHeroCommand((FightInputRouter.HeroCommand)note.lane); }
+                            for (int tick = 0; tick < note.TickCount; tick++, target += .5)
+                                if (battle.CurrentBeat >= target - .14 && battle.CurrentBeat < target + .15 && submittedNotes.Add((note, tick)))
+                                    fight.SubmitHeroCommand((FightInputRouter.HeroCommand)note.lane);
                         }
                         if (battle.CurrentBeat >= 14 && battle.CurrentBeat < 14.2 && !submitted.Contains(-1))
                         {
@@ -137,8 +144,13 @@ namespace RhythmHunter.FightDemoEditor
                     else
                     {
                         Check(fight.BattleWon, "Survival did not win");
-                        Check(battle.MissedNotes == 1 && battle.Hits == chart.notes.Count - 1, "Wrong hit/miss totals: " + progress);
-                        Check(Math.Abs(fight.PartyArmor - (initialArmor - 1)) < .001 && fight.PartyHp == initialHp, "Miss was not exactly one armor-first damage");
+                        int counters = chart.notes.Where(n => n.counter).Sum(n => n.TickCount);
+                        int missedCounters = mode == "counter-miss" ? counters : 0;
+                        Check(battle.CounterMisses == missedCounters && battle.CounterHits == counters - missedCounters, "Wrong counter totals");
+                        Check(battle.MissedNotes == 1 && battle.Hits == chart.notes.Sum(n => n.TickCount) - 1 - missedCounters, "Wrong hit/miss totals: " + progress);
+                        Check(Math.Abs(fight.PartyArmor - Math.Max(0, initialArmor - 1)) < .001 &&
+                              Math.Abs(fight.PartyHp - (initialHp - Math.Max(0, 1 - initialArmor))) < .001,
+                              "Only the ordinary miss should cost one point");
                         Check(fight.RosterManager.ActiveEnemies.All(x => !x || x.ActorInstance == null), "Boss not removed after outro");
                         Check(battle.CreatedVisuals <= 16, "Visual pool grew unexpectedly");
                     }
@@ -218,7 +230,7 @@ namespace RhythmHunter.FightDemoEditor
         }
         static void Finish()
         {
-            File.Delete(Request); step = 0; deadline = pauseUntil = 0; captured = pauseChecked = false; submitted.Clear();
+            File.Delete(Request); step = 0; deadline = pauseUntil = 0; captured = pauseChecked = false; submitted.Clear(); submittedNotes.Clear();
             EditorApplication.isPlaying = false;
         }
     }

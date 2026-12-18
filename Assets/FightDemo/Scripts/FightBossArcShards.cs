@@ -14,7 +14,7 @@ namespace RhythmHunter.FightDemo
             public Vector3 origin, right, up;
             public Vector2 velocity;
             public float age, lifetime, size, spin;
-            public bool spark;
+            public bool spark, gold;
         }
 
         private readonly Piece[] pieces = new Piece[Capacity];
@@ -38,6 +38,28 @@ namespace RhythmHunter.FightDemo
             renderer.receiveShadows = false;
             renderer.sortingOrder = -1;
             renderer.enabled = false;
+        }
+
+        // A compact radial flash at the boss, with no particles travelling along the lanes.
+        public void CounterImpact(Vector3 center, Transform camera)
+        {
+            var root = renderer.transform;
+            renderer.sortingOrder = 2;
+            for (int i = 0; i < 14; i++)
+            {
+                float angle = i * (2 * Mathf.PI / 14) + .18f;
+                pieces[cursor] = new Piece
+                {
+                    origin = root.InverseTransformPoint(center),
+                    right = root.InverseTransformVector(camera.right),
+                    up = root.InverseTransformVector(camera.up),
+                    velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (i % 2 == 0 ? 11 : 7),
+                    lifetime = .13f + .02f * (i % 3), size = .042f, spark = true, gold = true
+                };
+                cursor = (cursor + 1) % Capacity;
+            }
+            renderer.enabled = true;
+            Tick(0);
         }
 
         public void Burst(Transform arc, Transform camera)
@@ -89,7 +111,7 @@ namespace RhythmHunter.FightDemo
                 Vector3 y = (p.up * Mathf.Cos(rotation) - p.right * Mathf.Sin(rotation)) * size;
                 if (p.spark)
                 {
-                    Quad(center, x * (1 + 6 * (1 - t)), y, new Color32(241, 190, 255, 255));
+                    Quad(center, x * (1 + 6 * (1 - t)), y, p.gold ? (t < .32f ? new Color32(255, 251, 193, 255) : new Color32(255, 183, 26, 255)) : new Color32(241, 190, 255, 255));
                     continue;
                 }
                 Quad(center, x * 1.3f, y, new Color32(27, 12, 43, 255));
