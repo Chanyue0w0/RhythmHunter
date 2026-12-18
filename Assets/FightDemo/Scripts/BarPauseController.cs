@@ -51,22 +51,37 @@ namespace RhythmHunter.FightDemo
                 label.rectTransform.pivot = new Vector2(.5f,.5f);
                 return label;
             }
-            void Button(string title, int x, int y, int width, UnityEngine.Events.UnityAction action)
+            Button AddButton(string title, int x, int y, int width, UnityEngine.Events.UnityAction action)
             {
                 var button = FightMenuUi.Button(panel,title,new Vector2(x,-y),new Vector2(width,46),font,action);
                 ((RectTransform)button.transform).pivot = new Vector2(.5f,.5f);
                 button.image.color = new Color(.35f,.21f,.15f);
+                return button;
             }
             Label("對拍酒館", 43, 30).color = new Color(1,.8f,.46f);
-            Button("繼續遊戲",230,103,360,() => Pause(false));
-            Button("出征與教學",230,161,360,EnterBattle);
+            var resume = AddButton("繼續遊戲",230,103,360,() => Pause(false));
+            var depart = AddButton("出征與教學",230,161,360,EnterBattle);
             volume = Label("",224,19);
-            Button("音量 − 5%",137,269,174,() => Adjust(-.05f));
-            Button("音量 ＋ 5%",323,269,174,() => Adjust(.05f));
-            Button("酒館功能",137,342,174,() => { Pause(false); hub.Services(); });
-            Button("離開遊戲",323,342,174,Quit);
+            var quieter = AddButton("音量 − 5%",137,269,174,() => Adjust(-.05f));
+            var louder = AddButton("音量 ＋ 5%",323,269,174,() => Adjust(.05f));
+            var services = AddButton("酒館功能",137,342,174,() => { Pause(false); hub.Services(); });
+            var quit = AddButton("離開遊戲",323,342,174,Quit);
             Label("ESC / START 繼續　方向鍵選擇　空白 / A 確認",428,16);
-            overlay.AddComponent<FightMenuNavigation>();
+            var nav = overlay.AddComponent<FightMenuNavigation>();
+            nav.SingleStepLinks = true;
+            nav.InitialFocus = resume;
+            void Pair(Button from, Vector2 direction, Button to)
+            {
+                nav.Link(from,direction,to);
+                nav.Link(to,-direction,from);
+            }
+            Pair(resume,Vector2.down,depart);
+            Pair(depart,Vector2.down,quieter);
+            nav.Link(louder,Vector2.up,depart);
+            Pair(quieter,Vector2.right,louder);
+            Pair(quieter,Vector2.down,services);
+            Pair(louder,Vector2.down,quit);
+            Pair(services,Vector2.right,quit);
             overlay.SetActive(false);
         }
 

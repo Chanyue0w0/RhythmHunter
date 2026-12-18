@@ -14,6 +14,8 @@ namespace RhythmHunter.FightDemo
         public bool Ready { get; set; } = true;
         public bool Armed { get; private set; }
         public Button InitialFocus { get; set; }
+        // For short menus: use only Link targets, one step per press or stick deflection.
+        public bool SingleStepLinks { get; set; }
         System.Collections.Generic.Dictionary<(Button,Vector2),Button> links;
         public void Link(Button from,Vector2 direction,Button to)
         {
@@ -37,6 +39,7 @@ namespace RhythmHunter.FightDemo
         void OnEnable()
         {
             EnsureGroup();
+            stickHeld = false;
             Armed = false;
             releasedFrame = -1;
             group.interactable = false;
@@ -63,6 +66,12 @@ namespace RhythmHunter.FightDemo
             {
                 if (!Eligible(button)) continue;
                 if (!first) first = button;
+                if (SingleStepLinks)
+                {
+                    // Leave native pointer and submit enabled, but do not let UI auto-repeat the move.
+                    button.navigation = new Navigation { mode = Navigation.Mode.Explicit };
+                    continue;
+                }
                 button.navigation = new Navigation { mode = Navigation.Mode.Explicit,
                     selectOnUp = Nearest(button, Vector2.up), selectOnDown = Nearest(button, Vector2.down),
                     selectOnLeft = Nearest(button, Vector2.left), selectOnRight = Nearest(button, Vector2.right) };
@@ -119,6 +128,7 @@ namespace RhythmHunter.FightDemo
         {
             if (links!=null && links.TryGetValue((source,direction),out var target) && Eligible(target))
                 return target;
+            if (SingleStepLinks) return null;
             Button nearest = null; float best = float.PositiveInfinity;
             foreach (var candidate in buttons)
             {
