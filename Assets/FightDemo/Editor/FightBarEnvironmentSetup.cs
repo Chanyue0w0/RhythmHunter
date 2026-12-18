@@ -293,9 +293,9 @@ namespace RhythmHunter.FightDemoEditor
             void Seating(string side, int x, int y)
             {
                 var group = Group("Seating " + side);
-                HeavyProp(group, "chair_left", x, y, "_" + side);
+                HeavyProp(group, "chair_left", x + 20, y - 20, "_" + side);
                 HeavyProp(group, "table", x + 84, y, "_" + side);
-                HeavyProp(group, "chair_right", x + 240, y, "_" + side);
+                HeavyProp(group, "chair_right", x + 220, y - 20, "_" + side);
             }
             Seating("Far", 644, 396);
             Seating("Near", 224, 484);

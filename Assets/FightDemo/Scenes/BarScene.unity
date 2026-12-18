@@ -290,14 +290,34 @@ MonoBehaviour:
     width: 92
     height: 73
   - serializedVersion: 2
-    x: 619
-    y: 443
-    width: 355
+    x: 639
+    y: 423
+    width: 104
     height: 70
   - serializedVersion: 2
-    x: 199
+    x: 719
+    y: 443
+    width: 155
+    height: 70
+  - serializedVersion: 2
+    x: 851
+    y: 423
+    width: 103
+    height: 70
+  - serializedVersion: 2
+    x: 219
+    y: 511
+    width: 104
+    height: 70
+  - serializedVersion: 2
+    x: 299
     y: 531
-    width: 355
+    width: 155
+    height: 70
+  - serializedVersion: 2
+    x: 431
+    y: 511
+    width: 103
     height: 70
 --- !u!4 &405509300
 Transform:

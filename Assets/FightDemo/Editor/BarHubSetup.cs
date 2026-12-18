@@ -22,7 +22,7 @@ namespace RhythmHunter.FightDemo.Editor
                 catalog.heroes = new[] {
                     new BarHubCatalog.Hero { introduction = "艾力克斯揮舞長劍，跟著節拍接連斬擊。留意下一拍的時機，蓄力後再打出重擊。" },
                     new BarHubCatalog.Hero { introduction = "瑞緹絲和史萊姆路克是形影不離的搭檔。路克能替隊友擋下攻擊，還能用黏液削弱敵人。", feet = new Vector2(456,416), scale = .33f, flip = true },
-                    new BarHubCatalog.Hero { introduction = "死亡比利擅長從遠處鎖定獵物。他隨節拍旋轉手槍充能，再發射能量彈追擊。", feet = new Vector2(1024,468), scale = .51f }
+                    new BarHubCatalog.Hero { introduction = "死亡比利擅長從遠處鎖定獵物。他隨節拍旋轉手槍充能，再發射能量彈追擊。", feet = new Vector2(1090,310), scale = .51f }
                 };
             }
             catalog.chapters = new[] { Load<FightChapterDefinition>("Levels/Chapter01.asset"), Load<FightChapterDefinition>("Levels/Chapter02.asset") };
@@ -40,24 +40,24 @@ namespace RhythmHunter.FightDemo.Editor
                 if (i > 0) hero.idle = Enumerable.Range(1, 3).Select(n =>
                     AssetDatabase.LoadAllAssetsAtPath(Root + "Arts/角色/" + frames[i] + n + ".png").OfType<Sprite>().First()).ToArray();
             }
-            AddGuest(catalog, "Dwarf", "dwarf", new Vector2(210,445), .37f,
-                "這位矮人正在酒桶旁歇腳，頭盔上的金角隨著節拍輕輕晃動。");
-            AddGuest(catalog, "Alchemist", "herbalist", new Vector2(748,350), .37f,
-                "煉金術師盯著玻璃管裡的氣泡，輕聲數著拍子。\n「等到第四拍再加一滴，這次應該就不會冒煙了。」");
+            AddGuest(catalog, "Dwarf", "dwarf", new Vector2(700,375), .37f,
+                "這位矮人正在吧檯旁歇腳，頭盔上的金角隨著節拍輕輕晃動。");
+            AddGuest(catalog, "Alchemist", "herbalist", new Vector2(210,445), .37f,
+                "煉金術師盯著玻璃管裡的氣泡，輕聲數著拍子。\n「等到第四拍再加一滴，這次應該就不會冒煙了。」", flip: true);
             if (create) AssetDatabase.CreateAsset(catalog, path);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
         }
 
         static void AddGuest(BarHubCatalog catalog, string prefabName, string portraitName,
-            Vector2 feet, float scale, string introduction)
+            Vector2 feet, float scale, string introduction, bool flip = false)
         {
             var prefab = Load<GameObject>("Prefabs/ArtBattle/" + prefabName + ".prefab");
             var definition = prefab.GetComponent<FightCharacterDefinition>();
             var guest = catalog.guests.FirstOrDefault(h => h.prefab == definition);
             if (guest == null)
             {
-                guest = new BarHubCatalog.Hero { feet = feet, scale = scale, introduction = introduction };
+                guest = new BarHubCatalog.Hero { feet = feet, scale = scale, flip = flip, introduction = introduction };
                 catalog.guests = catalog.guests.Append(guest).ToArray();
             }
             guest.prefab = definition;

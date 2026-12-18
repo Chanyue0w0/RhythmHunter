@@ -52,14 +52,14 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 5d1f531a40cd8274fb1f907658adfc9c, type: 3}
     - {fileID: 21300000, guid: 9fabf38bc5c172e458f3bf2981ca567d, type: 3}
     - {fileID: 21300000, guid: 0696a4751759f0a4c953a9de9d04cf65, type: 3}
-    feet: {x: 1024, y: 468}
+    feet: {x: 1090, y: 310}
     scale: 0.51
     flip: 0
     pivotAtFeet: 0
   guests:
   - prefab: {fileID: 5101759564044618693, guid: 9e06583e449c435c97c532695833d3a6, type: 3}
     guideIndex: 5
-    introduction: "\u9019\u4F4D\u77EE\u4EBA\u6B63\u5728\u9152\u6876\u65C1\u6B47\u8173\uFF0C\u982D\u76D4\u4E0A\u7684\u91D1\u89D2\u96A8\u8457\u7BC0\u62CD\u8F15\u8F15\u6643\u52D5\u3002"
+    introduction: "\u9019\u4F4D\u77EE\u4EBA\u6B63\u5728\u5427\u6AAF\u65C1\u6B47\u8173\uFF0C\u982D\u76D4\u4E0A\u7684\u91D1\u89D2\u96A8\u8457\u7BC0\u62CD\u8F15\u8F15\u6643\u52D5\u3002"
     frontPassive:
     middlePassive:
     backPassive:
@@ -67,7 +67,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 24f1b8afb3a0e954e8cc808f04c6e278, type: 3}
     - {fileID: 21300000, guid: 6a5ed58a72fb6674ea69c1062426eda4, type: 3}
     - {fileID: 21300000, guid: 664f30c6a6b0b9c4e806dddd0c9fa111, type: 3}
-    feet: {x: 210, y: 445}
+    feet: {x: 700, y: 375}
     scale: 0.37
     flip: 0
     pivotAtFeet: 1
@@ -81,9 +81,9 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 6d6552c54d5879343865bf321cd4aeeb, type: 3}
     - {fileID: 21300000, guid: 965de6e5858accd49b34669a527ac448, type: 3}
     - {fileID: 21300000, guid: c6dc3518b2e74b24fb29e612361eb2bc, type: 3}
-    feet: {x: 748, y: 350}
+    feet: {x: 210, y: 445}
     scale: 0.37
-    flip: 0
+    flip: 1
     pivotAtFeet: 1
   outline: {fileID: 2100000, guid: cb63bbc9c9180bb4ca60360e62ebd253, type: 2}
   shadow: {fileID: 2100000, guid: fd15e0aabc714c78b06288c1bbd710f8, type: 2}

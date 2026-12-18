@@ -26,8 +26,9 @@ namespace RhythmHunter.FightDemo
             new Rect(60, 330, 110, 24),   // front barrel
             new Rect(204, 212, 516, 151), // counter
             new Rect(230, 312, 92, 73), new Rect(406, 312, 92, 73), new Rect(566, 312, 92, 73),
-            new Rect(619, 443, 355, 70),  // rear seating
-            new Rect(199, 531, 355, 70)   // front seating
+            // Left chair, table, right chair. Chairs sit slightly behind the table.
+            new Rect(639, 423, 104, 70), new Rect(719, 443, 155, 70), new Rect(851, 423, 103, 70),
+            new Rect(219, 511, 104, 70), new Rect(299, 531, 155, 70), new Rect(431, 511, 103, 70)
         };
 
         Vector2 feet;
