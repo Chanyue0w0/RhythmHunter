@@ -20,7 +20,10 @@ namespace RhythmHunter.FightDemo
             if (brokenShieldLiquid) brokenShieldLiquid.ReleaseShell();
             brokenShieldLiquid = null;
             shieldVisuals.RemoveAll(x => !x);
-            if (effect) shieldVisuals.Add(effect);
+            if (!effect) return;
+            var fade = effect.GetComponent<FightShieldFade>() ?? effect.AddComponent<FightShieldFade>();
+            fade.TrackAppearance(CombatController);
+            shieldVisuals.Add(effect);
         }
         internal void BreakShieldVisuals()
         {

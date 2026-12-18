@@ -324,11 +324,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6dea60921a790784ab0beb6559968f73, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightHitFlashController
-  flashEnabled: 0
-  durationSeconds: 0.1
+  flashEnabled: 1
+  durationSeconds: 0.06
   flashColor: {r: 1, g: 1, b: 1, a: 1}
-  flashStrength: 0.35
-  mode: 1
+  flashStrength: 0.72
+  recoilDistance: 0.045
+  recoilSeconds: 0.14
+  mode: 0
   sweepWidth: 0.35
   targets:
   - {fileID: 5838164951133039637}

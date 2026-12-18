@@ -14,6 +14,8 @@ namespace RhythmHunter.FightDemo
         [SerializeField, Range(0f, 1f)] private float flashStrength = .35f;
         [SerializeField] private FlashMode mode = FlashMode.WholeSprite;
         [SerializeField, Range(.05f, 1f)] private float sweepWidth = .35f;
+        [SerializeField, Min(0)] private float recoilDistance = .11f;
+        [SerializeField, Min(.01f)] private float recoilSeconds = .14f;
         [Tooltip("Only these sprite parts flash; do not include shadows, particles or status icons.")]
         [SerializeField] private SpriteRenderer[] targets;
         [Tooltip("Optional. Right-to-left follows this camera; otherwise uses Camera.main.")]
@@ -23,6 +25,9 @@ namespace RhythmHunter.FightDemo
         private MaterialPropertyBlock properties;
         private FightUnitSlot slot;
         private float elapsed;
+        private long lastImpactBeat = long.MinValue;
+        private int impactFrame = -1;
+        private float recoilX;
         private bool presentationFlash;
         private float presentationStrength, presentationDuration;
         public void TriggerPresentationFlash(float strength, float seconds)
@@ -34,6 +39,7 @@ namespace RhythmHunter.FightDemo
         }
         public bool IsFlashing { get; private set; }
         private static readonly int Amount = Shader.PropertyToID("_FlashAmount");
+        private static readonly int Offset = Shader.PropertyToID("_HitOffsetX");
         private static readonly int Tint = Shader.PropertyToID("_FlashColor");
         private static readonly int Sweep = Shader.PropertyToID("_FlashSweep");
         private static readonly int Axis = Shader.PropertyToID("_FlashAxis");
@@ -58,7 +64,27 @@ namespace RhythmHunter.FightDemo
         }
         private void OnDamage(FightUnitSlot unit, FightUnitSlot.DamageKind kind)
         {
-            if (unit.Team == FightUnitSlot.UnitTeam.Enemy && unit.CurrentHp > 0) TriggerFlash();
+            if (!flashEnabled || unit.Team != FightUnitSlot.UnitTeam.Enemy ||
+                kind == FightUnitSlot.DamageKind.DamageOverTime || presentationFlash) return;
+            var fight = unit.CombatController;
+            if (fight && fight.BossPhaseTwoActive) return;
+            var clock = fight ? fight.BeatClock : null;
+            // Group by impact time on this enemy, never by the original attack's input beat.
+            if (clock && clock.TryGetBeatPosition(out long beat,out _))
+            {
+                if (lastImpactBeat == beat) return;
+                lastImpactBeat = beat;
+            }
+            else if (impactFrame == Time.frameCount) return;
+            TriggerFlash();
+            if (!IsFlashing) return;
+            impactFrame = Time.frameCount;
+            // Rest and death animations already displace the model. Do not stack a second hop.
+            if (unit.CurrentHp > 0 && !unit.RestHitHopActive && !unit.BossPhaseOneTired)
+            {
+                float direction = fight && fight.TankSlot && unit.transform.position.x > fight.TankSlot.transform.position.x ? 1 : -1;
+                recoilX = direction * recoilDistance;
+            }
         }
         private void OnHealthChanged(FightUnitSlot unit, float hp, float maximum)
         { if (hp <= 0) ClearFlash(); }
@@ -91,18 +117,19 @@ namespace RhythmHunter.FightDemo
         }
         private void LateUpdate()
         {
-            if (!IsFlashing) return;
+            if (!IsFlashing && recoilX==0) return;
             if (!flashEnabled&&!presentationFlash) { ClearFlash(); return; }
             var fight = slot ? slot.CombatController : null;
             if (fight && (fight.IsPaused || fight.TimingCalibrationActive || (fight.BeatClock && fight.BeatClock.IsPaused))) return;
-            Advance(Time.deltaTime);
+            if (impactFrame != Time.frameCount) Advance(Time.deltaTime);
         }
         private void Advance(float seconds)
         {
             elapsed += Mathf.Max(0, seconds);
             float duration=presentationFlash?presentationDuration:durationSeconds;
-            if (elapsed >= Mathf.Max(.001f, duration)) { ClearFlash(); return; }
-            ApplyFlash(elapsed / Mathf.Max(.001f, duration));
+            IsFlashing = elapsed < Mathf.Max(.001f,duration);
+            if (!IsFlashing && (recoilX==0 || elapsed>=recoilSeconds)) { ClearFlash(); return; }
+            ApplyFlash(Mathf.Clamp01(elapsed / Mathf.Max(.001f, duration)));
         }
         private void ApplyFlash(float progress)
         {
@@ -125,12 +152,15 @@ namespace RhythmHunter.FightDemo
                 }
             bool sweep = !presentationFlash&&mode == FlashMode.RightToLeft && minimum <= maximum;
             Vector4 sweepData = sweep ? new Vector4(minimum, maximum, progress, sweepWidth) : Vector4.zero;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f,recoilSeconds));
+            float kick = t < .2f ? 1-Mathf.Pow(1-t*5,3) : 1-Mathf.SmoothStep(0,1,(t-.2f)/.8f);
             foreach (var renderer in activeTargets)
             {
                 if (!renderer) continue;
                 // Merge only our properties; preserve animation texture, silhouette, focus and lighting blocks.
                 renderer.GetPropertyBlock(properties);
-                properties.SetFloat(Amount, presentationFlash?presentationStrength:Mathf.Clamp01(flashStrength));
+                properties.SetFloat(Amount, !IsFlashing ? 0 : presentationFlash ? presentationStrength : Mathf.Clamp01(flashStrength));
+                properties.SetFloat(Offset, recoilX*kick);
                 properties.SetColor(Tint, presentationFlash?Color.white:flashColor);
                 properties.SetVector(Sweep, sweepData);
                 properties.SetVector(Axis, right);
@@ -145,14 +175,18 @@ namespace RhythmHunter.FightDemo
                     if (!renderer) continue;
                     renderer.GetPropertyBlock(properties);
                     properties.SetFloat(Amount, 0);
+                    properties.SetFloat(Offset, 0);
                     renderer.SetPropertyBlock(properties);
                 }
             activeTargets.Clear(); IsFlashing = false; elapsed = 0;presentationFlash=false;
+            recoilX = 0;
         }
         private void OnDisable()
         {
             if (slot) { slot.DamageConfirmed -= OnDamage; slot.HealthChanged -= OnHealthChanged; }
             slot = null;
+            lastImpactBeat = long.MinValue;
+            impactFrame = -1;
             ClearFlash();
         }
     }

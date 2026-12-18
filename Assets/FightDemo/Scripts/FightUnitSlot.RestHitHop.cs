@@ -12,6 +12,7 @@ namespace RhythmHunter.FightDemo
         [SerializeField, Range(.01f, .5f)] private float restHitHopBeats = .5f;
         [SerializeField, Min(0)] private float restHitShakeDistance = .015f;
         private bool restHitHopActive;
+        internal bool RestHitHopActive => restHitHopActive;
         private bool deathPresentationStarted;
         private float hitReactionCooldownRemaining;
         private int hitReactionCooldownStartedFrame = -1;

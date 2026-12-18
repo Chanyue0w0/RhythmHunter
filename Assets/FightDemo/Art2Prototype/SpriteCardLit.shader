@@ -6,6 +6,7 @@ Shader "RhythmHunter/Art2/SpriteCardLit"
         [PerRendererData] _EntranceSilhouette ("Boss Entrance Silhouette", Range(0,1)) = 0
         [PerRendererData] _EntranceReveal ("Boss Entrance Reveal", Range(0,1)) = 1
         [PerRendererData] _FlashAmount ("Hit Flash Amount", Range(0,1)) = 0
+        [PerRendererData] _HitOffsetX ("Hit recoil in world units", Float) = 0
         [PerRendererData] _FlashColor ("Hit Flash Color", Color) = (1,1,1,1)
         [PerRendererData] _FlashSweep ("Hit Flash: Min X / Max X / Progress / Width (0 = whole)", Vector) = (0,1,0,0)
         [PerRendererData] _FlashAxis ("Hit Flash Camera Right", Vector) = (1,0,0,0)
@@ -52,6 +53,7 @@ Shader "RhythmHunter/Art2/SpriteCardLit"
                 half _FlashAmount;
                 half4 _FlashColor;
                 float4 _FlashSweep, _FlashAxis;
+                float _HitOffsetX;
             CBUFFER_END
         ENDHLSL
         Pass
@@ -153,6 +155,7 @@ Shader "RhythmHunter/Art2/SpriteCardLit"
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 float3 positionWS = TransformObjectToWorld(input.positionOS);
+                positionWS.x += _HitOffsetX;
                 float3 normalWS = TransformObjectToWorldNormal(float3(0,0,-1));
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                     float3 lightDirectionWS = normalize(_LightPosition - positionWS);

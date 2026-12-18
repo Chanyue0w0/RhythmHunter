@@ -5,12 +5,17 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightCombatController
     {
-        private void PlayGuardProjectileVisual(FightUnitSlot actor, bool skill, FightUnitSlot receiver, System.Func<bool> shieldValid = null)
+        private void PlayGuardProjectileVisual(FightUnitSlot actor, bool skill, FightUnitSlot receiver, MageGuard guard)
         {
-            if (shieldValid != null && !shieldValid()) return;
+            if (guard != null && guard.blocked) return;
+            void Show()
+            {
+                if (guard != null) guard.ShowShield();
+                else actor.PlayGuardAt(skill, receiver);
+            }
             var data = actor.CharacterDefinition;
             if (skill || data == null || data.GuardProjectilePrefab == null || beatClock == null || !beatClock.HasTimingAnchor)
-            { actor.PlayGuardAt(skill, receiver); return; }
+            { Show(); return; }
             receiver = receiver != null ? receiver : actor;
             var from = actor.CastEffectAnchor;
             var root = receiver.ActorInstance != null ? receiver.ActorInstance.transform : receiver.ActorRoot;
@@ -27,7 +32,7 @@ namespace RhythmHunter.FightDemo
                     case FightCharacterDefinition.GuardProjectileAnchor.ActorRoot: to = root; break;
                 }
             if (to == null) to = root;
-            if (from == null || to == null) { actor.PlayGuardAt(skill, receiver); return; }
+            if (from == null || to == null) { Show(); return; }
             int version = rosterVersion;
             var prefab = data.GuardProjectilePrefab;
             // Keep the authored 2.5D orientation/scale, independent of actor-card scale and flips.
@@ -37,8 +42,8 @@ namespace RhythmHunter.FightDemo
             effect.GetComponent<FightCameraFacingEffect>()?.Bind(statusIconCamera != null ? statusIconCamera : Camera.main);
             var projectile = effect.GetComponent<FightBeatProjectile>() ?? effect.AddComponent<FightBeatProjectile>();
             projectile.Initialize(this, to, data.GuardProjectileFlightBeats,
-                () => IsCurrentHero(version, actor) && receiver != null && receiver.HasCharacter && !battleEnded && (shieldValid == null || shieldValid()),
-                () => { if (shieldValid == null || shieldValid()) actor.PlayGuardAt(false, receiver); }, data.GuardProjectileFadeBeats, data.GuardProjectileFinalScale,
+                () => IsCurrentHero(version, actor) && receiver != null && receiver.HasCharacter && !battleEnded && (guard == null || !guard.blocked),
+                Show, data.GuardProjectileFadeBeats, data.GuardProjectileFinalScale,
                 data.GuardProjectileTargetOffset, data.GuardEffectDelayAfterImpactBeats);
         }
 

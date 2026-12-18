@@ -1,12 +1,25 @@
 using System;
 using System.Collections.Generic;
+using RhythmHunter.RhythmDemo;
 using UnityEngine;
 namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightCombatController
     {
         private sealed class MageGuard
-        { public FightUnitSlot actor, receiver; public long start, end; public int version; public bool blocked, suppressRetaliation; }
+        {
+            public FightUnitSlot actor, receiver;
+            public long start, end;
+            public int version;
+            public bool blocked, suppressRetaliation;
+            bool shown;
+            public void ShowShield()
+            {
+                if (shown || !actor || !receiver) return;
+                shown = true;
+                actor.PlayGuardAt(false, receiver);
+            }
+        }
         private sealed class SlimeReduction
         { public FightUnitSlot target; public long until; public float amount, minimum; public GameObject visual; public Vector3 offset; public Transform foot; }
         private readonly List<MageGuard> mageGuards = new();
@@ -16,6 +29,7 @@ namespace RhythmHunter.FightDemo
         {
             if (!UsesEqualBeats || actor.CharacterDefinition == null || !actor.CharacterDefinition.EnableUnusedGuardSlime) return;
             if (mageGuards.Exists(g => g.actor == actor && g.start == beat)) return;
+            AudioPlayer.Play("event:/SoundEffects/InCombat/Mage_Guard_M11", 1f, transform.position);
             mageGuards.Add(new MageGuard { actor = actor, receiver = tankSlot != null ? tankSlot : actor,
                 suppressRetaliation = GetComponent<FightTutorialController>()?.SuppressMageRetaliation == true,
                 start = beat, end = beat + actor.CharacterDefinition.BasicGuardBeats, version = rosterVersion });
@@ -27,6 +41,8 @@ namespace RhythmHunter.FightDemo
                 {
                     // Mark before launching so simultaneous blocked hits cannot fire twice.
                     guard.blocked = true;
+                    // The hit can resolve before the cast animation or its projectile arrives.
+                    guard.ShowShield();
                     if (guard.suppressRetaliation) SpawnShieldLiquidEffect(guard.actor, guard.receiver, null, false);
                     else CastMageRetaliation(guard.actor, guard.receiver);
                 }

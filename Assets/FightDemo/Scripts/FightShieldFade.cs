@@ -19,6 +19,16 @@ namespace RhythmHunter.FightDemo
         float elapsed, duration, holdSeconds;
         bool begun;
         bool held;
+        FightCombatController fight;
+        float remainingBeats;
+        int spawnFrame;
+        internal void TrackAppearance(FightCombatController controller)
+        {
+            fight = controller;
+            owner = GetComponent<FightBattleEffect>();
+            remainingBeats = .5f;
+            spawnFrame = Time.frameCount;
+        }
         public void Hold() { Begin(1); held = true; }
         internal bool TryGetFrame(out Vector3 center, out float radius)
         {
@@ -45,6 +55,9 @@ namespace RhythmHunter.FightDemo
             owner = GetComponent<FightBattleEffect>(); owner?.RetainForFade();
             foreach (var ps in GetComponentsInChildren<ParticleSystem>(true))
             {
+                // An instant guard may break before Unity emits even the first particle.
+                // Capture the formed shield instead of freezing an empty/transparent frame.
+                if (remainingBeats > 0 && ps.time < .12f) ps.Simulate(.12f,false,true,false);
                 ps.Pause(false);
                 var state = new ParticleState { system=ps, particles=new ParticleSystem.Particle[ps.main.maxParticles] };
                 state.count=ps.GetParticles(state.particles); state.colors=new Color32[state.count];
@@ -56,14 +69,22 @@ namespace RhythmHunter.FightDemo
         }
         void LateUpdate()
         {
-            if(!begun)return;
-            foreach(var state in states)if(state.system)state.system.Pause(false);
-            if(owner && owner.Frozen)return;
+            if (begun) foreach(var state in states)if(state.system)state.system.Pause(false);
+            if ((owner && owner.Frozen) || (fight && fight.BeatClock && fight.BeatClock.IsPaused)) return;
+            if (remainingBeats > 0 && Time.frameCount == spawnFrame) return;
             Advance(Time.deltaTime);
         }
         internal void Advance(float seconds)
         {
+            if (remainingBeats>0)
+            {
+                var clock = fight ? fight.BeatClock : null;
+                float beatSeconds = clock && clock.MillisecondsPerBeat>0 ? (float)clock.MillisecondsPerBeat*.001f : .5f;
+                remainingBeats = Mathf.Max(0,remainingBeats-seconds*(clock ? clock.MusicPitch : 1f)/beatSeconds);
+            }
+            if (!begun) return;
             if (!held) elapsed+=Mathf.Max(0,seconds);
+            if (remainingBeats>0) elapsed=Mathf.Min(holdSeconds,elapsed);
             float alpha=1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-holdSeconds)/Mathf.Max(.001f,duration-holdSeconds)));
             foreach(var state in states)
             {

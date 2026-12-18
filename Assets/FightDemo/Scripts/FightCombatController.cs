@@ -764,8 +764,7 @@ namespace RhythmHunter.FightDemo
                     PlayAnimatedHeroUtility(
                         actor,
                         UsesEqualBeats ? animation : FightCharacterCombatAnimator.CombatAnimation.Guard,
-                        () => PlayGuardProjectileVisual(actor, skill, UsesEqualBeats ? tankSlot : actor,
-                            () => mageGuard == null || !mageGuard.blocked),
+                        () => PlayGuardProjectileVisual(actor, skill, UsesEqualBeats ? tankSlot : actor, mageGuard),
                         null);
                     return UsesEqualBeats ? $"{abilityName} blocks one enemy hit on this beat"
                         : $"{abilityName} blocks all damage from the next enemy attack";
