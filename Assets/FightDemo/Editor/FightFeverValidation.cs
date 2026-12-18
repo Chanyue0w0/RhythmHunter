@@ -171,14 +171,15 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 if (step == 5)
                 {
-                    var rhythm = (FightFeverCharge)typeof(FightFeverController).GetField("charge", Flags).GetValue(fever);
-                    if (fever.CurrentPhase == FightFeverController.Phase.Charging && rhythm.Notes.Any(n => !n.Hit && Math.Abs(n.Beat - rhythm.Elapsed) < .025))
+                    if (fever.CurrentPhase == FightFeverController.Phase.Charging && EditorApplication.timeSinceStartup >= nextPress)
                     {
+                        nextPress = EditorApplication.timeSinceStartup + .11;
                         fight.SubmitHeroCommand(FightInputRouter.HeroCommand.TeamSkill);
                         if (fever.Progress > .5f && fever.Progress < .6f) ScreenCapture.CaptureScreenshot("Temp/Fever-charging.png");
                     }
                     if (fever.CurrentPhase == FightFeverController.Phase.Released)
                     {
+                        Check(fever.PerformanceDurationBeats == 5, "Each performer should take five song beats");
                         Check(fever.Progress == 1, "Success logical fill");
                         step++; phaseAt = EditorApplication.timeSinceStartup;
                     }
@@ -317,7 +318,7 @@ namespace RhythmHunter.FightDemoEditor
                             Check(targets.Select((t, i) => Mathf.Abs(t.CurrentHp - (lethal && i == 0 ? 0 : 50)) < .001f).All(x => x), "Each enemy must lose exactly 50 HP (capped at zero)");
                             if (lethal) Check(targets[0].ActorInstance && fight.IsBurstRetainedTarget(targets[0]) && lethalEvents == 1, "Lethal enemy must remain until performance ends, with one defeat event");
                             Check(fever.PerformingHero.CombatAnimator.ActiveAnimation == FightCharacterCombatAnimator.CombatAnimation.OpeningIdle ||
-                                fever.PerformingHero.CombatAnimator.FindSequence("Idle")?.Animation == fever.PerformingHero.CombatAnimator.ActiveAnimation, "Last two beats must be Idle");
+                                fever.PerformingHero.CombatAnimator.FindSequence("Idle")?.Animation == fever.PerformingHero.CombatAnimator.ActiveAnimation, "Last beat must be Idle");
                             Check(fight.GetComponent<FightFeverAfterimagePool>().ActiveCount == 0, "Echoes must return by Idle");
                             ScreenCapture.CaptureScreenshot("Temp/Fever-warrior-idle.png");
                         }
@@ -347,7 +348,7 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 Check(GameObject.Find("Fever Isolated Render Stage") == null, "Render stage leaked");
                 if (UsesLayerValidation) Check(layersAudible,"Layer event produced no audio signal");
-                Finish("PASS: Three ten-beat performances; warrior 50 HP, mage 20 HP, skeleton 20 HP per enemy; three zero-damage bombs, common airborne height, twenty three-target volleys; pause; landing/Idle; mage weaken frozen through skeleton; tutorial victory and next stage. Screenshots saved.");
+                Finish("PASS: Three five-beat performances; warrior 50 HP, mage 20 HP, skeleton 20 HP per enemy; three zero-damage bombs, common airborne height, twenty three-target volleys; pause; landing/Idle; mage weaken frozen through skeleton; tutorial victory and next stage. Screenshots saved.");
             }
             catch (Exception e) { Finish("FAIL: " + e); }
         }

@@ -107,6 +107,7 @@ namespace RhythmHunter.FightDemo
             if (!skeletonBombsThrown && PerformanceElapsedBeats >= skeletonThrowBeat)
             {
                 skeletonBombsThrown = true;
+                PlayFeverSound("Ranger_Spin_A04", .7f);
                 foreach (var target in airborneEnemies)
                 { LaunchSkeletonProjectile(target, skeletonThrowBeat, true); SkeletonBombsThrown++; }
             }
@@ -114,6 +115,7 @@ namespace RhythmHunter.FightDemo
             {
                 double launched = SkeletonFireStart + SkeletonVolleysFired * .2 + skeletonShotOffset;
                 foreach (var target in airborneEnemies) LaunchSkeletonProjectile(target, launched, false);
+                PlayFeverSound(SkeletonVolleysFired % 2 == 0 ? "Ranger_Fire_S03" : "Ranger_Fire_S01", .25f);
                 SkeletonVolleysFired++; pulse = .3f;
             }
             foreach (var enemy in airborneEnemies)
@@ -155,7 +157,7 @@ namespace RhythmHunter.FightDemo
             }
             foreach (var pair in enemyHitStarts)
                 if (pair.Key && pair.Key.CombatAnimator) pair.Key.CombatAnimator.SampleVisualSequenceBeats(Math.Max(0, PerformanceElapsedBeats - pair.Value));
-            if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + HeroBeats);
+            if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + PerformanceDurationBeats);
         }
         private void LaunchSkeletonProjectile(AirborneEnemy target, double launched, bool bomb)
         {

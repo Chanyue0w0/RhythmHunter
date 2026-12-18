@@ -68,6 +68,7 @@ namespace RhythmHunter.FightDemo
             if (!mageAuraCreated && PerformanceElapsedBeats >= mageAuraBeat)
             {
                 mageAuraCreated = true;
+                PlayFeverSound("Mage_Guard_M11", .55f);
                 mageOrigin = (PerformingHero.CastEffectAnchor ? PerformingHero.CastEffectAnchor.position : PerformingHero.ActorInstance.transform.position + Vector3.up)
                     - battleCamera.transform.right * .9f;
                 mageAura = SpawnPerformanceEffect(data.FeverMagicAura, mageOrigin, Quaternion.identity, 60);
@@ -88,6 +89,7 @@ namespace RhythmHunter.FightDemo
                 if (visual) visual.transform.localScale *= .45f;
                 SetMageEffectLoop(visual, true);
                 mageShots.Add(new MageShot { visual = visual, launched = launched, start = shotOrigin, direction = direction, distance = distance });
+                PlayFeverSound("MageGoblin_FireBall", .15f);
                 MageShotsFired++; pulse = .3f;
             }
             for (int i = mageShots.Count - 1; i >= 0; i--)
@@ -131,7 +133,7 @@ namespace RhythmHunter.FightDemo
             foreach (var pair in enemyHitStarts)
                 if (pair.Key && pair.Key.CombatAnimator) pair.Key.CombatAnimator.SampleVisualSequenceBeats(PerformanceElapsedBeats - pair.Value);
             if (PerformanceElapsedBeats >= MageFireStartBeat + 4 && mageAura) { RemoveMageEffect(mageAura); mageAura = null; }
-            if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + HeroBeats);
+            if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + PerformanceDurationBeats);
         }
         private void SetMageEffectLoop(GameObject visual, bool loop)
         {

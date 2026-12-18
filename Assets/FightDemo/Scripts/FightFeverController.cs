@@ -107,14 +107,21 @@ namespace RhythmHunter.FightDemo
             charge.Advance(Math.Max(0, now - lastBeat)); lastBeat = now;
             if (charge.Expired) BeginReturn();
         }
+        private void PlayFeverSound(string cue, float volume)
+        {
+            fight.AudioPlayer.Play("event:/SoundEffects/InCombat/" + cue, volume, transform.position);
+        }
+
         private void Press()
         {
             AdvanceChargeClock();
-            if (CurrentPhase != Phase.Charging || !charge.Press(Math.Min(.18, 120d / fight.BeatClock.MillisecondsPerBeat))) return;
+            if (CurrentPhase != Phase.Charging || !charge.Press()) return;
+            fight.AudioPlayer.Play(fight.BossHitSoundPath, fight.BossHitSoundVolume * .65f, transform.position);
             pulse = 1; overshoot = .035f + charge.Progress * .02f;
             rumble.Pulse(Mathf.Lerp(.2f, .65f, charge.Progress));
             if (charge.Won)
             {
+                PlayFeverSound("Rethys_Spell", .55f);
                 lastSuccess = true; SetPhase(Phase.Released); ReleaseToHeroes();
                 rumble.Pulse(.8f, .16f); ChargeSucceeded?.Invoke();
                 hint.text = "團隊共鳴！";
@@ -145,11 +152,10 @@ namespace RhythmHunter.FightDemo
             if (CurrentPhase == Phase.Flight && phaseTime >= flightSeconds)
             {
                 SetPhase(Phase.Charging); lastBeat = BeatPosition();
-                charge.Reset(Math.Ceiling(lastBeat) + 1 - lastBeat);
                 barRoot.gameObject.SetActive(true);
             }
             if (CurrentPhase == Phase.Charging) AdvanceChargeClock();
-            if (CurrentPhase == Phase.Released && phaseTime >= .6f) BeginPerformances();
+            if (CurrentPhase == Phase.Released && phaseTime >= .3f) BeginPerformances();
             if (CurrentPhase == Phase.Performing) AdvancePerformance();
             AdvancePerformanceEffects(Time.unscaledDeltaTime);
             if (CurrentPhase == Phase.Returning && phaseTime >= .45f) FinishReturn();
@@ -193,7 +199,7 @@ namespace RhythmHunter.FightDemo
             if (++page < 2) { enteredFrame = Time.frameCount; ShowPage(); return; }
             dialogue.gameObject.SetActive(false); SetPhase(Phase.Idle); fight.SetFeverSuspended(false);
             hint.rectTransform.anchoredPosition = new Vector2(0, 210);
-            hint.text = "魔力已充滿！按 A 啟動 Fever，再對拍按 A 解放能量。";
+            hint.text = "魔力已充滿！按 A 啟動 Fever，再連打 A 解放能量。";
         }
         private void Abort()
         {

@@ -40,6 +40,11 @@ namespace RhythmHunter.FightDemo
             // Hit presentations replace enemy animations, so discard their unfinished attack callbacks.
             foreach (var enemy in fightScene2Enemies) if (enemy) InterruptEnemyAttack(enemy);
         }
+        internal void PlayFeverSlash(int strike)
+        {
+            var variants = SwordHits[2];
+            AudioPlayer.Play(variants[strike % variants.Length], swordSlashVolume * .48f, transform.position);
+        }
         internal void SetFeverWarrior(FightUnitSlot actor)
         {
             RestoreFeverSword();

@@ -6,10 +6,14 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightFeverController
     {
+        // Sample the original ten-beat animation and damage tracks at twice song speed.
+        const double PerformanceSpeed = 2;
         const double HeroBeats = 10, IntroBeats = 2, SlashEnd = 7.5, IdleStart = 8;
         const int SlashLoops = 10;
         const double DelayedHitBeats = .25;
         public FightUnitSlot PerformingHero { get; private set; }
+        public double PerformanceDurationBeats => HeroBeats / PerformanceSpeed;
+        // Local animation beats, shared by all three attack tracks.
         public double PerformanceElapsedBeats { get; private set; }
         public int PrimarySlashCount { get; private set; }
         public int DelayedSlashCount { get; private set; }
@@ -100,7 +104,7 @@ namespace RhythmHunter.FightDemo
         private void AdvancePerformance()
         {
             if (!PerformingHero || !PerformingHero.ActorInstance) { SelectNextPerformer(BeatPosition()); return; }
-            double now = BeatPosition(); PerformanceElapsedBeats = Math.Max(0, now - performanceStarted);
+            double now = BeatPosition(); PerformanceElapsedBeats = Math.Max(0, now - performanceStarted) * PerformanceSpeed;
             if (magePerforming) { AdvanceMagePerformance(); return; }
             if (skeletonPerforming) { AdvanceSkeletonPerformance(); return; }
             while (nextSlashEvent < slashEvents.Count && slashEvents[nextSlashEvent].beat <= PerformanceElapsedBeats + 1e-7)
@@ -143,11 +147,16 @@ namespace RhythmHunter.FightDemo
                 }
                 afterimages.ReleaseAll();
             }
-            if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + HeroBeats);
+            if (PerformanceElapsedBeats >= HeroBeats) SelectNextPerformer(performanceStarted + PerformanceDurationBeats);
         }
         private void ResolveFeverSlash(int frame, bool delayed, double at, int strike)
         {
-            if (delayed) DelayedSlashCount++; else PrimarySlashCount++;
+            if (delayed) DelayedSlashCount++;
+            else
+            {
+                fight.PlayFeverSlash(strike);
+                PrimarySlashCount++;
+            }
             foreach (var target in performanceEnemies)
             {
                 // Combat damage is integer-quantized: alternate primary 2/1 to total 30.
