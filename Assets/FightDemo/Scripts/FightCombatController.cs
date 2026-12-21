@@ -131,7 +131,7 @@ namespace RhythmHunter.FightDemo
 
         [Header("Prototype Rules")]
         [SerializeField, Min(1f)] private float maxPartyHp = 8f;
-        [SerializeField, Min(1f)] private float enemyAttackDamage = 2f;
+        [SerializeField, Min(1f)] private float enemyAttackDamage = 1f;
         [SerializeField, Min(0f)] private float resolutionSafetyMs = 12f;
         [Header("Battle Testing")]
         [Tooltip("In prepared party battles, end combat when shared HP reaches zero. Disable to keep testing at 0 HP. Does not restart an already ended battle.")]

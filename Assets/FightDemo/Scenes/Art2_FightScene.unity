@@ -21289,7 +21289,7 @@ MonoBehaviour:
   tankSlot: {fileID: 2037638511}
   activeEnemySlot: {fileID: 0}
   maxPartyHp: 8
-  enemyAttackDamage: 2
+  enemyAttackDamage: 1
   resolutionSafetyMs: 12
   endBattleOnZeroHp: 1
   autoPlayBattleEntrance: 1

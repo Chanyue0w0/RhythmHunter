@@ -233,7 +233,7 @@ MonoBehaviour:
   guardProjectileTargetOffset: {x: 0, y: 0, z: 0}
   basicInterruptsEnemy: 0
   successfulInterruptDamageBonus: 0
-  attackPower: 4
+  attackPower: 2
   teamSkillManaCost: 10
   teamSkillPerformanceBeats: 4
   teamSkillEffectBeatOffset: 0
