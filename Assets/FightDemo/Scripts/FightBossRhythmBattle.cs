@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RhythmHunter.RhythmDemo;
 using UnityEngine;
 
 namespace RhythmHunter.FightDemo
@@ -130,6 +131,8 @@ namespace RhythmHunter.FightDemo
         private void Begin()
         {
             Clear(); Hits = MissedNotes = BadInputs = SkippedTransitionNotes = 0; LastJudgement = "";
+            var stage = fight.GetComponent<FightLevelPlanner>()?.ActiveStage;
+            if (stage && stage.PulseChart) chart = stage.PulseChart;
             ChartError = null;
             errorCount=0;errorSum=errorSquareSum=LastInputErrorMs=0;
             fight.AudioPlayer.PrepareBeatSounds(fight.BossHitSoundPath);
@@ -186,7 +189,16 @@ namespace RhythmHunter.FightDemo
                 if (Math.Abs(originBeat - Math.Round(originBeat)) < .02) originBeat = Math.Round(originBeat);
                 originKnown = true;
             }
-            beat = global - originBeat;
+            var track = clock.BattleTrack;
+            bool variableTempo = track == PulseTrack.Heavy || track == PulseTrack.Swift;
+            if (variableTempo)
+            {
+                // After a seek the first callback may land on the next turn. Anchor the
+                // chart to song position and express calibrated inputs in the same grid.
+                beat = (track.Beat(raw / 1000d) - track.BossBeat) / clock.MusicBeatsPerTurn;
+                originBeat = global - beat;
+            }
+            else beat = global - originBeat;
             counterStart = double.PositiveInfinity;
             foreach (var note in notes)
             {
@@ -200,7 +212,9 @@ namespace RhythmHunter.FightDemo
             if (hasCounters && notes.Count > 0 && clock.TryGetMarkerPosition("Boss_End", out int end))
             {
                 var last = notes[notes.Count - 1];
-                musicEndBeat = (end - start) / clock.MillisecondsPerBeat;
+                musicEndBeat = variableTempo
+                    ? (track.Beat(end / 1000d) - track.BossBeat) / clock.MusicBeatsPerTurn
+                    : (end - start) / clock.MillisecondsPerBeat;
                 double gap = musicEndBeat - last.beat - last.source.Duration;
                 if (!last.skipped && last.source.Duration > 0 && gap > 0 && gap < FightBossRhythmChart.CounterIntervalBeats)
                     endingHold = last;
@@ -261,7 +275,12 @@ namespace RhythmHunter.FightDemo
             var clock = fight.BeatClock;
             double leadIn = Math.Max(4, chart.travelBeats + 1);
             double first = counterStart + chart.travelBeats;
-            int offset = (int)Math.Round(Math.Max(0, first - leadIn) * clock.MillisecondsPerBeat);
+            double target = Math.Max(0, first - leadIn);
+            var track = clock.BattleTrack;
+            int offset = track == PulseTrack.Heavy || track == PulseTrack.Swift
+                ? (int)Math.Round(1000 * (track.Seconds(track.BossBeat + target * clock.MusicBeatsPerTurn)
+                    - track.Seconds(track.BossBeat)))
+                : (int)Math.Round(target * clock.MillisecondsPerBeat);
             if (!clock.JumpToBossSection(offset)) return false;
             ClearVisuals();
             fight.AudioPlayer.StopBeatSounds();

@@ -136,6 +136,8 @@ namespace RhythmHunter.FightDemo
         public BossEntranceSettings BossEntrance => bossEntrance;
         [Tooltip("Existing FMOD song event. A Stage plays one song across all waves.")]
         [SerializeField] private string musicEventPath;
+        [SerializeField] private FightBossRhythmChart pulseChart;
+        public FightBossRhythmChart PulseChart => pulseChart;
         [Tooltip("Non-Boss stages only. Normal_End ends regular time; overtime clears only the current combat Wave.")]
         [SerializeField] private bool useNormalEndDeadline;
         public bool UseNormalEndDeadline => useNormalEndDeadline;
