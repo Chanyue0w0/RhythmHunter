@@ -27,6 +27,9 @@ namespace RhythmHunter.FightDemo
         [Tooltip("加入洞穴出征的隨機戰鬥池。仍可從暫停選單指定測試。")]
         [SerializeField] private bool caveEncounter;
         public bool CaveEncounter => caveEncounter;
+        [Tooltip("密集攻擊期間，普通哥布林改用紅眼與惡魔虛影。教學關不啟用。")]
+        [SerializeField] private bool normalGoblinRage;
+        public bool NormalGoblinRage => normalGoblinRage && !tutorial;
         public bool IncludeInProgression => includeInProgression && !caveEncounter;
         [Header("Stage Classification / Environment")]
         [Tooltip("Marks this as a tutorial Stage. Does not automatically change damage, music, Pressure or victory rules.")]

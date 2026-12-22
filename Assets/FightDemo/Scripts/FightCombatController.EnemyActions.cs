@@ -61,12 +61,30 @@ namespace RhythmHunter.FightDemo
                 AwaitingNextWave || WaveEntranceRunning || EnemyActionsPaused || TeamSkillRunning || IsPaused || TimingCalibrationActive) return;
             lastAuthoredEnemyBeat = globalBeat;
             RefreshPressureCadence();
+            bool normalGoblinStarted = false;
             foreach (var enemy in fightScene2Enemies)
             {
                 if (enemy == null || !enemy.HasCharacter || enemy.CurrentHp <= 0 || enemy.IsStunned || enemy.BossPhaseOneActionsStopped ||
                     enemy.CharacterDefinition == null || !enemy.CharacterDefinition.EnemyCanAttack ||
                     (BossActive && enemy == bossActor) ||
                     !EnemyCadenceReady(enemy, globalBeat) || EnemyActionBusy(enemy)) continue;
+                if (enemy.CharacterDefinition.CharacterId == "Goblin_Normal")
+                {
+                    // Stagger only simultaneous starts. A lone goblin keeps the authored schedule.
+                    if (normalGoblinStarted)
+                    {
+                        var cadence = CadenceFor(enemy);
+                        if (PressurePhaseActive && !TutorialControlsEnemies)
+                            cadence.pressureReady = NormalBattleBeatCount + 1;
+                        else
+                        {
+                            int interval = TutorialControlsEnemies ? tutorialAttackInterval : enemy.AttackIntervalBeats;
+                            cadence.normalReady = NormalBattleBeatCount + Mathf.Max(1, interval / 2);
+                        }
+                        continue;
+                    }
+                    normalGoblinStarted = true;
+                }
                 if (enemy.CharacterDefinition.EnemyAttackUsesEffectFrames)
                     TryStartAuthoredEnemyAttack(enemy);
                 else

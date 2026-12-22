@@ -213,14 +213,13 @@ namespace RhythmHunter.FightDemo
 
         private bool EnemyCadenceReady(FightUnitSlot enemy, long globalBeat)
         {
+            if (TutorialControlsEnemies && !tutorialEnemiesEnabled) return false;
+            if (!TutorialControlsEnemies && PressureRestActive) return false;
+            if (!TutorialControlsEnemies && PressurePhaseActive)
+                return NormalBattleBeatCount + .00001 >= CadenceFor(enemy).pressureReady;
+            if (enemyCadences.TryGetValue(enemy, out var cadence) && cadence.normalReady >= 0)
+                return NormalBattleBeatCount + .00001 >= cadence.normalReady;
             if (TutorialControlsEnemies) return TutorialEnemyReady(enemy);
-            if (PressureRestActive) return false;
-            if (PressurePhaseEnabled)
-            {
-                var cadence = CadenceFor(enemy);
-                if (PressurePhaseActive) return NormalBattleBeatCount + .00001 >= cadence.pressureReady;
-                if (cadence.normalReady >= 0) return NormalBattleBeatCount + .00001 >= cadence.normalReady;
-            }
             return IsScheduledAttackBeat(globalBeat - enemyPausedBeats, enemy.AttackIntervalBeats);
         }
 
@@ -242,7 +241,8 @@ namespace RhythmHunter.FightDemo
             // Use the complete authored animation, including recovery frames, not the last damage frame.
             cadence.actionEnd = NormalBattleBeatCount + duration;
             cadence.pressureReady = cadence.actionEnd + PressureRecoveryBeats;
-            if (cadence.normalReady >= 0) cadence.normalReady = NormalBattleBeatCount + enemy.AttackIntervalBeats;
+            if (cadence.normalReady >= 0)
+                cadence.normalReady = NormalBattleBeatCount + (TutorialControlsEnemies ? tutorialAttackInterval : enemy.AttackIntervalBeats);
         }
 
         private void EndEnemyCadenceEarly(FightUnitSlot enemy)

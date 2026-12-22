@@ -37,10 +37,12 @@ namespace RhythmHunter.FightDemoEditor
             var report = new List<string>();
             foreach (int rest in new[] { 1, 2 }) Validate(true, rest, report);
             Validate(false, 2, report);
+            Validate(false, 2, report, true);
+            Validate(true, 2, report, true);
             File.WriteAllText("Temp/PressureAttackValidation.result", "PASS\n" + string.Join("\n", report));
             Debug.Log("Pressure attack validation PASS\n" + string.Join("\n", report));
         }
-        static void Validate(bool enabled, int recovery, List<string> report)
+        static void Validate(bool enabled, int recovery, List<string> report, bool pairedNormals = false)
         {
             var scene = EditorSceneManager.OpenPreviewScene("Assets/FightDemo/Scenes/Art2_FightScene.unity");
             FightStageDefinition stage = null;
@@ -50,23 +52,31 @@ namespace RhythmHunter.FightDemoEditor
                 var roster = fight.RosterManager;
                 // Preview scenes have no FMOD runtime. Preserve VFX/frame events, mute only this test copy.
                 Set(fight.GetComponent<FightAudioPlayer>(), "soundEnabled", false);
-                stage = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<FightStageDefinition>("Assets/FightDemo/Levels/Stage01.asset"));
+                // Use a regular encounter. Boss introductions defer spawning until the cinematic ends.
+                stage = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<FightStageDefinition>("Assets/FightDemo/Levels/Chapter02_Cave_A.asset"));
                 var waves = (List<FightStageDefinition.Wave>)Get(stage, "waves");
                 waves[0].front = AssetDatabase.LoadAssetAtPath<FightCharacterDefinition>("Assets/FightDemo/Prefabs/ArtBattle/Goblin_Normal.prefab");
                 waves[0].middle = AssetDatabase.LoadAssetAtPath<FightCharacterDefinition>("Assets/FightDemo/Prefabs/ArtBattle/Goblin_Killer.prefab");
                 waves[0].back = AssetDatabase.LoadAssetAtPath<FightCharacterDefinition>("Assets/FightDemo/Prefabs/ArtBattle/Goblin_Giant.prefab");
+                if (pairedNormals)
+                {
+                    waves[0].middle = waves[0].front;
+                    waves[0].back = null;
+                }
                 waves[0].pressure = new FightEnemyPressureSettings { enablePressurePhase = enabled, recoveryBeats = recovery };
                 Check(roster.TryConfigureStage(stage, out var error), error);
                 roster.SpawnConfiguredRoster(); Call(fight, "RebuildRosterAndResetCombat");
                 Set(fight, "beatClock", null); Set(fight, "waveEntrance", null); Set(fight, "endBattleOnZeroHp", false);
                 Check(fight.TryBeginBattle(), "Cannot start battle");
                 var enemies = roster.ActiveEnemies.ToArray();
+                Check(enemies.Length == (pairedNormals ? 2 : 3), "Preview roster did not spawn");
                 var starts = enemies.ToDictionary(e => e, _ => new List<long>());
                 var seenHits = new HashSet<object>();
                 long global = -1;
                 void Tick()
                 {
                     global++;
+                    Check(global < 120, $"Preview stalled at wave beat {fight.WaveCombatBeatCount}, battle ended={fight.BattleEnded}, paused={fight.EnemyActionsPaused}");
                     foreach (var enemy in enemies) Call(enemy.CombatAnimator, "AdvancePlayback", .5f);
                     Set(fight, "latestCombatBeat", global);
                     var beat = new FmodBeatClock.BeatSnapshot(global, (int)global / 4 + 1, (int)global % 4 + 1, (int)global * 500, 120, 4, 4);
@@ -93,6 +103,28 @@ namespace RhythmHunter.FightDemoEditor
                     Call(fight, "EndEnemyPause", true);
                 }
                 while (fight.WaveCombatBeatCount < (enabled ? 90 : 70)) Tick();
+                if (pairedNormals)
+                {
+                    var first = starts[enemies[0]];
+                    var second = starts[enemies[1]];
+                    report.Add($"Paired normals pressure={enabled}: {string.Join(",", first)} / {string.Join(",", second)}");
+                    Check(!first.Intersect(second).Any(), "Normal goblins attacked on the same beat");
+                    if (enabled)
+                        Check(starts.Values.All(s => s.Count(b => b >= 20 && b < 40) >= 2 && s.Any(b => b >= 80)),
+                            "Pressure suppressed a paired goblin");
+                    else
+                    {
+                        int interval = enemies[0].AttackIntervalBeats;
+                        var expected = new List<long>();
+                        for (int beat = interval; beat <= 70; beat += interval)
+                        {
+                            expected.Add(beat);
+                            if (beat + interval / 2 <= 70) expected.Add(beat + interval / 2);
+                        }
+                        Check(first.Concat(second).OrderBy(b => b).SequenceEqual(expected), "Expected alternating normal goblin attacks");
+                    }
+                    return;
+                }
                 foreach (var enemy in enemies)
                 {
                     var pressureStarts = starts[enemy].Where(b => b >= 20 && b < 40).ToArray();

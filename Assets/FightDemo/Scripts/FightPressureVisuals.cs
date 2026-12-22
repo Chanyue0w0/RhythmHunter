@@ -43,6 +43,15 @@ namespace RhythmHunter.FightDemo
         {
             public GameObject actor, effect;
         }
+        private bool useGoblinRage;
+        private void Start()
+        {
+            useGoblinRage = combat && combat.GetComponent<FightLevelPlanner>()?.ActiveStage?.NormalGoblinRage == true;
+        }
+
+        private bool UsesRage(FightUnitSlot slot) => useGoblinRage &&
+            slot.CharacterDefinition && slot.CharacterDefinition.CharacterId == "Goblin_Normal" &&
+            slot.CombatAnimator && slot.CombatAnimator.TargetRenderer;
         private readonly Dictionary<FightUnitSlot, Entry> effects = new();
         private readonly Dictionary<FightUnitSlot, Entry> angryEffects = new();
         private readonly Dictionary<FightUnitSlot, Entry> stunEffects = new();
@@ -102,6 +111,16 @@ namespace RhythmHunter.FightDemo
             foreach (var slot in combat.PressureEnemySlots)
             {
                 if (!Eligible(slot)) continue;
+                if (UsesRage(slot))
+                {
+                    if (!combat.PressurePhaseActive) continue;
+                    if (!effects.ContainsKey(slot))
+                    {
+                        var rage = FightGoblinRageVisual.Create(slot.CombatAnimator.TargetRenderer, combat);
+                        effects.Add(slot, new Entry { actor = slot.ActorInstance, effect = rage.gameObject });
+                    }
+                    continue;
+                }
                 if (!effects.TryGetValue(slot, out var entry))
                 {
                     if (enemyEffectPrefab == null) continue;
@@ -150,7 +169,7 @@ namespace RhythmHunter.FightDemo
             }
             foreach (var slot in combat.PressureEnemySlots)
             {
-                if (!Eligible(slot)) continue;
+                if (!Eligible(slot) || (entries == angryEffects && UsesRage(slot))) continue;
                 if (!entries.TryGetValue(slot, out var entry))
                 {
                     var effect = Instantiate(prefab);
