@@ -119,7 +119,16 @@ namespace RhythmHunter.RhythmDemo
         private float openingTempo;
         public bool OpeningTempoFailed { get; private set; }
         public bool HasOpeningTempo => openingTempo > 0;
-        public double OpeningSecondsPerBeat => HasOpeningTempo ? 60d / openingTempo : 0;
+        // The lab always exposes the original music grid. Only the battle planner opts in.
+        public PulseTrack BattleTrack { get; private set; }
+        public int MusicBeatsPerTurn => BattleTrack == PulseTrack.Heavy ? 2 : 1;
+        public void ConfigureBattleTrack()
+        {
+            BattleTrack = PulseTrack.Find(musicEventPath);
+            BattleTrack?.Apply(this);
+        }
+
+        public double OpeningSecondsPerBeat => HasOpeningTempo ? MusicBeatsPerTurn * 60d / openingTempo : 0;
 #if UNITY_EDITOR
         public static Func<string, float> EditorOpeningTempoResolver;
 #endif
@@ -229,6 +238,7 @@ namespace RhythmHunter.RhythmDemo
             bool shouldPlayOnStart = true,
             float configuredMusicVolume = 1f)
         {
+            BattleTrack = null;
             musicEventPath = eventPath;
             musicStartDelaySeconds = Mathf.Max(0f, startDelaySeconds);
             musicVolume = Mathf.Clamp01(configuredMusicVolume);
@@ -422,10 +432,22 @@ namespace RhythmHunter.RhythmDemo
                 // A loop endpoint and its start can report the same musical instant.
                 if (OvertimeMusicEnabled && hasAnchor && continuousPosition <= latestBeat.TimelinePositionMs + 2) continue;
 
+                int bar = Mathf.Max(1, data.Bar);
+                int beatInBar = Mathf.Clamp(data.Beat, 1, upper);
+                if (MusicBeatsPerTurn == 2)
+                {
+                    // Use the source beat so that a loop or late seek cannot flip the accent.
+                    long sourceBeat = (long)Math.Round(BattleTrack.Beat(data.TimelinePositionMs / 1000d));
+                    if ((sourceBeat & 1) != 0) continue;
+                    tempo *= .5f;
+                    bar = (int)(receivedBeatCount / upper) + 1;
+                    beatInBar = (int)(receivedBeatCount % upper) + 1;
+                }
+
                 latestBeat = new BeatSnapshot(
                     receivedBeatCount,
-                    Mathf.Max(1, data.Bar),
-                    Mathf.Clamp(data.Beat, 1, upper),
+                    bar,
+                    beatInBar,
                     continuousPosition,
                     tempo,
                     upper,

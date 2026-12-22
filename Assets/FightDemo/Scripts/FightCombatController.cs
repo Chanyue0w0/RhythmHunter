@@ -471,6 +471,7 @@ namespace RhythmHunter.FightDemo
             UpdateSwordStreaks();
             if (TimingCalibrationActive || IsPaused || AwaitingBattleStart || battleEnded) return;
 
+            PollSwiftOffbeat();
             UpdateStageDeadline();
             UpdateBossMusicStage();
             if (battleEnded) return;
@@ -903,6 +904,7 @@ namespace RhythmHunter.FightDemo
             if (DefeatSlowMotionActive) return;
             if (TimingCalibrationActive || battleEnded) return;
             if (BossPhaseTwoActive) { FightBeat?.Invoke(beat); return; }
+            PollSwiftOffbeat();
             UpdateStageDeadline();
             if (battleEnded) return;
             waveEntrance?.RefreshProgress();

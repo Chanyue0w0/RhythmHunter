@@ -90,6 +90,7 @@ namespace RhythmHunter.FightDemo
             if (!roster.TryConfigureStage(stage, out string error)) { Fail(error); return; }
             if (environmentSelector != null) environmentSelector.TryApply(SelectedEnvironment, out _);
             beatClock.Configure(stage.MusicEventPath, beatClock.MusicStartDelaySeconds, false, beatClock.MusicVolume);
+            beatClock.ConfigureBattleTrack();
             // Guided practice may continue indefinitely. Reuse the song's native loop,
             // without enabling a stage deadline or overtime Pressure.
             // The combat deadline must not disable music looping in normal/practice stages.
