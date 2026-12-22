@@ -341,28 +341,21 @@ MonoBehaviour:
   - arrivalBeat: 99
     lane: 0
     counter: 1
-    holdTicks: 5
+    holdTicks: 23
     offsetMs: 0
     useFreeTime: 0
     timeSeconds: 0
-  - arrivalBeat: 102
+  - arrivalBeat: 103
     lane: 1
     counter: 1
-    holdTicks: 5
+    holdTicks: 23
     offsetMs: 0
     useFreeTime: 0
     timeSeconds: 0
-  - arrivalBeat: 105
+  - arrivalBeat: 107
     lane: 2
     counter: 1
-    holdTicks: 5
-    offsetMs: 0
-    useFreeTime: 0
-    timeSeconds: 0
-  - arrivalBeat: 108
-    lane: 0
-    counter: 1
-    holdTicks: 4
+    holdTicks: 26
     offsetMs: 0
     useFreeTime: 0
     timeSeconds: 0

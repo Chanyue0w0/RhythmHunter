@@ -245,7 +245,7 @@ namespace RhythmHunter.FightDemoEditor
             n.counter = EditorGUILayout.Toggle("金色長按反擊", n.counter);
             if (n.counter)
             {
-                n.holdTicks = EditorGUILayout.IntSlider("反擊次數（每半拍）", n.TickCount, 1, 32);
+                n.holdTicks = EditorGUILayout.IntSlider("反擊次數（每 1/4 拍）", n.TickCount, 1, 32);
                 EditorGUILayout.LabelField($"長按時間 {n.Duration:0.#} 拍");
             }
             bool free = EditorGUILayout.Toggle("自由時間模式", n.useFreeTime);

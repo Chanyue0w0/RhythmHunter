@@ -56,13 +56,13 @@ namespace RhythmHunter.RhythmDemo
         }
 
         // Called outside Beat callbacks. Raw FMOD position changes; gameplay time remains monotonic.
-        public bool JumpToBossSection()
+        public bool JumpToBossSection(int offsetMs = 0)
         {
             if (!IsPlaying || paused || fadeStopping || BossSectionJumpInProgress ||
                 !TryGetMarkerPosition("Normal_End", out int start) ||
-                !TryGetMarkerPosition("Boss_End", out int end) || end <= start ||
+                !TryGetMarkerPosition("Boss_End", out int end) || offsetMs < 0 || offsetMs >= end - start ||
                 !TryGetTimelinePositionMs(out bossJumpFadeStart)) return false;
-            bossJumpTarget = start;
+            bossJumpTarget = start + offsetMs;
             return true;
         }
 

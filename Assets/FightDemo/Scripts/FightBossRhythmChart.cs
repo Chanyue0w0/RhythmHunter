@@ -7,16 +7,17 @@ namespace RhythmHunter.FightDemo
     [CreateAssetMenu(menuName = "Rhythm Hunter/Boss Rhythm Chart")]
     public sealed class FightBossRhythmChart : ScriptableObject
     {
+        public const double CounterIntervalBeats = .25;
         public enum Lane { Left, Middle, Right }
         [Serializable] public struct Note
         {
             [Min(0)] public int arrivalBeat;
             public Lane lane;
             public bool counter;
-            [Tooltip("Gold hold pulses, including the head. One pulse every half beat.")]
+            [Tooltip("Gold hold pulses, including the head. One pulse every quarter beat.")]
             [Range(1, 32)] public int holdTicks;
             public int TickCount => counter ? Mathf.Clamp(holdTicks, 1, 32) : 1;
-            public double Duration => (TickCount - 1) * .5;
+            public double Duration => (TickCount - 1) * CounterIntervalBeats;
             [Tooltip("Positive = later, negative = earlier. Song milliseconds, separate from input calibration.")]
             public float offsetMs;
             public bool useFreeTime;
@@ -45,17 +46,24 @@ namespace RhythmHunter.FightDemo
         public bool ValidateTiming(double msPerBeat, double currentBeat, double sectionTimeMs, double windowMs, out string error)
         {
             if (!Validate(out error)) return false;
-            var times = new List<(double start, double end)>();
+            var times = new List<(double start, double end, Note note)>();
             foreach (var note in notes)
             {
                 double start = note.EffectiveBeat(msPerBeat, currentBeat, sectionTimeMs);
-                times.Add((start, start + note.Duration));
+                times.Add((start, start + note.Duration, note));
             }
-            times.Sort();
+            times.Sort((a, b) => a.start.CompareTo(b.start));
+            var active = new List<(double end, Lane lane)>(2);
             for (int i = 0; i < times.Count; i++)
             {
-                if (times[i].start < 0 || (i > 0 && (times[i].start - times[i - 1].end) * msPerBeat < .001))
-                { error = "Arrival precedes Normal_End or overlaps a note or hold. Simultaneous keys are not supported."; return false; }
+                var (start, end, note) = times[i];
+                if (start < 0 || (i > 0 && (start - times[i - 1].start) * msPerBeat < .001))
+                { error = "Notes must start after Normal_End with distinct arrivals."; return false; }
+                for (int j = active.Count - 1; j >= 0; j--)
+                    if ((start - active[j].end) * msPerBeat >= .001) active.RemoveAt(j);
+                if (active.Count >= 2 || (active.Count == 1 && (end <= start || active[0].lane == note.lane)))
+                { error = "Only two staggered counter holds on different lanes may overlap."; return false; }
+                if (end > start) active.Add((end, note.lane));
             }
             return true;
         }

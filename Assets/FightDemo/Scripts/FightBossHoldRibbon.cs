@@ -58,7 +58,7 @@ namespace RhythmHunter.FightDemo
             if (!Sample(0, out var head, out float w) ||
                 !Sample(duration, out var tail, out float endWidth)) return;
 
-            // Translucent ribbon, two gold rails and moving half-beat markers.
+            // Translucent ribbon, two gold rails and moving quarter-beat markers.
             void Band(float x, float y, Color32 tint) =>
                 Quad(head + right * (x*w), head + right * (y*w),
                      tail + right * (y*endWidth), tail + right * (x*endWidth), tint);
@@ -71,7 +71,8 @@ namespace RhythmHunter.FightDemo
                 Band(s*.19f, s*.21f, held ? Color.white : Cream);
             }
             Band(-.025f, .025f, new Color32(255, 247, 163, 160));
-            for (double time = .5; time <= duration; time += .5)
+            const double interval = FightBossRhythmChart.CounterIntervalBeats;
+            for (double time = interval; time <= duration; time += interval)
             {
                 if (time <= elapsed + .06 || time > elapsed + travel) continue;
                 if (!Sample(time, out var p, out float width)) continue;
@@ -80,7 +81,7 @@ namespace RhythmHunter.FightDemo
             }
 
             // Stepped keycap with a bright central gem. The head stays planted while held.
-            float pulse = held ? 1 - Mathf.Repeat((float)elapsed * 2, 1) : 0;
+            float pulse = held ? 1 - Mathf.Repeat((float)(elapsed / interval), 1) : 0;
             Vector3 xAxis = right * (w * .025f);
             Vector3 yAxis = up * (w * .025f * (1 + .2f * pulse));
             void Row(int half, int low, int high, Color32 tint) =>

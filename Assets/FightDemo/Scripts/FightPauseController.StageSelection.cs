@@ -11,7 +11,7 @@ namespace RhythmHunter.FightDemo
         int chapterChoice,stageChoice;
         Text chapterLabel,stageLabel,selectionHint;
         Button loadStage;
-        Button bossStart, bossAction;
+        Button bossStart, bossAction, bossCounter;
         Text bossLabel, bossHint;
         FightChapterDefinition bossChapter;
         int bossIndex;
@@ -60,9 +60,10 @@ namespace RhythmHunter.FightDemo
             selectionHint=Label("",-270,-207,640,16);
 
             Label("Boss 測試",330,-6,500,21).color=accent;
-            bossLabel=Label("",330,-52,490,18);
-            bossStart=ActionButton("從 Boss 第一階段開始",330,-104,400,LoadBoss);
-            bossAction=ActionButton("直達 Boss 第二階段",330,-158,400,UseBossAction);
+            bossLabel=Label("",330,-36,490,18);
+            bossStart=ActionButton("從 Boss 第一階段開始",330,-75,400,LoadBoss);
+            bossAction=ActionButton("直達 Boss 第二階段",330,-121,400,UseBossAction);
+            bossCounter=ActionButton("直達反擊前 4 拍",330,-167,400,PreviewCounters);
             bossHint=Label("",330,-207,510,16);
             PopulateStages();stageChoice=Mathf.Max(0,stageIndices.IndexOf(planner.StageIndex));RefreshStageLabels();
         }
@@ -118,6 +119,7 @@ namespace RhythmHunter.FightDemo
             bossAction.GetComponentInChildren<Text>().text=phaseTwo?"跳過第二階段並結算":"直達 Boss 第二階段";
             bossAction.interactable=bossChapter && fight && !fight.BattleEnded &&
                 (phaseTwo ? fight.CanSkipBossPhaseTwo : GetComponent<FightBossStageDebug>() != null);
+            bossCounter.interactable=bossAction.interactable && fight.BossRhythm && fight.BossRhythm.HasCounterChart;
             bossHint.text=!bossChapter?"":phaseTwo
                 ? (fight.CanSkipBossPhaseTwo?"跳過剩餘譜面，直接進入勝利結算":"轉場或收尾中，暫時無法跳過")
                 : fight && fight.IsBossMusicStage?"直達會保留本場隊伍與生命值":"直達會載入首領戰，本次略過第一階段";
@@ -150,6 +152,18 @@ namespace RhythmHunter.FightDemo
             }
             else if(!TryLoadStage(bossChapter,bossIndex,out string error,true))bossHint.text=error;
         }
+        void PreviewCounters()
+        {
+            if(!IsPaused || !bossCounter.interactable)return;
+            var fight=GetComponent<FightCombatController>();
+            if(fight.IsBossMusicStage)
+            {
+                fight.BossRhythm.CounterPreviewRequested=true;
+                if(!fight.BossPhaseTwoActive)GetComponent<FightBossStageDebug>().QueuePhaseTwo();
+                SetPaused(false);
+            }
+            else if(!TryLoadStage(bossChapter,bossIndex,out string error,true,true))bossHint.text=error;
+        }
         void LoadSelection()
         {
             if(stageIndices.Count==0)return;
@@ -157,7 +171,7 @@ namespace RhythmHunter.FightDemo
         }
         public bool TryLoadStage(FightChapterDefinition chapter,int index,out string error)
             => TryLoadStage(chapter,index,out error,false);
-        bool TryLoadStage(FightChapterDefinition chapter,int index,out string error,bool phaseTwo)
+        bool TryLoadStage(FightChapterDefinition chapter,int index,out string error,bool phaseTwo,bool counters=false)
         {
             if(!Application.isPlaying||restarting||string.IsNullOrEmpty(gameObject.scene.path))
             {error="Stage loading requires a saved, running battle scene.";return false;}
@@ -167,7 +181,7 @@ namespace RhythmHunter.FightDemo
 #endif
             var planner=GetComponent<FightLevelPlanner>();
             if(!planner){error="No Level Planner in this scene.";return false;}
-            if(!planner.TrySelectForReload(chapter,index,out error,phaseTwo))return false;
+            if(!planner.TrySelectForReload(chapter,index,out error,phaseTwo,counters))return false;
             CaveExpedition.End();
             RestartBattle();return true;
         }

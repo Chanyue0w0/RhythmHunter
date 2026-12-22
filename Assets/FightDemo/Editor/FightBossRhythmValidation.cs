@@ -114,7 +114,7 @@ namespace RhythmHunter.FightDemoEditor
                         {
                             if (mode == "counter-miss" && note.counter) continue;
                             double target = note.EffectiveBeat(fight.BeatClock.MillisecondsPerBeat, battle.CurrentBeat, raw - start);
-                            for (int tick = 0; tick < note.TickCount; tick++, target += .5)
+                            for (int tick = 0; tick < note.TickCount; tick++, target += FightBossRhythmChart.CounterIntervalBeats)
                                 if (battle.CurrentBeat >= target - .14 && battle.CurrentBeat < target + .15 && submittedNotes.Add((note, tick)))
                                     fight.SubmitHeroCommand((FightInputRouter.HeroCommand)note.lane);
                         }
