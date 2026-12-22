@@ -154,6 +154,7 @@ namespace RhythmHunter.RhythmDemo
         public bool IsReady => initialized && musicInstance.isValid();
         public bool IsPlaying => playbackStarted && musicInstance.isValid();
         public bool IsPaused => paused;
+        public bool BeatTappingEnabled { get => enableBeatTapping; set => enableBeatTapping = value; }
         public bool TryGetSongLengthSeconds(out float seconds)
         {
             seconds = 0;
