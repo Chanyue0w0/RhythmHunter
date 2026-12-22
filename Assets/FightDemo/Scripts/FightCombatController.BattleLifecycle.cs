@@ -35,12 +35,13 @@ namespace RhythmHunter.FightDemo
             if (pendingSwiftBeat == long.MinValue || IsPaused || TimingCalibrationActive) return;
             if (battleEnded || AwaitingNextWave || WaveEntranceRunning || EnemyActionsPaused ||
                 TeamSkillRunning || TeamUltimateRunning || BossPhaseTwoActive ||
-                !beatClock.TryGetBeatPosition(out long beat, out float phase) || beat > pendingSwiftBeat)
+                !beatClock.TryGetBeatPosition(out long beat, out float phase) || beat > pendingSwiftBeat + 1)
             {
                 pendingSwiftBeat = long.MinValue;
                 return;
             }
-            if (beat != pendingSwiftBeat || phase < .5f) return;
+            // If a long frame crossed the midpoint, settle it before the next turn.
+            if (beat < pendingSwiftBeat || (beat == pendingSwiftBeat && phase < .5f)) return;
             pendingSwiftBeat = long.MinValue;
             SwiftEffectTick?.Invoke(2 * NormalBattleBeatCount + 1);
         }
