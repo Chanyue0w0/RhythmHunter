@@ -113,10 +113,14 @@ namespace RhythmHunter.FightDemoEditor
             {
                 var attachment = hero.GetComponentInChildren<FightWeaponAttachment>(true);
                 if (attachment == null) throw new Exception("Warrior weapon attachment missing.");
-                var so = new SerializedObject(attachment);
-                so.FindProperty("weaponPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Path).GetComponent<FightWeaponVisual>();
-                so.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(hero, "Assets/FightDemo/Prefabs/ArtBattle/LongSwordWarrior_Weapon.prefab");
+                // Rebuilding the original sword must not unequip a separately authored variant.
+                if (!attachment.Prefab || AssetDatabase.GetAssetPath(attachment.Prefab) == Folder + "Weapon_GripPlaceholder.prefab")
+                {
+                    var so = new SerializedObject(attachment);
+                    so.FindProperty("weaponPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Path).GetComponent<FightWeaponVisual>();
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    PrefabUtility.SaveAsPrefabAsset(hero, "Assets/FightDemo/Prefabs/ArtBattle/LongSwordWarrior_Weapon.prefab");
+                }
             }
             finally { PrefabUtility.UnloadPrefabContents(hero); }
             Validate();

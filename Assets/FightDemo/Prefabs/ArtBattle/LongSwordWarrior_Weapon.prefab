@@ -1249,7 +1249,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightWeaponAttachment
   characterAnimator: {fileID: 171498678944177670}
   attachmentData: {fileID: 11400000, guid: 6084499d349fb574594df21fcf17f3d5, type: 2}
-  weaponPrefab: {fileID: 821360242863731885, guid: 50773fe191a743f48a5d440652cbb24f, type: 3}
+  weaponPrefab: {fileID: 122576068380981605, guid: 6736dd64548662041b8d5e76ced4cee5, type: 3}
 --- !u!4 &7850352611063664971 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4745522102630501371, guid: 5eeb010da4d140879ecb19ab67f75810, type: 3}
