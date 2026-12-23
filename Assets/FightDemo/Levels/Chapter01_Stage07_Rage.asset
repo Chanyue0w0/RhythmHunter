@@ -16,7 +16,6 @@ MonoBehaviour:
   displayName: 1-07  Rage 狂暴測試
   includeInProgression: 0
   caveEncounter: 0
-  normalGoblinRage: 1
   tutorial: 0
   tutorialHero: {fileID: 0}
   tutorialFullParty: 0

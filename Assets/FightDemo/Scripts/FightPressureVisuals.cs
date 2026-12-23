@@ -46,11 +46,12 @@ namespace RhythmHunter.FightDemo
         private bool useGoblinRage;
         private void Start()
         {
-            useGoblinRage = combat && combat.GetComponent<FightLevelPlanner>()?.ActiveStage?.NormalGoblinRage == true;
+            var stage = combat ? combat.GetComponent<FightLevelPlanner>()?.ActiveStage : null;
+            useGoblinRage = stage && !stage.Tutorial;
         }
 
         private bool UsesRage(FightUnitSlot slot) => useGoblinRage &&
-            slot.CharacterDefinition && slot.CharacterDefinition.CharacterId == "Goblin_Normal" &&
+            slot.CharacterDefinition && (slot.CharacterDefinition.CharacterId is "Goblin_Normal" or "Goblin_Killer" or "Goblin_Giant" or "Goblin_King") &&
             slot.CombatAnimator && slot.CombatAnimator.TargetRenderer;
         private readonly Dictionary<FightUnitSlot, Entry> effects = new();
         private readonly Dictionary<FightUnitSlot, Entry> angryEffects = new();
@@ -116,7 +117,7 @@ namespace RhythmHunter.FightDemo
                     if (!combat.PressurePhaseActive) continue;
                     if (!effects.ContainsKey(slot))
                     {
-                        var rage = FightGoblinRageVisual.Create(slot.CombatAnimator.TargetRenderer, combat);
+                        var rage = FightGoblinRageVisual.Create(slot, combat);
                         effects.Add(slot, new Entry { actor = slot.ActorInstance, effect = rage.gameObject });
                     }
                     continue;

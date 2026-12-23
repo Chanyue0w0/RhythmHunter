@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace RhythmHunter.FightDemo
 {
-    // One focus scope per visible menu; the existing InputSystemUIInputModule handles movement/submit.
+    // Keep pointer and submit in Unity, but consume each directional input only once.
     [DefaultExecutionOrder(-100)]
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class FightMenuNavigation : MonoBehaviour
@@ -22,11 +22,17 @@ namespace RhythmHunter.FightDemo
             links ??= new();
             links[(from,direction)] = to;
         }
+        public void Line(Vector2 direction, params Button[] items)
+        {
+            for (int i=1; i<items.Length; i++)
+            {
+                Link(items[i-1],direction,items[i]);
+                Link(items[i],-direction,items[i-1]);
+            }
+        }
         CanvasGroup group;
         Button[] buttons;
         bool stickHeld;
-        Button moveSource;
-        Vector2Int pendingMove;
         int releasedFrame = -1;
         public static bool ConfirmHeld => (Gamepad.current?.buttonSouth.isPressed ?? false) ||
             (Keyboard.current?.enterKey.isPressed ?? false) || (Keyboard.current?.spaceKey.isPressed ?? false);
@@ -39,7 +45,7 @@ namespace RhythmHunter.FightDemo
         void OnEnable()
         {
             EnsureGroup();
-            stickHeld = false;
+            stickHeld = HubInput.Direction(HubInput.Stick()) != default;
             Armed = false;
             releasedFrame = -1;
             group.interactable = false;
@@ -47,7 +53,6 @@ namespace RhythmHunter.FightDemo
         }
         void Update()
         {
-            moveSource = null;
             EnsureGroup();
             AdvanceConfirmation(ConfirmHeld || HubInput.Press(0,true), Time.frameCount);
             group.interactable = Armed;
@@ -66,15 +71,8 @@ namespace RhythmHunter.FightDemo
             {
                 if (!Eligible(button)) continue;
                 if (!first) first = button;
-                if (SingleStepLinks)
-                {
-                    // Leave native pointer and submit enabled, but do not let UI auto-repeat the move.
-                    button.navigation = new Navigation { mode = Navigation.Mode.Explicit };
-                    continue;
-                }
-                button.navigation = new Navigation { mode = Navigation.Mode.Explicit,
-                    selectOnUp = Nearest(button, Vector2.up), selectOnDown = Nearest(button, Vector2.down),
-                    selectOnLeft = Nearest(button, Vector2.left), selectOnRight = Nearest(button, Vector2.right) };
+                // Empty explicit links prevent the UI module from repeating a move on the next frame.
+                button.navigation = new Navigation { mode = Navigation.Mode.Explicit };
             }
             var selected = events.currentSelectedGameObject;
             if (first && (!selected || !selected.transform.IsChildOf(transform) || !Eligible(selected.GetComponent<Button>())))
@@ -94,8 +92,8 @@ namespace RhythmHunter.FightDemo
             }
             if (step!=Vector2Int.zero)
             {
-                moveSource = current;
-                pendingMove = step;
+                var next = Nearest(current,step);
+                if (next) events.SetSelectedGameObject(next.gameObject);
             }
             else if (HubInput.Press(0) || HubInput.SpacePressed)
             {
@@ -104,14 +102,6 @@ namespace RhythmHunter.FightDemo
                     module.submit?.action?.WasPerformedThisFrame() == true) return;
                 if (current.IsInteractable()) current.OnSubmit(new BaseEventData(events));
             }
-        }
-        // Let Unity handle mapped inputs first. Fall back only if focus did not move.
-        void LateUpdate()
-        {
-            var events = EventSystem.current;
-            if (!moveSource || !events || events.currentSelectedGameObject!=moveSource.gameObject) return;
-            var next = Nearest(moveSource,pendingMove);
-            if (next) events.SetSelectedGameObject(next.gameObject);
         }
         private void AdvanceConfirmation(bool held, int frame)
         {

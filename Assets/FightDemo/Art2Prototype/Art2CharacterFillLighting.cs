@@ -20,6 +20,9 @@ namespace RhythmHunter.FightDemo.Art2
             public float softness = .6f;
         }
         public bool enableFill = true;
+        [Tooltip("密集攻擊與狂暴時的角色額外補光，跟隨主燈的淡入淡出。")]
+        [Range(0, .5f)] public float pressureFillBoost = .18f;
+        private FightPressureVisuals pressure;
         [Header("Directional Sprite Edge Highlight")]
         public bool enableRim = true;
         public Color rimColor = new Color(1, .9f, .7f);
@@ -59,15 +62,23 @@ namespace RhythmHunter.FightDemo.Art2
                 originalRim = block.GetColor(RimId), originalRimParams = block.GetVector(RimParamsId) });
         }
 
+        private void OnEnable()
+        {
+            pressure = null;
+            foreach (var visual in FindObjectsByType<FightPressureVisuals>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (visual.gameObject.scene == gameObject.scene) { pressure = visual; break; }
+        }
+
         private void LateUpdate()
         {
+            float boost = pressure && pressure.isActiveAndEnabled ? pressure.PressureLightBlend * pressureFillBoost : 0;
             for (int i = entries.Count - 1; i >= 0; i--)
             {
                 var entry = entries[i];
                 if (entry.renderer == null) { entries.RemoveAt(i); continue; }
                 var fill = entry.team == FightUnitSlot.UnitTeam.Hero ? heroes : enemies;
                 Color tint = fill.color;
-                tint.a = enableFill && fill.enabled ? Mathf.Max(0, fill.intensity) : 0;
+                tint.a = enableFill && fill.enabled ? Mathf.Max(0, fill.intensity + boost) : 0;
                 Vector3 direction = fill.direction.sqrMagnitude > .0001f ? fill.direction.normalized : Vector3.back;
                 // Keep sprite texture, floor recovery and all other presentation properties intact.
                 entry.renderer.GetPropertyBlock(block);

@@ -132,6 +132,9 @@ namespace RhythmHunter.FightDemo
         {
             Page("出征","哥布林洞穴　／　教學使用指定陣容",Close);
             var navigation = page.GetComponent<FightMenuNavigation>();
+            navigation.SingleStepLinks = true;
+            var tutorials = new System.Collections.Generic.List<Button>();
+            var regions = new System.Collections.Generic.List<Button>();
             for (int c=0;c<catalog.chapters.Length;c++)
             {
                 var book = catalog.chapters[c];
@@ -149,12 +152,26 @@ namespace RhythmHunter.FightDemo
                         stageIndex = index;
                         Formation();
                     },!stage.Tutorial);
+                    (stage.Tutorial ? tutorials : regions).Add(key);
                     key.name = $"Stage {c+1}-{j+1}";
                     if (restoreSelection ? book==chapter && j==stageIndex : !stage.Tutorial && !navigation.InitialFocus)
                         navigation.InitialFocus = key;
                 }
             }
-            Footer();
+            var cancel = Footer();
+            void Column(System.Collections.Generic.List<Button> column, System.Collections.Generic.List<Button> other, Vector2 across)
+            {
+                if (column.Count == 0) return;
+                navigation.Line(Vector2.down,column.ToArray());
+                navigation.Link(column[column.Count-1],Vector2.down,cancel);
+                for (int i=0; i<column.Count && other.Count>0; i++)
+                    navigation.Link(column[i],across,other[Math.Min(i,other.Count-1)]);
+            }
+            Column(tutorials,regions,Vector2.right);
+            Column(regions,tutorials,Vector2.left);
+            var left = tutorials.Count>0 ? tutorials : regions;
+            if (left.Count>0) navigation.Link(cancel,Vector2.up,left[left.Count-1]);
+            if (regions.Count>0) navigation.Link(cancel,Vector2.right,regions[0]);
         }
 
         Hero At(int i)

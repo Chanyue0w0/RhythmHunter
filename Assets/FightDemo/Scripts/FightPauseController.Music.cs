@@ -59,12 +59,35 @@ namespace RhythmHunter.FightDemo
             Button("返回暫停選單", -180, -290, () => ShowMusicPage(false));
             Button("恢復音樂預設", 180, -290, () => musicFight.ResetMusicTestSettings());
             Label("暫停時音樂與漸變凍結；恢復後生效　｜　ESC / B 返回", -330, 18);
+            // Rows have different widths and button counts. Only link adjacent rows.
+            var buttons = musicContent.GetComponentsInChildren<Button>();
+            foreach (var source in buttons)
+            {
+                var origin = source.transform.localPosition;
+                foreach (var direction in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
+                {
+                    Button best = null;
+                    float distance = float.PositiveInfinity, offset = float.PositiveInfinity;
+                    foreach (var candidate in buttons)
+                    {
+                        Vector2 delta = candidate.transform.localPosition - origin;
+                        float forward = Vector2.Dot(delta,direction);
+                        if (forward <= 0 || (direction.x != 0 && delta.y != 0)) continue;
+                        if (forward > distance || (forward == distance && Mathf.Abs(delta.x) >= offset)) continue;
+                        best = candidate;
+                        distance = forward;
+                        offset = Mathf.Abs(delta.x);
+                    }
+                    if (best) navigation.Link(source,direction,best);
+                }
+            }
             musicContent.gameObject.SetActive(false);
         }
 
         public void ShowMusicPage(bool show)
         {
             musicPageOpen = show;
+            navigation.InitialFocus = show ? null : musicButton;
             if (show && confirmSkip) RefreshBossActions();
             pauseContent.gameObject.SetActive(!show); musicContent.gameObject.SetActive(show);
             EventSystem.current?.SetSelectedGameObject(null);

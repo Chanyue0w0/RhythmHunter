@@ -16,7 +16,7 @@ namespace RhythmHunter.FightDemo
         FightChapterDefinition bossChapter;
         int bossIndex;
         bool confirmSkip;
-        void BuildStageSelector(Transform parent,Font font)
+        void BuildStageSelector(Transform parent,Font font,Button resume,Button restart,Button frameRate,Button bar)
         {
             var planner=GetComponent<FightLevelPlanner>();
             if(!planner)return;
@@ -52,10 +52,10 @@ namespace RhythmHunter.FightDemo
             Label("關卡切換",-270,-6,620,21).color=accent;
             chapterLabel=Label("",-270,-52,520,20);
             stageLabel=Label("",-270,-104,520,19);
-            ActionButton("<",-540,-52,52,()=>ChangeChapter(-1));
-            ActionButton(">",12,-52,52,()=>ChangeChapter(1));
-            ActionButton("<",-540,-104,52,()=>ChangeStage(-1));
-            ActionButton(">",12,-104,52,()=>ChangeStage(1));
+            var chapterLeft=ActionButton("<",-540,-52,52,()=>ChangeChapter(-1));
+            var chapterRight=ActionButton(">",12,-52,52,()=>ChangeChapter(1));
+            var stageLeft=ActionButton("<",-540,-104,52,()=>ChangeStage(-1));
+            var stageRight=ActionButton(">",12,-104,52,()=>ChangeStage(1));
             loadStage=ActionButton("進入所選關卡",-270,-158,370,LoadSelection);
             selectionHint=Label("",-270,-207,640,16);
 
@@ -65,6 +65,16 @@ namespace RhythmHunter.FightDemo
             bossAction=ActionButton("直達 Boss 第二階段",330,-121,400,UseBossAction);
             bossCounter=ActionButton("直達反擊前 4 拍",330,-167,400,PreviewCounters);
             bossHint=Label("",330,-207,510,16);
+            // Keep vertical movement inside each panel. Cross panels only with left/right.
+            navigation.Line(Vector2.down,resume,chapterLeft,stageLeft,loadStage);
+            navigation.Line(Vector2.down,musicButton,chapterRight,stageRight);
+            navigation.Link(restart,Vector2.down,chapterLeft);
+            navigation.Link(stageRight,Vector2.down,loadStage);
+            navigation.Line(Vector2.down,frameRate,bossStart,bossAction,bossCounter);
+            navigation.Link(bar,Vector2.down,bossStart);
+            navigation.Line(Vector2.right,chapterLeft,chapterRight,bossStart);
+            navigation.Line(Vector2.right,stageLeft,stageRight,bossAction);
+            navigation.Line(Vector2.right,loadStage,bossCounter);
             PopulateStages();stageChoice=Mathf.Max(0,stageIndices.IndexOf(planner.StageIndex));RefreshStageLabels();
         }
         void PopulateStages()

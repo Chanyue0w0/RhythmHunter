@@ -11,6 +11,8 @@ namespace RhythmHunter.FightDemo
     {
         FmodBeatClock clock;
         GameObject overlay;
+        FightMenuNavigation navigation;
+        Button musicButton;
         float previousTimeScale;
         bool restarting;
         bool tutorialReading, appliedPause;
@@ -41,8 +43,8 @@ namespace RhythmHunter.FightDemo
             Center((RectTransform)resume.transform);
             var restart = FightMenuUi.Button(pauseContent, "重新開始　[F9]", new Vector2(-240,-40),new Vector2(224,46),font,RestartBattle);
             Center((RectTransform)restart.transform);
-            var music = FightMenuUi.Button(pauseContent,"音樂版本 / 試聽",new Vector2(0,-40),new Vector2(224,46),font,() => ShowMusicPage(true));
-            Center((RectTransform)music.transform);
+            musicButton = FightMenuUi.Button(pauseContent,"音樂版本 / 試聽",new Vector2(0,-40),new Vector2(224,46),font,() => ShowMusicPage(true));
+            Center((RectTransform)musicButton.transform);
             var frameRate = FightMenuUi.Button(pauseContent, "FrameRate", new Vector2(240,-40), new Vector2(224,46), font, CycleFrameRate);
             Center((RectTransform)frameRate.transform);
             var bar = FightMenuUi.Button(pauseContent, "返回酒館", new Vector2(480,-40), new Vector2(224,46), font, ReturnToBar);
@@ -54,11 +56,13 @@ namespace RhythmHunter.FightDemo
             frameRateIndex = System.Array.IndexOf(FrameRates, PlayerPrefs.GetInt(FrameRateKey, 120));
             if (frameRateIndex < 0) frameRateIndex = System.Array.IndexOf(FrameRates, 120);
             ApplyFrameRate();
+            navigation = overlay.AddComponent<FightMenuNavigation>();
+            navigation.SingleStepLinks = true;
             BuildMusicPage(panel, font);
             var selector = FightMenuUi.Rect("StageSelector", pauseContent, new Vector2(0, -80), Vector2.zero); Center(selector);
-            BuildStageSelector(selector,font);
+            navigation.Line(Vector2.right,resume,restart,musicButton,frameRate,bar);
+            BuildStageSelector(selector,font,resume,restart,frameRate,bar);
             FitPauseContent();
-            overlay.AddComponent<FightMenuNavigation>();
             overlay.SetActive(false);
         }
 
@@ -87,15 +91,18 @@ namespace RhythmHunter.FightDemo
             if (SceneTransitionManager.Busy || CaveExpedition.Exploring) return;
             if (IsPaused) { FitPauseContent(); RefreshMusicPage(); }
             if (restarting) return;
-            if (IsPaused && musicPageOpen && ((Gamepad.current?.buttonEast.wasPressedThisFrame ?? false) ||
-                (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false))) { ShowMusicPage(false); return; }
-            if (IsPaused && (Gamepad.current?.buttonEast.wasPressedThisFrame ?? false)) { SetPaused(false); return; }
+            if (IsPaused && HubInput.Back)
+            {
+                if (musicPageOpen) ShowMusicPage(false);
+                else SetPaused(false);
+                return;
+            }
             if (Keyboard.current?.f9Key.wasPressedThisFrame ?? false)
             {
                 RestartBattle();
                 return;
             }
-            if ((Gamepad.current?.startButton.wasPressedThisFrame ?? false) ||
+            if (HubInput.Pause ||
                 (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) ||
                 (Keyboard.current?.f8Key.wasPressedThisFrame ?? false)) TogglePause();
         }
@@ -109,6 +116,7 @@ namespace RhythmHunter.FightDemo
             if (restarting) return;
             if (clock == null || value == IsPaused) return;
             IsPaused = value;
+            if (value) navigation.InitialFocus = null;
             if (value && loadStage) RefreshStageLabels();
             if (!value) lastMenuCloseFrame = Time.frameCount;
             if (!value) { GetComponent<FightCombatController>()?.SaveMusicSettings(); PlayerPrefs.Save(); }
