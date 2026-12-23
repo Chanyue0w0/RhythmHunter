@@ -22,7 +22,7 @@ namespace RhythmHunter.FightDemoEditor
             const string request = "Temp/StageDeadlineValidation.request";
             if (!File.Exists(request) || EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             try { File.Delete(request); } catch (IOException) { return; }
-            try { Validate(); File.WriteAllText("Temp/StageDeadlineValidation.result", "PASS: deadline boundary, current-Wave-only overtime, death presentation wait, no next Wave, treasure/gap expiry, Fever deferral, defeat priority, reset and partial result statistics; final-combat-only policy rejects early combat/gaps/Fever and ignores trailing treasure."); }
+            try { Validate(); File.WriteAllText("Temp/StageDeadlineValidation.result", "PASS: poison damage through 81 beats, armor bypass, Fever suspension, lethal tick, deadline boundary, current-Wave-only overtime, death presentation wait, no next Wave, treasure/gap expiry, Fever deferral, defeat priority, reset and partial result statistics; final-combat-only policy rejects early combat/gaps/Fever and ignores trailing treasure."); }
             catch (Exception e) { File.WriteAllText("Temp/StageDeadlineValidation.result", "FAIL: " + e); Debug.LogException(e); }
         }
         [MenuItem("Rhythm Hunter/Diagnostics/Validate Stage Deadline")]
@@ -30,7 +30,7 @@ namespace RhythmHunter.FightDemoEditor
         {
             ValidateDefeatSlowMotion(0);
             ValidateDefeatSlowMotion(4);
-            foreach (string scenario in new[] { "combat", "gap", "treasure", "fever", "defeat", "early", "restricted_early", "restricted_gap", "restricted_last" })
+            foreach (string scenario in new[] { "combat", "poison", "gap", "treasure", "fever", "defeat", "early", "restricted_early", "restricted_gap", "restricted_last" })
             {
                 var scene = EditorSceneManager.OpenPreviewScene("Assets/FightDemo/Scenes/Art2_FightScene.unity");
                 FightStageDefinition stage = null;
@@ -97,6 +97,28 @@ namespace RhythmHunter.FightDemoEditor
                     if (scenario == "defeat") { Set(fight, "endBattleOnZeroHp", true); Set(fight, "partyHp", 0f); }
                     Call(fight, "EvaluateStageDeadline", 63471);
                     Check(fight.StageTimeExpired, "Did not latch deadline");
+                    if (scenario == "poison")
+                    {
+                        Check(fight.PoisonActive && !fight.PressurePhaseActive, "Poison must replace endless Rage");
+                        Set(fight,"partyHp",112f);
+                        Set(fight,"partyArmor",3f);
+                        Set(fight,"endBattleOnZeroHp",true);
+                        Set(fight,"nextTeamSkillBeat",999L);
+                        Call(fight,"QueuePoisonBeat",1L);
+                        Check(fight.PoisonBeats==0,"Fever consumed a poison beat");
+                        Set(fight,"nextTeamSkillBeat",long.MaxValue);
+                        for (int i=1;i<=81;i++)
+                        {
+                            Call(fight,"QueuePoisonBeat",(long)i+1);
+                            Call(fight,"ResolvePoison");
+                            int loss = i<=16 ? i/4 : i<=32 ? 4+(i-16)/2 : i<=48 ? 12+(i-32) :
+                                i<=64 ? 28+2*(i-48) : i<=80 ? 60+3*(i-64) : 112;
+                            Check(fight.PartyArmor==3 && fight.PartyHp==112-loss, "Poison damage at beat "+i);
+                            Check(fight.BattleEnded==(i==81),"Poison defeat at beat "+i);
+                        }
+                        Check(!fight.PoisonActive && !fight.BattleWon,"Lethal poison must end combat");
+                        continue;
+                    }
                     if (scenario.StartsWith("restricted_"))
                     {
                         if (scenario == "restricted_last")
@@ -116,7 +138,7 @@ namespace RhythmHunter.FightDemoEditor
                             Set(fight, "nextTeamSkillBeat", long.MaxValue);
                             Call(fight, "EvaluateStageDeadline", 64000);
                         }
-                        Check(fight.StageOvertimeActive && !fight.BattleEnded && fight.TeamSkillActivationBlocked, "Combat overtime not active/locked");
+                        Check(fight.StageOvertimeActive && !fight.BattleEnded && fight.PoisonActive && !fight.PressurePhaseActive, "Combat overtime missing poison");
                         if (scenario == "combat")
                         {
                             Call(presenter, "UpdateStageCountdownLine");
@@ -160,14 +182,14 @@ namespace RhythmHunter.FightDemoEditor
                         Call(panel, "Show");
                         var group = (CanvasGroup)typeof(FightVictoryPanel).GetField("presentationGroup", Flags).GetValue(panel);
                         float delay = (float)typeof(FightVictoryPanel).GetField("presentationDelay", Flags).GetValue(panel);
-                        Check(delay > 0 && group.alpha == 0 && !group.interactable && fight.BattleEnded, "Defeat must lock combat before displaying results");
+                        Check(delay > 0 && group.alpha == 0 && !panel.ActionsReady && fight.BattleEnded, "Defeat must lock combat before displaying results");
                         Call(panel, "AdvancePresentation", delay * .5f);
-                        Check(group.alpha == 0 && !group.interactable, "Defeat appeared before two beats");
+                        Check(group.alpha == 0 && !panel.ActionsReady, "Defeat appeared before two beats");
                         Call(panel, "AdvancePresentation", delay * .5f);
                         Call(panel, "AdvancePresentation", .175f);
-                        Check(group.alpha > 0 && group.alpha < 1 && !group.interactable, "Defeat fade or input lock failed");
+                        Check(group.alpha > 0 && group.alpha < 1 && !panel.ActionsReady, "Defeat fade or input lock failed");
                         Call(panel, "AdvancePresentation", .2f);
-                        Check(group.alpha == 1 && group.interactable, "Defeat fade did not finish");
+                        Check(group.alpha == 1 && !panel.ActionsReady, "Defeat fade did not finish");
                         Check(!hud.gameObject.activeSelf, "HUD remained after defeat panel finished appearing");
                     }
                     Call(fight, "ResetStageDeadline");

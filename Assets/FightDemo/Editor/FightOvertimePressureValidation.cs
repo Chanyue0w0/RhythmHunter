@@ -52,6 +52,7 @@ namespace RhythmHunter.FightDemoEditor
                     Call(fight, "RebuildRosterAndResetCombat");
                     Set(fight, "beatClock", null); Set(fight, "waveEntrance", null);
                     Check(fight.TryBeginBattle(), "Battle start failed");
+                    Set(fight, "overtimeRule", FightCombatController.OvertimeRule.OriginalRage);
                     Set(fight, "pressureRestUntil", 100L); Set(fight, "teamSkillGauge", 3); Set(fight, "stageDeadlineMs", 1000);
                     Call(fight, "EvaluateStageDeadline", 1000);
                     Check(fight.StageOvertimeActive && fight.PressurePhaseActive && fight.PressurePhaseEnabled && !fight.PressureRestActive, kind + " did not force pressure");

@@ -19,8 +19,15 @@ namespace RhythmHunter.FightDemoEditor
                     EditorGUILayout.IntField("Wave", fight.CurrentWave);
                     EditorGUILayout.LongField("Wave Combat Beat", fight.WaveCombatBeatCount);
                     EditorGUILayout.TextField("Phase", fight.BattleEnded ? "ENDED" : fight.AwaitingBattleStart || fight.BattleEntranceRunning ? "ENTRY" :
-                        fight.AwaitingNextWave ? "WAVE TRANSITION" : !fight.PressurePhaseEnabled ? "DISABLED" : fight.PressurePhaseActive ? "PRESSURE" : fight.PressureRestActive ? "REST" : fight.PressureWarningActive ? "WARNING" : "NORMAL");
-                    if (fight.StageOvertimeActive)
+                        fight.AwaitingNextWave ? "WAVE TRANSITION" : fight.PoisonActive ? "POISON" : !fight.PressurePhaseEnabled ? "DISABLED" : fight.PressurePhaseActive ? "PRESSURE" : fight.PressureRestActive ? "REST" : fight.PressureWarningActive ? "WARNING" : "NORMAL");
+                    if (fight.PoisonActive)
+                    {
+                        EditorGUILayout.IntField("毒霧階段", fight.PoisonStage);
+                        EditorGUILayout.LongField("經過戰鬥拍", fight.PoisonBeats);
+                        EditorGUILayout.IntField("扣血間隔（拍）", fight.PoisonInterval);
+                        EditorGUILayout.IntField("下一次扣血", fight.NextPoisonDamage);
+                    }
+                    else if (fight.StageOvertimeActive)
                     {
                         EditorGUILayout.TextField("Remaining Beats", "UNLIMITED / 加時");
                         EditorGUILayout.LongField("Overtime Elapsed Beats", fight.OvertimeElapsedBeats);

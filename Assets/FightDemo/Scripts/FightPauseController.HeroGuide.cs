@@ -10,7 +10,7 @@ namespace RhythmHunter.FightDemo
         void BuildHeroGuide(Transform parent, Font font)
         {
             var guide = Resources.Load<FightHeroGuide>("FightHeroGuide");
-            var title = FightMenuUi.Label(parent, "勇者情報", new Vector2(0, 320), new Vector2(1160, 42), font, 28);
+            var title = FightMenuUi.Label(parent, "勇者情報", new Vector2(-412, 320), new Vector2(310, 42), font, 28);
             Center(title.rectTransform); title.color = new Color(1, .84f, .5f);
             for (int i = 0; i < 6; i++)
             {

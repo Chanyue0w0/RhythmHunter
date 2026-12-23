@@ -19,7 +19,7 @@ namespace RhythmHunter.FightDemo
         private readonly Dictionary<FightUnitSlot, EnemyCadence> enemyCadences = new();
         private bool pressureCadenceActive;
         public long WaveCombatBeatCount { get; private set; }
-        public bool PressurePhaseEnabled => StageOvertimeActive || wavePressure.enablePressurePhase;
+        public bool PressurePhaseEnabled => StageOvertimeActive ? EndlessRage : wavePressure.enablePressurePhase;
         [Header("Pressure Break / Rest")]
         [SerializeField, Min(1f), InspectorName("Damage Per Segment")] private float pressureDamagePerPair = 10;
         [SerializeField, Min(1), InspectorName("Blocks Per Segment")] private int pressureBlocksPerPair = 1;
@@ -62,7 +62,7 @@ namespace RhythmHunter.FightDemo
         public int PressureDurationBeats => Math.Max(1, wavePressure.durationBeats);
         public long PressureLastBreakSongBeat { get; private set; }
         private bool PressureBattleAvailable => !BossPhaseTwoActive && !battleEnded && !AwaitingBattleStart && !WaveTransitionActive;
-        public bool PressurePhaseActive => PressureBattleAvailable && (StageOvertimeActive || pressureRemaining > 0);
+        public bool PressurePhaseActive => PressureBattleAvailable && (EndlessRage || pressureRemaining > 0);
         public bool PressureRestActive => PressureBattleAvailable && !StageOvertimeActive && WaveCombatBeatCount < pressureRestUntil;
         public bool PressureWarningActive => PressureBattleAvailable && !PressurePhaseActive && !PressureRestActive &&
             pressureNextStart >= 0 && pressureNextStart > WaveCombatBeatCount &&
@@ -74,13 +74,14 @@ namespace RhythmHunter.FightDemo
         public float PressurePairBeats => (float)PressureDurationBeats / Math.Max(1, pressureReductionSegments);
         public int PressureWarningLeadBeats => pressureWarningBeats;
         public long PressureNextStartBeat => PressureBattleAvailable ? pressureNextStart : -1;
-        public int PressureRecoveryBeats => StageOvertimeActive ? OvertimeRecoveryBeats : wavePressure.recoveryBeats;
+        public int PressureRecoveryBeats => EndlessRage ? OvertimeRecoveryBeats : wavePressure.recoveryBeats;
         public IReadOnlyList<FightUnitSlot> PressureEnemySlots => fightScene2Enemies;
 
         private void ResetWavePressure()
         {
             pressureChipHitBeats.Clear();
             pressureRewardPaid = true;
+            ResetPoison();
             overtimePressureStartBeat = 0;
             lastOvertimeRecoveryBeats = 0;
             ClearPressureCadence();
@@ -102,7 +103,7 @@ namespace RhythmHunter.FightDemo
         {
             WaveCombatBeatCount++;
             if (IsBossMusicStage && BossPhaseOneSucceeded()) pressureNextStart = -1;
-            if (StageOvertimeActive) { AdvanceOvertimePressureBeat(); return; }
+            if (StageOvertimeActive) { if (EndlessRage) AdvanceOvertimePressureBeat(); return; }
             if (pressureRemaining > 0)
             {
                 pressureRemaining = Math.Max(0, pressureRemaining - 1);

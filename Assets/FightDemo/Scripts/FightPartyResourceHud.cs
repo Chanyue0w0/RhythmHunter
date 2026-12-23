@@ -31,6 +31,7 @@ namespace RhythmHunter.FightDemo
         public void Configure(FightCombatController controller)
         {
             fight = controller;
+            if (!GetComponent<FightPoisonView>()) gameObject.AddComponent<FightPoisonView>().Configure(controller);
             Refresh();
         }
 

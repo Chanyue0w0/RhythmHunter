@@ -17,9 +17,10 @@ namespace RhythmHunter.FightDemo
 
         private void BeginOvertimePressure()
         {
-            OvertimeStarted?.Invoke();
+            ResetPoison();
+            activeRule = rosterManager && rosterManager.IsTutorialStage ? OvertimeRule.Disabled : overtimeRule;
             overtimePressureStartBeat = NormalBattleBeatCount;
-            pressureRemaining = PressureDurationBeats; // Stable full-bar presentation; never consumed in overtime.
+            pressureRemaining = EndlessRage ? PressureDurationBeats : 0;
             pressureRestUntil = 0;
             pressureNextStart = -1;
             pressureRewardPaid = true;
@@ -28,6 +29,13 @@ namespace RhythmHunter.FightDemo
             PressureBreakRevision = 0;
             PressureRemovedBeats = 0;
             PressureLastBreakSongBeat = long.MinValue;
+            OvertimeStarted?.Invoke();
+            if (!EndlessRage)
+            {
+                RefreshPressureCadence();
+                if (PoisonActive && UnityEngine.Application.isPlaying) AudioPlayer.PlayPoison(poisonVolume, 0);
+                return;
+            }
             lastOvertimeRecoveryBeats = PressureRecoveryBeats;
             // Retain running attacks, but discard a prior rest/ordinary cadence delay.
             pressureCadenceActive = false;

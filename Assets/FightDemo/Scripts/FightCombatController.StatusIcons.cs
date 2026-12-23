@@ -162,6 +162,7 @@ namespace RhythmHunter.FightDemo
 
         private void LateUpdate()
         {
+            ResolvePoison();
             if (!showStatusIcons) { ClearStatusIcons(); return; }
             if (battleEnded || AwaitingNextWave) ClearStatusIconsExceptDeath(true);
             else foreach (var enemy in fightScene2Enemies) RefreshStatusIcons(enemy);

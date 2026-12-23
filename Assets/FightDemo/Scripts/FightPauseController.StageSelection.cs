@@ -10,7 +10,7 @@ namespace RhythmHunter.FightDemo
         readonly List<int> stageIndices=new();
         int chapterChoice,stageChoice;
         Text chapterLabel,stageLabel,selectionHint;
-        Button loadStage;
+        Button loadStage, poisonTestButton;
         Button bossStart, bossAction, bossCounter;
         Text bossLabel, bossHint;
         FightChapterDefinition bossChapter;
@@ -75,6 +75,18 @@ namespace RhythmHunter.FightDemo
             navigation.Line(Vector2.right,chapterLeft,chapterRight,bossStart);
             navigation.Line(Vector2.right,stageLeft,stageRight,bossAction);
             navigation.Line(Vector2.right,loadStage,bossCounter);
+            poisonTestButton = ActionButton("毒圈測試",0,400,328,() =>
+            {
+                var fight = GetComponent<FightCombatController>();
+                if (!fight || !fight.CanTestPoison) return;
+                fight.CyclePoisonTest();
+                SetPaused(false);
+            });
+            navigation.Line(Vector2.up,musicButton,poisonTestButton);
+            navigation.Link(resume,Vector2.up,poisonTestButton);
+            navigation.Link(restart,Vector2.up,poisonTestButton);
+            navigation.Link(frameRate,Vector2.up,poisonTestButton);
+            navigation.Link(bar,Vector2.up,poisonTestButton);
             PopulateStages();stageChoice=Mathf.Max(0,stageIndices.IndexOf(planner.StageIndex));RefreshStageLabels();
         }
         void PopulateStages()
@@ -91,6 +103,10 @@ namespace RhythmHunter.FightDemo
         void RefreshStageLabels()
         {
             RefreshBossActions();
+            var fight = GetComponent<FightCombatController>();
+            poisonTestButton.interactable = fight && fight.CanTestPoison;
+            poisonTestButton.GetComponentInChildren<Text>().text = !poisonTestButton.interactable ? "毒圈測試（戰鬥中可用）" :
+                fight.PoisonStage == 5 ? "關閉毒圈測試" : $"毒圈測試 {fight.PoisonStage+1}/5（會扣血）";
             chapterLabel.text=chapters.Count>0?chapters[chapterChoice].DisplayName:"未設定章節";
             loadStage.interactable=stageIndices.Count>0;
             if(stageIndices.Count==0){stageLabel.text="此章節沒有可用關卡";selectionHint.text="請切換章節";return;}

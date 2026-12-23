@@ -113,6 +113,7 @@ namespace RhythmHunter.FightDemo
             NormalBattleBeatCount++;
             AdvanceSwordChargeBeat();
             AdvanceWavePressureBeat();
+            QueuePoisonBeat(beat.GlobalBeat);
             foreach (var enemy in fightScene2Enemies.ToArray())
             {
                 if (enemy != null) enemy.AdvanceTimedStatuses(NormalBattleBeatCount);

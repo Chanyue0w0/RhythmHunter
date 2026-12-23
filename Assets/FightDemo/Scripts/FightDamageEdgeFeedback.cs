@@ -38,7 +38,7 @@ namespace RhythmHunter.FightDemo
         }
         private void OnDamage(float armorLoss, float hpLoss)
         {
-            if (!showDamageFlash || (armorLoss <= 0 && hpLoss <= 0)) return;
+            if (fight.ApplyingPoison || !showDamageFlash || (armorLoss <= 0 && hpLoss <= 0)) return;
             // A later armor-only hit must not hide a still-visible HP hit from the same burst.
             if (hpLoss <= 0 && hpHit && hitRemaining > 0) return;
             hpHit = hpLoss > 0;

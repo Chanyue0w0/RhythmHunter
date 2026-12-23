@@ -53,6 +53,7 @@ namespace RhythmHunter.FightDemo
         private void Update()
         {
             if (!soundEnabled || (fight != null && fight.BattleEnded)) { StopAll(); return; }
+            if (poisonChannel.hasHandle() && poisonChannel.setPaused(Paused(false))!=RESULT.OK) poisonChannel.clearHandle();
             UpdateBeatSounds();
             for (int i = voices.Count - 1; i >= 0; i--)
             {
@@ -76,7 +77,7 @@ namespace RhythmHunter.FightDemo
             instance.stop(STOP_MODE.IMMEDIATE);
             instance.release();
         }
-        public void StopAll() { StopBeatSounds(); while (voices.Count > 0) ReleaseAt(voices.Count - 1); }
+        public void StopAll() { StopPoison(); StopBeatSounds(); while (voices.Count > 0) ReleaseAt(voices.Count - 1); }
         private void OnDisable() => StopAll();
         private void OnDestroy() => StopAll();
     }

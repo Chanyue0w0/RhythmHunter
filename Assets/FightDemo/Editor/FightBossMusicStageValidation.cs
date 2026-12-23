@@ -78,7 +78,7 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 else if (step == 1 && fight.StageOvertimeActive)
                 {
-                    Check(fight.PressurePhaseActive && !fight.BossPhaseTwoActive, "Boss overtime missing endless Pressure");
+                    Check(fight.PoisonActive && !fight.PressurePhaseActive && !fight.BossPhaseTwoActive, "Boss overtime missing poison");
                     Check(boss.DebugCompleteBossPhaseOne(), "Overtime clear failed");
                     step = 2;
                 }
