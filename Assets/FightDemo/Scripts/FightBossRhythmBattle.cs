@@ -59,7 +59,9 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private Vector3 guardCameraOffset=new(0,0,-.08f);
         [SerializeField] private Vector3[] guardLaneOffsets=new Vector3[3];
         [SerializeField] private Vector3 targetOffset = new(0, .75f, 0);
-        [SerializeField, Min(.1f)] private float guardDurationBeats = .5f;
+        [SerializeField, Min(.1f)] private float guardDurationBeats = 1f;
+        [SerializeField, Min(.1f)] private float guardScale = 1.22f;
+        [SerializeField, Min(0)] private float guardHeightAboveFeet = 1f;
         [Tooltip("Song milliseconds after an incorrect press. 0 disables input lock; does not change arrival times.")]
         [SerializeField, Min(0)] private float missLockMilliseconds = 80;
         [SerializeField, Min(1f)] private float missDamage = 1;
@@ -264,7 +266,7 @@ namespace RhythmHunter.FightDemo
             {
                 var guard = guards[i]; float remaining = (float)(guard.end - beat);
                 if (remaining <= 0) { Return(guard.visual, true); guards.RemoveAt(i); continue; }
-                guard.visual.Present(GuardTarget(guard.lane), view.transform.rotation, 1,
+                guard.visual.Present(GuardTarget(guard.lane), view.transform.rotation, guardScale,
                     guard.success ? new Color(.25f, .9f, 1, Mathf.Clamp01(remaining / guardDurationBeats))
                         : new Color(.5f, .75f, 1, .6f * Mathf.Clamp01(remaining / guardDurationBeats)));
             }
@@ -407,9 +409,18 @@ namespace RhythmHunter.FightDemo
                     return;
                 }
             }
+            // Retrigger one shield per hero without stacking translucent particles.
+            for (int i = guards.Count - 1; i >= 0; i--)
+            {
+                if (guards[i].lane != lane) continue;
+                Return(guards[i].visual, true);
+                guards.RemoveAt(i);
+            }
             var guard = Rent(true);
-            guards.Add((guard, lane, Math.Max(CurrentBeat, note != null ? note.beat : CurrentBeat) + guardDurationBeats, note != null));
-            guard.Present(GuardTarget(lane), view.transform.rotation, 1, note != null ? Color.cyan : new Color(.5f,.75f,1,.6f));
+            double end = Math.Max(CurrentBeat, note != null ? note.beat : CurrentBeat) + guardDurationBeats;
+            guards.Add((guard, lane, end, note != null));
+            guard.SetGuardLifetime((float)((end - CurrentBeat) * fight.BeatClock.MillisecondsPerBeat * .001));
+            guard.Present(GuardTarget(lane), view.transform.rotation, guardScale, note != null ? Color.cyan : new Color(.5f,.75f,1,.6f));
             if (note == null)
             { BadInputs++; LastJudgement = "MISS"; lockedUntil = beat + missLockMilliseconds / fight.BeatClock.MillisecondsPerBeat; return; }
             note.accepted = true; LastJudgement = "BLOCK";
@@ -498,11 +509,11 @@ namespace RhythmHunter.FightDemo
             var sprite=actor&&actor.CombatAnimator?actor.CombatAnimator.TargetRenderer:null;
             Vector3 position=guardAtHeroBodyCenter&&sprite?sprite.bounds.center:
                 guardAtHeroCastAnchor&&actor&&actor.CastEffectAnchor?actor.CastEffectAnchor.position:Target(lane);
-            // Back-facing frames can contain asymmetric transparent margins or weapons.
-            // Keep horizontal placement on the actor's feet rather than the sprite rectangle.
+            // Back-facing frames have different padding and weapons. Keep the shield
+            // at torso height through the transition from defence to idle.
             var foot=actor&&actor.ActorInstance?actor.ActorInstance.transform.Find("FootAnchor"):null;
             if(guardAtHeroBodyCenter&&foot&&view)
-                position+=view.transform.right*Vector3.Dot(foot.position-position,view.transform.right);
+                position=foot.position+view.transform.up*guardHeightAboveFeet;
             Vector3 offset=guardCameraOffset+(guardLaneOffsets!=null&&lane<guardLaneOffsets.Length?guardLaneOffsets[lane]:Vector3.zero);
             return position+guardEffectOffset+(view?view.transform.TransformDirection(offset):offset);
         }
@@ -511,6 +522,7 @@ namespace RhythmHunter.FightDemo
             var visual = !guard && usePixelArc
                 ? (pixelArc ??= new FightBossPixelArc()).Create(transform)
                 : Instantiate(guard ? guardPrefab : slashPrefab, transform);
+            if (guard) visual.ConfigureGuard();
             allVisuals.Add(visual);
             CreatedVisuals++;
             return visual;

@@ -21665,11 +21665,13 @@ MonoBehaviour:
   guardAtHeroBodyCenter: 1
   guardCameraOffset: {x: 0, y: 0, z: -0.08}
   guardLaneOffsets:
-  - {x: 0, y: -0.5, z: 0}
-  - {x: 0, y: -0.5, z: 0}
-  - {x: -0.3, y: -0.5, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
   targetOffset: {x: 0, y: 0.75, z: 0}
-  guardDurationBeats: 0.5
+  guardDurationBeats: 1
+  guardScale: 1.22
+  guardHeightAboveFeet: 1
   missLockMilliseconds: 80
   missDamage: 1
   preventPlayerDeathForTesting: 0

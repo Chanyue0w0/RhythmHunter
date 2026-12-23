@@ -38,7 +38,9 @@ namespace RhythmHunter.FightDemoEditor
                 var foot=slot.ActorInstance.transform.Find("FootAnchor");
                 var settings=new SerializedObject(battle);
                 var camera=settings.FindProperty("view").objectReferenceValue as Camera;
-                if(foot&&camera)body+=camera.transform.right*Vector3.Dot(foot.position-body,camera.transform.right);
+                if(foot&&camera)body=foot.position+camera.transform.up*settings.FindProperty("guardHeightAboveFeet").floatValue;
+                if(!Mathf.Approximately(visual.transform.localScale.x,settings.FindProperty("guardScale").floatValue))
+                    throw new Exception("Wrong shield scale on lane "+lane);
                 // Honour the user's authored per-lane adjustments rather than assuming
                 // the initial zero-offset setup is still in use.
                 var offset=settings.FindProperty("guardCameraOffset").vector3Value;

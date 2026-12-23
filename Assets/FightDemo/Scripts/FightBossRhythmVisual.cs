@@ -51,6 +51,33 @@ namespace RhythmHunter.FightDemo
                 if(renderer.renderMode==ParticleSystemRenderMode.Stretch)renderer.lengthScale*=stretchLengthMultiplier;
             foreach(var p in particles){var main=p.main;main.stopAction=ParticleSystemStopAction.None;main.playOnAwake=false;if(localParticleSimulation)main.simulationSpace=ParticleSystemSimulationSpace.Local;}
         }
+        // Only phase-two instances use this envelope. Leave the shared mage prefab intact.
+        internal void ConfigureGuard()
+        {
+            foreach (var p in particles)
+            {
+                var main = p.main;
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                main.simulationSpeed = 1f;
+                var tint = p.colorOverLifetime;
+                if (!tint.enabled || tint.color.mode != ParticleSystemGradientMode.Gradient) continue;
+                var gradient = tint.color.gradient;
+                gradient.alphaKeys = new[] {
+                    new GradientAlphaKey(.55f, 0f), new GradientAlphaKey(.73f, .1f),
+                    new GradientAlphaKey(.61f, .68f), new GradientAlphaKey(0f, 1f)
+                };
+                tint.color = gradient;
+            }
+        }
+        internal void SetGuardLifetime(float seconds)
+        {
+            foreach (var p in particles)
+            {
+                var main = p.main;
+                main.startLifetime = seconds;
+            }
+        }
         private void OnEnable()
         {
             paused=false;restartPending=true;
