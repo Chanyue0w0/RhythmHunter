@@ -41,6 +41,7 @@ namespace RhythmHunter.FightDemo
             if (!pauseContent || !overlay) return;
             var bounds = ((RectTransform)overlay.transform).rect.size;
             pauseContent.localScale = Vector3.one * Mathf.Min(bounds.x / 1280f, bounds.y / 720f);
+            if (Ordering) orderPage.localScale = pauseContent.localScale;
         }
     }
 }

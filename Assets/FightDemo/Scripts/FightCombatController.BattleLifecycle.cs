@@ -26,7 +26,7 @@ namespace RhythmHunter.FightDemo
         // Buff durations use this event/count, never the musical performance beat.
         public event Action<long> NormalBattleBeat;
         // Optional effects subscribe here. Even indices are regular turns, odd indices
-        // are offbeats. No extra commands, status ticks or damage are granted.
+        // are offbeats. Status durations still use only NormalBattleBeat.
         public event Action<long> SwiftEffectTick;
         long pendingSwiftBeat = long.MinValue;
 
@@ -42,7 +42,9 @@ namespace RhythmHunter.FightDemo
             }
             // If a long frame crossed the midpoint, settle it before the next turn.
             if (beat < pendingSwiftBeat || (beat == pendingSwiftBeat && phase < .5f)) return;
+            long due = pendingSwiftBeat;
             pendingSwiftBeat = long.MinValue;
+            ResolveSwiftCall(due);
             SwiftEffectTick?.Invoke(2 * NormalBattleBeatCount + 1);
         }
         public long NormalBattleBeatCount { get; private set; }
@@ -122,7 +124,7 @@ namespace RhythmHunter.FightDemo
             CheckWaveCompletion();
             if (battleEnded || AwaitingNextWave) return;
             NormalBattleBeat?.Invoke(NormalBattleBeatCount);
-            if (beatClock.BattleTrack == PulseTrack.Swift)
+            if (Pulse == BattlePulse.Swift)
             {
                 pendingSwiftBeat = beat.GlobalBeat;
                 SwiftEffectTick?.Invoke(2 * NormalBattleBeatCount);
@@ -132,6 +134,7 @@ namespace RhythmHunter.FightDemo
 
         private void CancelEnemyCombatWork()
         {
+            ResetPulseActions();
             ClearMageAbility();
             pendingEnemyAttack = pendingEnemyAnimationDriven = false;
             pendingEnemyAttacker = null;

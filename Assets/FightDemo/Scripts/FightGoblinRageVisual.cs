@@ -274,6 +274,7 @@ namespace RhythmHunter.FightDemo
                         Dot(row, x, y, new Color32(255, 153, 116, 255));
                     }
 
+                    if (king) continue; // Keep the crown clear without removing the anger mark.
                     for (int h = 0; h < 13; h++)
                     {
                         if ((h - f + 16 + side * 2) % 8 >= 5) continue;

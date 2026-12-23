@@ -87,6 +87,7 @@ namespace RhythmHunter.FightDemo
             navigation.Link(restart,Vector2.up,poisonTestButton);
             navigation.Link(frameRate,Vector2.up,poisonTestButton);
             navigation.Link(bar,Vector2.up,poisonTestButton);
+            BuildOrderPage(font, resume, restart, frameRate);
             PopulateStages();stageChoice=Mathf.Max(0,stageIndices.IndexOf(planner.StageIndex));RefreshStageLabels();
         }
         void PopulateStages()

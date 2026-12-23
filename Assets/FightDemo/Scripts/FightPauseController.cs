@@ -93,8 +93,14 @@ namespace RhythmHunter.FightDemo
             if (restarting) return;
             if (IsPaused && HubInput.Back)
             {
-                if (musicPageOpen) ShowMusicPage(false);
+                if (Ordering) CloseOrder();
+                else if (musicPageOpen) ShowMusicPage(false);
                 else SetPaused(false);
+                return;
+            }
+            if (Ordering && (HubInput.Pause || (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false)))
+            {
+                CloseOrder();
                 return;
             }
             if (Keyboard.current?.f9Key.wasPressedThisFrame ?? false)
@@ -120,6 +126,7 @@ namespace RhythmHunter.FightDemo
             if (value && loadStage) RefreshStageLabels();
             if (!value) lastMenuCloseFrame = Time.frameCount;
             if (!value) { GetComponent<FightCombatController>()?.SaveMusicSettings(); PlayerPrefs.Save(); }
+            if (!value && Ordering) CloseOrder();
             if (!value && musicPageOpen) ShowMusicPage(false);
             ApplyPauseState();
             if (overlay != null) { overlay.SetActive(value); if (value) overlay.transform.SetAsLastSibling(); }

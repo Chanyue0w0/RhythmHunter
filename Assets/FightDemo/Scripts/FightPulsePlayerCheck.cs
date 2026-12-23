@@ -63,7 +63,7 @@ namespace RhythmHunter.FightDemo
                 var clock = fight.BeatClock;
                 while (clock.ReceivedBeatCount < 3) yield return null;
                 var track = PulseTrack.Find(stage.MusicEventPath);
-                if (track == null || clock.BattleTrack != track || !clock.OvertimeMusicEnabled ||
+                if (fight.Pulse != stage.Pulse || track == null || clock.BattleTrack != track || !clock.OvertimeMusicEnabled ||
                     !clock.TryGetMarkerPosition("Normal_End", out int ms) ||
                     Math.Abs(ms - 1000 * track.Seconds(track.BossBeat)) > 1 ||
                     (stage.BossStage && track != PulseTrack.Astral && !stage.PulseChart))

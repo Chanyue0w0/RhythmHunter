@@ -127,6 +127,7 @@ namespace RhythmHunter.FightDemo
             subscribedFight.FightBeat += OnFightBeat;
             subscribedFight.HeroCalled += OnHeroCalled;
             subscribedFight.MusicComboIncreased += OnMusicComboIncreased;
+            subscribedFight.AstralChargeReceived += ShowResonance;
             subscribedFight.TeamSkillBeatAccepted += OnSuccessfulStoneBeat;
             subscribedFight.TeamSkillPointAccepted += OnTeamSkillPointAccepted;
             subscribedFight.RosterRebuilt += ResetConsumedTimelinePoints;
@@ -216,6 +217,8 @@ namespace RhythmHunter.FightDemo
             subscribedFight.FightBeat -= OnFightBeat;
             subscribedFight.HeroCalled -= OnHeroCalled;
             subscribedFight.MusicComboIncreased -= OnMusicComboIncreased;
+            subscribedFight.AstralChargeReceived -= ShowResonance;
+            if (resonanceStar) resonanceStar.gameObject.SetActive(false);
             subscribedFight.TeamSkillBeatAccepted -= OnSuccessfulStoneBeat;
             subscribedFight.TeamSkillPointAccepted -= OnTeamSkillPointAccepted;
             subscribedFight.RosterRebuilt -= ResetConsumedTimelinePoints;
@@ -229,6 +232,7 @@ namespace RhythmHunter.FightDemo
         private void Update()
         {
             UpdateComboHud();
+            UpdateResonance();
             if (fight != null && fight.BattleEnded && !fight.BattleWon)
             {
                 BeginDefeatUi();
@@ -704,9 +708,12 @@ namespace RhythmHunter.FightDemo
                 float distance = TimelinePointDistance(i, phase, count, burst);
                 approachingPoints[i * 2].rectTransform.anchoredPosition = new Vector2(-distance, 0f);
                 approachingPoints[i * 2 + 1].rectTransform.anchoredPosition = new Vector2(distance, 0f);
-                approachingPoints[i * 2].color = approachingPoints[i * 2 + 1].color = pointColor;
+                bool accent = !burst && fight && fight.IsHeavyAccent(tick / 2);
+                // The blue bar has no red channel to tint. Draw a solid pixel bar on accents.
+                approachingPoints[i * 2].color = approachingPoints[i * 2 + 1].color =
+                    accent ? new Color(1f, .78f, .12f) : pointColor;
                 if (HasTimelineArt)
-                    approachingPoints[i * 2].sprite = approachingPoints[i * 2 + 1].sprite = pointSprite;
+                    approachingPoints[i * 2].sprite = approachingPoints[i * 2 + 1].sprite = accent ? null : pointSprite;
             }
             // Timeline-driven pulse freezes with paused audio and resets with a new anchor.
             float pulse = Mathf.Clamp01(1f - (float)(phase * spacingMs / 110.0));

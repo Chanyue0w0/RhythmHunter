@@ -87,6 +87,7 @@ MonoBehaviour:
     landingShakeAmplitude: {x: 0.16, y: 0.12}
     landingShakeCyclesPerBeat: 5
     landingShakeDecay: 2
+  pulse: 2
   musicEventPath: event:/Ritual Slam_120_3_Swift
   useNormalEndDeadline: 0
   overtimeOnlyOnFinalCombatWave: 0

@@ -97,6 +97,7 @@ namespace RhythmHunter.FightDemo
             // BossMusicStage disarms the native loop only when phase one is cleared.
             beatClock.ConfigureStageSections(true);
             ActiveStage = stage;
+            GetComponent<FightCombatController>()?.SetBattlePulse(stage.Pulse);
             if(jumpToBoss && stage.BossStage)
             {
                 if (jumpToCounters) GetComponent<FightBossRhythmBattle>().CounterPreviewRequested = true;

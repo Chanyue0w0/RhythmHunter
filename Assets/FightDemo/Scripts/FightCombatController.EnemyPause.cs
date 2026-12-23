@@ -13,6 +13,9 @@ namespace RhythmHunter.FightDemo
         private void BeginEnemyPause()
         {
             if (EnemyActionsPaused) return;
+            // Never carry a pending offbeat through a Team Skill or Fever.
+            pendingSwiftBeat = swiftCallBeat = long.MinValue;
+            swiftActor = null;
             EnemyActionsPaused = true;
             lastEnemyFreezeBeat = latestCombatBeat;
             foreach (var enemy in fightScene2Enemies)

@@ -492,6 +492,7 @@ namespace RhythmHunter.FightDemo
         {
             SaveMusicSettings();
             PlayerPrefs.Save();
+            ResetPulseActions();
             ResetMusicCombo();
             if (beatClock != null) beatClock.SetMusicProgression(1, false);
             RestoreDefeatPlayback();
@@ -684,23 +685,17 @@ namespace RhythmHunter.FightDemo
                     $"{hero.HeroLabel}: ability not available in this checkpoint."));
                 return;
             }
-            float power = skill ? actor.SkillPower : actor.AttackPower;
-            if (!skill)
-                power = actor.NormalAbilityPower;
-            if (!skill && UsesEqualBeats && IsAttackCall(behavior)) TriggerAimedFollowUp(actor);
-            string result = PerformConfiguredAbility(
-                hero,
-                action,
-                behavior,
-                power,
-                judgement.NearestBeat.GlobalBeat);
-
+            long beat = judgement.NearestBeat.GlobalBeat;
+            string result = skill
+                ? PerformConfiguredAbility(hero, action, behavior, actor.SkillPower, beat)
+                : PerformBasicCall(hero, beat, false);
 
             activeEnemySlot = FindFrontLivingEnemy();
             if (!skill && UsesEqualBeats)
             {
                 ApplyAbilityArmorRecovery(actor.CharacterDefinition, false);
                 GainTeamSkill(judgement);
+                if (!judgement.DuplicateBeat) QueueSwiftCall(actor, beat);
             }
             HeroCalled?.Invoke(new HeroCallResult(
                 command,
@@ -714,16 +709,27 @@ namespace RhythmHunter.FightDemo
             UsesEqualBeats && actor.CharacterDefinition != null && actor.CharacterDefinition.EnableSwordCharge &&
             behavior == FightCharacterDefinition.AbilityBehavior.DamageFront;
 
+        private string PerformBasicCall(HeroBeatSettings hero, long beat, bool swiftRepeat)
+        {
+            var actor = hero.UnitSlot;
+            var behavior = actor.NormalAbilityBehavior;
+            if (UsesEqualBeats && IsAttackCall(behavior)) TriggerAimedFollowUp(actor);
+            bool accent = hero == frontHero && IsHeavyAccent(beat) &&
+                (IsAttackCall(behavior) || behavior == FightCharacterDefinition.AbilityBehavior.AimedShot);
+            return PerformConfiguredAbility(hero, ActionType.LightAttack, behavior,
+                actor.NormalAbilityPower, beat, swiftRepeat, accent);
+        }
+
         private string PerformConfiguredAbility(
             HeroBeatSettings hero,
             ActionType action,
             FightCharacterDefinition.AbilityBehavior behavior,
             float power,
-            long globalBeat)
+            long globalBeat, bool swiftRepeat = false, bool accent = false)
         {
             FightUnitSlot actor = hero.UnitSlot;
             bool skill = action == ActionType.Skill;
-            power = QuantizeCombatValue(power);
+            power = QuantizeCombatValue(power) * (accent ? 2 : 1);
             FightCharacterCombatAnimator.CombatAnimation animation = skill
                 ? FightCharacterCombatAnimator.CombatAnimation.Skill
                 : UsesEqualBeats ? FightCharacterCombatAnimator.CombatAnimation.NormalAttack
@@ -738,12 +744,12 @@ namespace RhythmHunter.FightDemo
             AdvanceBossState(globalBeat);
             // Preparation inputs are not attacks and must not build Boss Break.
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.AimedShot)
-                return PerformAimedShot(actor, power, globalBeat);
+                return PerformAimedShot(actor, power, globalBeat, swiftRepeat);
             if (actor.CharacterDefinition != null && !WaveTransitionActive)
                 ApplyBossBreak(skill ? actor.CharacterDefinition.SkillBreakPower : actor.CharacterDefinition.BasicBreakPower, globalBeat);
 
             if (!skill && UsesSwordAttack(actor, behavior))
-                return PerformSwordAttack(actor, power, globalBeat);
+                return PerformSwordAttack(actor, power, globalBeat, swiftRepeat, accent);
 
             switch (behavior)
             {
@@ -1196,6 +1202,7 @@ namespace RhythmHunter.FightDemo
 
         private void ResetBattleStateForRoster()
         {
+            ResetPulseActions();
             ResetMusicCombo();
             RestoreDefeatPlayback();
             defeatElapsedBeats = 0;

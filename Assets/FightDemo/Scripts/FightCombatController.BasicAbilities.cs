@@ -29,6 +29,8 @@ namespace RhythmHunter.FightDemo
             // A duplicate is not another beat. Ignore it, rather than advancing or
             // destroying already accepted preparation on that same musical beat.
             if (result.DuplicateBeat) return;
+            // A later miss can break Combo without cancelling an accepted Swift pair.
+            if (swiftActor == aimedShotActor && swiftCallBeat == lastAimedShotBeat) return;
             if (result.Judgement == FmodRhythmJudge.Grade.Miss && actor == aimedShotActor)
                 ResetBasicAbilityProgress();
             else if (result.Judgement == FmodRhythmJudge.Grade.Perfect && actor != aimedShotActor &&
@@ -36,16 +38,20 @@ namespace RhythmHunter.FightDemo
                 ResetBasicAbilityProgress(); // The existing shared judge gave this beat to another hero.
         }
 
-        private string PerformAimedShot(FightUnitSlot actor, float power, long beat)
+        private string PerformAimedShot(FightUnitSlot actor, float power, long beat, bool swiftRepeat)
         {
             if (FindFrontLivingEnemy() == null && !WaveTransitionActive)
             {
                 ResetBasicAbilityProgress();
                 return "Aimed Shot found no target";
             }
-            if (actor == aimedShotActor && beat <= lastAimedShotBeat)
+            // Swift middle calls always start an aim and finish it on that beat's offbeat.
+            bool sameTurn = swiftRepeat && actor == aimedShotActor && beat == lastAimedShotBeat;
+            if (swiftRepeat && !sameTurn) return "Swift aim no longer active";
+            bool swiftAim = !swiftRepeat && IsSwiftMiddle(actor);
+            if (!sameTurn && actor == aimedShotActor && beat <= lastAimedShotBeat)
                 return "Aimed Shot already accepted this beat";
-            if (actor != aimedShotActor || beat != lastAimedShotBeat + 1)
+            if (!sameTurn && (swiftAim || actor != aimedShotActor || beat != lastAimedShotBeat + 1))
                 ResetBasicAbilityProgress();
             aimedShotActor = actor;
             lastAimedShotBeat = beat;
@@ -67,19 +73,12 @@ namespace RhythmHunter.FightDemo
                 bool animated = actor.PlayCombatAnimation(FightCharacterCombatAnimator.CombatAnimation.Aim, null, null, null,
                     effect => { if (effect.location == FightCharacterCombatAnimator.EffectLocation.Self) actor.PlayFrameEffect(effect); });
                 if (!animated) actor.PlayAttackFrameWarning(false);
-                return $"Aimed Shot {aimedShotProgress}/{required} — aim; input again next beat";
+                return swiftAim ? "Swift — aim, then fire on the offbeat" : $"Aimed Shot {aimedShotProgress}/{required} — aim; input again next beat";
             }
 
             ResetBasicAbilityProgress();
             if (actor.CharacterDefinition != null && actor.CharacterDefinition.EnableAimedFollowUp)
-            {
-                var marked = FindAimedTarget(actor, false);
-                var shotTarget = actor.CharacterDefinition.AimedApplication == FightCharacterDefinition.AimedApplicationMode.GreenOnPreparation
-                    ? marked : FindFrontLivingEnemy();
-                if (shotTarget != null && !WaveTransitionActive) LaunchAimedShot(actor, shotTarget, power, false);
-                else PlayTransitionAttackWithoutTarget(actor, FightCharacterCombatAnimator.CombatAnimation.NormalAttack);
-                return "Golden shot — applies Aimed on hit, including blocked hits";
-            }
+                return FireAimedArrow(actor, power);
             // Reacquire on the final input; never retain a target from preparation.
             var target = FindFrontLivingEnemy();
             if (target == null)
@@ -99,6 +98,15 @@ namespace RhythmHunter.FightDemo
                 actor.CharacterDefinition != null && actor.CharacterDefinition.BasicAppliesBleeding)
                 target.ApplyBleeding(actor.CharacterDefinition.BleedDamage, actor.CharacterDefinition.BleedBeats);
             return $"Aimed Shot fires for {power:0.#} base damage" + (interrupted ? " — INTERRUPTED" : "");
+        }
+
+        private string FireAimedArrow(FightUnitSlot actor, float power)
+        {
+            var target = actor.CharacterDefinition.AimedApplication == FightCharacterDefinition.AimedApplicationMode.GreenOnPreparation
+                ? FindAimedTarget(actor, false) : FindFrontLivingEnemy();
+            if (target != null && !WaveTransitionActive) LaunchAimedShot(actor, target, power, false);
+            else PlayTransitionAttackWithoutTarget(actor, FightCharacterCombatAnimator.CombatAnimation.NormalAttack);
+            return "Golden shot — applies Aimed on hit, including blocked hits";
         }
 
         private void UpdateBasicAbilityProgress()

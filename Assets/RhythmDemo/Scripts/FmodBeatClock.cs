@@ -121,14 +121,17 @@ namespace RhythmHunter.RhythmDemo
         public bool HasOpeningTempo => openingTempo > 0;
         // The lab always exposes the original music grid. Only the battle planner opts in.
         public PulseTrack BattleTrack { get; private set; }
-        public int MusicBeatsPerTurn => BattleTrack == PulseTrack.Heavy ? 2 : 1;
+        // Every song supplies one gameplay turn per musical beat. Only the authored
+        // Heavy boss chart uses a two-beat grid.
+        public int MusicBeatsPerChartBeat => BattleTrack == PulseTrack.Heavy ? 2 : 1;
+        public double ChartBeatMilliseconds => MillisecondsPerBeat * MusicBeatsPerChartBeat;
         public void ConfigureBattleTrack()
         {
             BattleTrack = PulseTrack.Find(musicEventPath);
             BattleTrack?.Apply(this);
         }
 
-        public double OpeningSecondsPerBeat => HasOpeningTempo ? MusicBeatsPerTurn * 60d / openingTempo : 0;
+        public double OpeningSecondsPerBeat => HasOpeningTempo ? 60d / openingTempo : 0;
 #if UNITY_EDITOR
         public static Func<string, float> EditorOpeningTempoResolver;
 #endif
@@ -434,15 +437,6 @@ namespace RhythmHunter.RhythmDemo
 
                 int bar = Mathf.Max(1, data.Bar);
                 int beatInBar = Mathf.Clamp(data.Beat, 1, upper);
-                if (MusicBeatsPerTurn == 2)
-                {
-                    // Use the source beat so that a loop or late seek cannot flip the accent.
-                    long sourceBeat = (long)Math.Round(BattleTrack.Beat(data.TimelinePositionMs / 1000d));
-                    if ((sourceBeat & 1) != 0) continue;
-                    tempo *= .5f;
-                    bar = (int)(receivedBeatCount / upper) + 1;
-                    beatInBar = (int)(receivedBeatCount % upper) + 1;
-                }
 
                 latestBeat = new BeatSnapshot(
                     receivedBeatCount,

@@ -27,11 +27,13 @@ namespace RhythmHunter.FightDemo
                 Center((RectTransform)button.transform);
             }
             Label("戰鬥音樂・版本與試聽", 300, 30);
-            var track = musicFight.BeatClock.BattleTrack;
-            Label(track == PulseTrack.Heavy ? "Ritual Slam｜重律・前衛｜每兩拍行動一次" :
-                  track == PulseTrack.Swift ? "Ritual Slam｜疾律・中衛｜每拍行動，半拍保留給指定效果" :
-                  track == PulseTrack.Astral ? "Ritual Slam｜星律・後衛｜每拍行動一次" :
-                  musicFight.BeatClock.MusicEventPath, 246, 20);
+            Label(musicFight.Pulse switch
+            {
+                BattlePulse.Heavy => "重律｜前衛偶數拍普通攻擊傷害加倍",
+                BattlePulse.Swift => "疾律｜中衛每次成功呼叫，半拍後再呼叫一次",
+                BattlePulse.Astral => "星律｜有效充能時，後衛共鳴充能",
+                _ => "常律｜每拍行動，無額外加成"
+            }, 246, 20);
             Button("原版", -405, 170, () => musicFight.MusicVersion = BattleMusicVersion.Original,250);
             Button("濾波漸進版", -135, 170, () => musicFight.MusicVersion = BattleMusicVersion.Filtered,250);
             Button("V2 分軌漸進版", 135, 170, () => musicFight.MusicVersion = BattleMusicVersion.LayeredV2,250);

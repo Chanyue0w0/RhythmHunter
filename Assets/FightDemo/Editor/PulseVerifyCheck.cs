@@ -16,13 +16,13 @@ namespace RhythmHunter.FightDemoEditor
 {
     // Play Mode only. Load the same chapter and command path as the pause menu.
     [InitializeOnLoad]
-    static class PulseVerifyCheck
+    static partial class PulseVerifyCheck
     {
         const string Root = "Assets/FightDemo/Levels/";
         const string Request = "Temp/PulseVerify.request";
         const string LogPath = "Temp/PulseVerify.log";
         const string Session = "RhythmHunter.PulseVerify";
-        enum Test { Normal, Counters, Early, Overtime }
+        enum Test { Normal, Counters, Early, Overtime, Rules }
         static Test test;
         static int index, step, ticks, mask;
         static double start, pausedAt;
@@ -34,6 +34,8 @@ namespace RhythmHunter.FightDemoEditor
 
         static PulseVerifyCheck() => EditorApplication.update += Tick;
 
+        [MenuItem("Rhythm Hunter/Diagnostics/Pulse battles/Rules")]
+        static void Rules() => RequestTest(Test.Rules);
         [MenuItem("Rhythm Hunter/Diagnostics/Pulse battles/Normal turns")]
         static void Normal() => RequestTest(Test.Normal);
         [MenuItem("Rhythm Hunter/Diagnostics/Pulse battles/Counter holds")]
@@ -113,12 +115,13 @@ namespace RhythmHunter.FightDemoEditor
                 var f = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!f) return;
                 var pause = f.GetComponent<FightPauseController>();
-                int slot = index + (test == Test.Normal ? 0 : 3);
+                int slot = test == Test.Rules ? RuleStages[index] : index + (test == Test.Normal ? 0 : 3);
                 var stage = chapter.Stages[slot];
                 if (step == 0)
                 {
                     Require(!stage.IncludeInProgression && !stage.Tutorial && !stage.CaveEncounter &&
-                        stage.BossStage == (test != Test.Normal), "Unexpected stage flags");
+                        stage.BossStage == (test != Test.Normal && test != Test.Rules), "Unexpected stage flags");
+                    if (test == Test.Rules) ArrangeParty();
                     pause.SetPaused(true);
                     if (!pause.TryLoadStage(chapter, slot, out string error)) throw new Exception(error);
                     Log(stage.DisplayName);
@@ -126,17 +129,21 @@ namespace RhythmHunter.FightDemoEditor
                     return;
                 }
                 if (f.GetComponent<FightLevelPlanner>().ActiveStage != stage) return;
-                if (f.AwaitingBattleStart) { f.TryBeginBattle(); return; }
+                if (f.AwaitingBattleStart)
+                {
+                    f.TryBeginBattle();
+                    return;
+                }
                 var clock = f.BeatClock;
                 if (step == 1 && (f.BattleEntranceRunning || f.WaveTransitionActive || !clock.HasTimingAnchor)) return;
                 if (step == 1)
                     Require(clock.HasSectionMarkers && clock.OvertimeMusicEnabled &&
                         clock.MusicEventPath == stage.MusicEventPath, "Track not armed");
-                bool done = test == Test.Normal ? TestTurns(f, pause, now) :
+                bool done = test == Test.Rules ? TestRules(f) : test == Test.Normal ? TestTurns(f, pause, now) :
                     test == Test.Counters ? TestHolds(f, pause, stage) : TestTransition(f);
                 if (!done) return;
                 step = 0;
-                if (++index == 3) Finish("PASS " + test);
+                if (++index == (test == Test.Rules ? RuleStages.Length : 3)) Finish("PASS " + test);
             }
             catch (Exception ex) { Finish("FAIL " + ex); }
         }
@@ -163,11 +170,10 @@ namespace RhythmHunter.FightDemoEditor
             var clock = f.BeatClock;
             if (step == 1)
             {
-                bool heavy = index == 1;
                 Log($"Turn {clock.MillisecondsPerBeat:F2}ms");
-                Require(Math.Abs(clock.MillisecondsPerBeat - (heavy ? 990 : 490)) < 35, "Turn period");
+                Require(Math.Abs(clock.MillisecondsPerBeat - 490) < 35, "Turn period");
                 Require(clock.TryGetNearestBeat(clock.LatestBeat.TimelinePositionMs + 490, out var nearest)
-                    && heavy == (Math.Abs(nearest.DeltaMs) > 400), "Off-grid command");
+                    && Math.Abs(nearest.DeltaMs) < 35, "Off-grid command");
                 ticks = 0;
                 lastTick = 0;
                 f.SwiftEffectTick += OnEffect;
@@ -199,7 +205,7 @@ namespace RhythmHunter.FightDemoEditor
             {
                 var chart = stage.PulseChart ? stage.PulseChart :
                     AssetDatabase.LoadAssetAtPath<FightBossRhythmChart>(Root + "GoblinKing_PhaseTwo_Chart.asset");
-                if (!chart.ValidateTiming(f.BeatClock.MillisecondsPerBeat, 0, 0, 100, out string why))
+                if (!chart.ValidateTiming(f.BeatClock.ChartBeatMilliseconds, 0, 0, 100, out string why))
                     throw new Exception(why);
                 holds = chart.notes.Where(n => n.counter).ToArray();
                 pause.SetPaused(true);

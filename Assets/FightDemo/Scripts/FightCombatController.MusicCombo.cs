@@ -69,7 +69,7 @@ namespace RhythmHunter.FightDemo
         private float comboMusicTarget, comboMusicFrom;
         private double comboMusicStart = double.NaN;
 
-        private bool ComboInputEligible => UsesEqualBeats && !battleEnded && !AwaitingBattleStart &&
+        private bool NormalCallEligible => UsesEqualBeats && !battleEnded && !AwaitingBattleStart &&
             !BattleEntranceRunning && !WaveTransitionActive && !FeverBattleSuspended &&
             !TeamSkillRunning && !TeamUltimateRunning && !BossPhaseTwoActive && !DefeatSlowMotionActive &&
             !TimingCalibrationActive && !IsPaused && latestCombatBeat > resumeAfterCalibrationBeat &&
@@ -88,8 +88,8 @@ namespace RhythmHunter.FightDemo
         private void TrackMusicCombo(FmodRhythmJudge.Result result)
         {
             if (!TryGetMusicBeatPosition(out double now)) return;
-            musicCombo.SetEligible(ComboInputEligible);
-            if (!ComboInputEligible) return;
+            musicCombo.SetEligible(NormalCallEligible);
+            if (!NormalCallEligible) return;
             if (result.Judgement == FmodRhythmJudge.Grade.Miss) musicCombo.Miss();
             else if (result.Judgement == FmodRhythmJudge.Grade.Perfect && musicCombo.Accept(result.NearestBeat.GlobalBeat))
                 MusicComboIncreased?.Invoke(musicCombo.Count, Math.Ceiling(now));
@@ -123,7 +123,7 @@ namespace RhythmHunter.FightDemo
             if (TimingCalibrationActive) { musicCombo.SetEligible(false); return; }
             if (IsPaused) return;
             if (!TryGetMusicBeatPosition(out double now)) return;
-            musicCombo.SetEligible(ComboInputEligible);
+            musicCombo.SetEligible(NormalCallEligible);
             float target = NormalComboMusicTarget();
             var fever = GetComponent<FightFeverController>();
             if (BossPhaseTwoActive || FeverPerformanceRunning || fever != null && fever.CurrentPhase == FightFeverController.Phase.Released)

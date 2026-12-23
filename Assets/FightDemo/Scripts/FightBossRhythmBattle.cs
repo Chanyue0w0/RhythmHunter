@@ -197,14 +197,14 @@ namespace RhythmHunter.FightDemo
             {
                 // After a seek the first callback may land on the next turn. Anchor the
                 // chart to song position and express calibrated inputs in the same grid.
-                beat = (track.Beat(raw / 1000d) - track.BossBeat) / clock.MusicBeatsPerTurn;
-                originBeat = global - beat;
+                beat = (track.Beat(raw / 1000d) - track.BossBeat) / clock.MusicBeatsPerChartBeat;
+                originBeat = global - beat * clock.MusicBeatsPerChartBeat;
             }
             else beat = global - originBeat;
             counterStart = double.PositiveInfinity;
             foreach (var note in notes)
             {
-                note.beat = note.source.EffectiveBeat(clock.MillisecondsPerBeat, beat, raw - start);
+                note.beat = note.source.EffectiveBeat(clock.ChartBeatMilliseconds, beat, raw - start);
                 if (note.source.counter) counterStart = Math.Min(counterStart, note.beat - chart.travelBeats);
             }
             notes.Sort((a, b) => a.beat.CompareTo(b.beat));
@@ -215,7 +215,7 @@ namespace RhythmHunter.FightDemo
             {
                 var last = notes[notes.Count - 1];
                 musicEndBeat = variableTempo
-                    ? (track.Beat(end / 1000d) - track.BossBeat) / clock.MusicBeatsPerTurn
+                    ? (track.Beat(end / 1000d) - track.BossBeat) / clock.MusicBeatsPerChartBeat
                     : (end - start) / clock.MillisecondsPerBeat;
                 double gap = musicEndBeat - last.beat - last.source.Duration;
                 if (!last.skipped && last.source.Duration > 0 && gap > 0 && gap < FightBossRhythmChart.CounterIntervalBeats)
@@ -251,7 +251,7 @@ namespace RhythmHunter.FightDemo
             {
                 readySeen = true;
                 if (fight.BeatClock.TryGetRawTimelinePositionMs(out int raw) && fight.BeatClock.TryGetMarkerPosition("Normal_End", out int start) &&
-                    !chart.ValidateTiming(fight.BeatClock.MillisecondsPerBeat, beat, raw - start, fight.BossRhythmJudge.PerfectWindowMs, out string timingError))
+                    !chart.ValidateTiming(fight.BeatClock.ChartBeatMilliseconds, beat, raw - start, fight.BossRhythmJudge.PerfectWindowMs, out string timingError))
                 { Debug.LogWarning("[Boss chart] " + timingError, this); }
                 foreach (var note in notes) if (note.beat - chart.travelBeats - animationLeadBeats[note.lane] < beat)
                 { note.resolved = note.skipped = true; SkippedTransitionNotes++; }
@@ -280,7 +280,7 @@ namespace RhythmHunter.FightDemo
             double target = Math.Max(0, first - leadIn);
             var track = clock.BattleTrack;
             int offset = track == PulseTrack.Heavy || track == PulseTrack.Swift
-                ? (int)Math.Round(1000 * (track.Seconds(track.BossBeat + target * clock.MusicBeatsPerTurn)
+                ? (int)Math.Round(1000 * (track.Seconds(track.BossBeat + target * clock.MusicBeatsPerChartBeat)
                     - track.Seconds(track.BossBeat)))
                 : (int)Math.Round(target * clock.MillisecondsPerBeat);
             if (!clock.JumpToBossSection(offset)) return false;
@@ -306,7 +306,7 @@ namespace RhythmHunter.FightDemo
 
         private void AdvanceNotes(double beat)
         {
-            double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.MillisecondsPerBeat;
+            double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.ChartBeatMilliseconds;
             ribbon?.BeginFrame();
             foreach (var note in notes)
             {
@@ -341,7 +341,7 @@ namespace RhythmHunter.FightDemo
                 }
                 if (note.accepted && beat >= note.beat) Resolve(note, true);
                 // Delay only failure settlement through the same calibrated late-input window; visual arrival stays exact.
-                else if (!note.accepted && beat > note.beat + window + Math.Max(0, -fight.BossRhythmJudge.JudgementOffsetMs) / fight.BeatClock.MillisecondsPerBeat)
+                else if (!note.accepted && beat > note.beat + window + Math.Max(0, -fight.BossRhythmJudge.JudgementOffsetMs) / fight.BeatClock.ChartBeatMilliseconds)
                     Resolve(note, false);
                 if (fight.DefeatSlowMotionActive || fight.BattleEnded) break;
             }
@@ -353,7 +353,7 @@ namespace RhythmHunter.FightDemo
             if (!note.launched) { note.launched = true; LaunchedNotes++; }
             bool held = note.holding && fight.IsBossLaneHeld(note.lane);
             note.holding = held;
-            double late = window + Math.Max(0, -fight.BossRhythmJudge.JudgementOffsetMs) / fight.BeatClock.MillisecondsPerBeat;
+            double late = window + Math.Max(0, -fight.BossRhythmJudge.JudgementOffsetMs) / fight.BeatClock.ChartBeatMilliseconds;
             while (!note.resolved && beat >= note.NextBeat)
             {
                 if (held || note.accepted) Resolve(note, true);
@@ -379,14 +379,14 @@ namespace RhythmHunter.FightDemo
             if (!ReadBeat(out double now)) return;
             CurrentBeat = now;
             if (!judge.TryGetEvaluatedBeat(inputAgeMs, out double global)) return;
-            JudgeLane(lane, global - originBeat);
+            JudgeLane(lane, (global - originBeat) / fight.BeatClock.MusicBeatsPerChartBeat);
         }
         private void JudgeLane(int lane, double beat)
         {
             // Visual input feedback is independent of timing and the miss lock.
             heroes[lane]?.CombatAnimator?.Play("Defence_back");
             if (beat < lockedUntil) return;
-            double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.MillisecondsPerBeat;
+            double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.ChartBeatMilliseconds;
             var note = FindNearestNote(lane, beat, window);
             if (CounterActive)
             {
@@ -419,16 +419,16 @@ namespace RhythmHunter.FightDemo
             var guard = Rent(true);
             double end = Math.Max(CurrentBeat, note != null ? note.beat : CurrentBeat) + guardDurationBeats;
             guards.Add((guard, lane, end, note != null));
-            guard.SetGuardLifetime((float)((end - CurrentBeat) * fight.BeatClock.MillisecondsPerBeat * .001));
+            guard.SetGuardLifetime((float)((end - CurrentBeat) * fight.BeatClock.ChartBeatMilliseconds * .001));
             guard.Present(GuardTarget(lane), view.transform.rotation, guardScale, note != null ? Color.cyan : new Color(.5f,.75f,1,.6f));
             if (note == null)
-            { BadInputs++; LastJudgement = "MISS"; lockedUntil = beat + missLockMilliseconds / fight.BeatClock.MillisecondsPerBeat; return; }
+            { BadInputs++; LastJudgement = "MISS"; lockedUntil = beat + missLockMilliseconds / fight.BeatClock.ChartBeatMilliseconds; return; }
             note.accepted = true; LastJudgement = "BLOCK";
-            LastInputErrorMs=(beat-note.beat)*fight.BeatClock.MillisecondsPerBeat;
+            LastInputErrorMs=(beat-note.beat)*fight.BeatClock.ChartBeatMilliseconds;
             errorCount++;errorSum+=LastInputErrorMs;errorSquareSum+=LastInputErrorMs*LastInputErrorMs;
             if(fight.BeatClock.TryGetTimelinePositionMs(out int nowMs))
                 fight.AudioPlayer.PlayBeatSound(fight.BossHitSoundPath,fight.BossHitSoundVolume,
-                    nowMs+(note.beat-CurrentBeat)*fight.BeatClock.MillisecondsPerBeat+hitSoundOffsetMs,
+                    nowMs+(note.beat-CurrentBeat)*fight.BeatClock.ChartBeatMilliseconds+hitSoundOffsetMs,
                     hitSoundMode==HitSoundMode.AlignToArrival,minimumSoundLeadMs);
             // Successful input owns audio; impact resolves at arrival without replaying the sound.
             if (CurrentBeat >= note.beat) Resolve(note, true);
@@ -475,7 +475,7 @@ namespace RhythmHunter.FightDemo
             else
             {
                 MissedNotes++; LastJudgement = "MISS";
-                fight.ApplyPartyDamage(missDamage, (long)Math.Round(originBeat + note.beat));
+                fight.ApplyPartyDamage(missDamage, (long)Math.Round(originBeat + note.beat * fight.BeatClock.MusicBeatsPerChartBeat));
             }
             NoteResolved?.Invoke(note.lane, blocked, arrival);
         }

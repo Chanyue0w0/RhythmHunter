@@ -103,12 +103,27 @@ namespace RhythmHunter.FightDemo
             swordCharges.Clear();
         }
 
-        private string PerformSwordAttack(FightUnitSlot actor, float power, long beat)
+        private bool TryGainSwordCharge(SwordCharge state)
+        {
+            if (state.stage >= 3 || TutorialChargeSuppressed || !state.definition) return false;
+            if (++state.hits >= state.definition.SwordHitsPerStage)
+            {
+                state.hits = 0;
+                state.stage++;
+                if (state.stage == 3)
+                    state.fullUntil = NormalBattleBeatCount + state.definition.SwordFullChargeBeats;
+                ShowSwordStage(state);
+            }
+            return true;
+        }
+
+        private string PerformSwordAttack(FightUnitSlot actor, float power, long beat, bool swiftRepeat, bool accent)
         {
             var data = actor.CharacterDefinition;
             var state = SwordState(actor);
-            if (state.lastCall != long.MinValue && beat <= state.lastCall) return "Sword input already accepted";
-            if (state.stage < 3 && state.lastCall != long.MinValue && beat != state.lastCall + 1) state.BreakStreak();
+            bool sameTurn = swiftRepeat && beat == state.lastCall;
+            if (!sameTurn && state.lastCall != long.MinValue && beat <= state.lastCall) return "Sword input already accepted";
+            if (!sameTurn && state.stage < 3 && state.lastCall != long.MinValue && beat != state.lastCall + 1) state.BreakStreak();
             state.lastCall = beat;
             var target = FindFrontLivingEnemy();
             bool charged = state.stage == 3;
@@ -138,23 +153,12 @@ namespace RhythmHunter.FightDemo
                 { if (state.generation == generation) state.BreakStreak(); return; }
                 primaryContact = true;
                 float hpBefore = target.CurrentHp;
-                ApplyHeroDamage(version, actor, target, charged ? data.SwordChargedDamage : power, false, false,
+                ApplyHeroDamage(version, actor, target, charged ? data.SwordChargedDamage * (accent ? 2 : 1) : power, false, false,
                     charged ? data.SwordChargedOnHitEffect : null,
                     charged ? data.SwordImmediateExplosionEffect : null, suppressCameraShake: true);
                 // A killing contact counts. Follow-up/secondary damage never reaches this boundary.
-                if (!TutorialChargeSuppressed && !charged && !battleEnded && state.generation == generation && state.stage < 3)
-                {
-                    state.hits++;
-                    if (state.hits >= data.SwordHitsPerStage)
-                    {
-                        state.hits = 0; state.stage++;
-                        if (state.stage == 3)
-                        {
-                            state.fullUntil = NormalBattleBeatCount + data.SwordFullChargeBeats;
-                        }
-                        ShowSwordStage(state);
-                    }
-                }
+                if (!charged && !battleEnded && state.generation == generation && TryGainSwordCharge(state))
+                    OnHeroCharged(actor);
                 if (target.CurrentHp < hpBefore || TutorialEnemyDeathProtected(target)) SwordPrimaryHit?.Invoke(actor, charged, issuedFrame);
             }, onCancelled: () => { if (!charged && state.generation == generation) state.BreakStreak(); });
             // Queue against the original contact time: not VFX lifetime, not a second input.
@@ -177,7 +181,7 @@ namespace RhythmHunter.FightDemo
             bool animated = actor.PlayCombatAnimation(animation, () => PlayHeroAttackWarning(version, actor), visual, null,
                 effect => { if (IsCurrentHeroAction(version, actor, target)) actor.PlayFrameEffect(effect, target.ImpactEffectAnchor); });
             if (!animated) visual();
-            return charged ? "Resonance slash: 4 + 2 delayed damage" : $"Sword charge {state.stage}: {state.hits}/{data.SwordHitsPerStage}";
+            return charged ? $"Resonance slash: {data.SwordChargedDamage * (accent ? 2 : 1)} + {data.SwordDelayedDamage} delayed damage" : $"Sword charge {state.stage}: {state.hits}/{data.SwordHitsPerStage}";
         }
     }
 }

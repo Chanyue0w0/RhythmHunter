@@ -36,6 +36,56 @@ namespace RhythmHunter.FightDemo
             spectrumHitPending = true;
         }
 
+        private RectTransform resonanceStar;
+        private Transform resonanceFrom, resonanceTo;
+        private double resonanceStart;
+
+        private void ShowResonance(FightUnitSlot source, FightUnitSlot receiver)
+        {
+            if (!playerUiRoot || !fight.TryGetMusicBeatPosition(out resonanceStart)) return;
+            resonanceFrom = source.CastEffectAnchor;
+            resonanceTo = receiver.CastEffectAnchor;
+            if (!resonanceStar)
+            {
+                resonanceStar = FightMenuUi.Rect("AstralSpark", playerUiRoot, Vector2.zero, Vector2.zero);
+                void Pixel(Vector2 size, Color color)
+                {
+                    var r = FightMenuUi.Rect("Spark", resonanceStar, Vector2.zero, size);
+                    r.pivot = Vector2.one * .5f;
+                    var img = r.gameObject.AddComponent<Image>();
+                    img.raycastTarget = false;
+                    img.color = color;
+                }
+                Pixel(new Vector2(26, 6), new Color(.55f, .44f, 1));
+                Pixel(new Vector2(6, 32), new Color(.55f, .44f, 1));
+                Pixel(new Vector2(14, 14), new Color(.52f, .82f, 1));
+                Pixel(new Vector2(8, 8), Color.white);
+            }
+            resonanceStar.gameObject.SetActive(true);
+            UpdateResonance();
+        }
+
+        private void UpdateResonance()
+        {
+            if (!resonanceStar || !resonanceStar.gameObject.activeSelf) return;
+            var camera = Camera.main;
+            if (!camera || !resonanceFrom || !resonanceTo || !fight || fight.Pulse != BattlePulse.Astral ||
+                fight.BattleEnded || fight.WaveTransitionActive || fight.TeamSkillRunning || fight.FeverBattleSuspended ||
+                !fight.TryGetMusicBeatPosition(out double now) || now < resonanceStart || now >= resonanceStart + .75)
+            {
+                resonanceStar.gameObject.SetActive(false);
+                return;
+            }
+            float t = (float)((now - resonanceStart) / .75);
+            var point = Vector3.Lerp(resonanceFrom.position, resonanceTo.position, t);
+            var screen = camera.WorldToScreenPoint(point);
+            var canvasCamera = playerUiCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : playerUiCanvas.worldCamera;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(playerUiRoot, screen, canvasCamera, out var local);
+            float arc = Mathf.Sin(t * Mathf.PI);
+            resonanceStar.localPosition = local + Vector2.up * (24 + 52 * arc);
+            resonanceStar.localScale = Vector3.one * Mathf.Min(1f + .4f * arc, (1 - t) * 5);
+        }
+
         private void UpdateComboHud()
         {
             EnsureUiGroups();
