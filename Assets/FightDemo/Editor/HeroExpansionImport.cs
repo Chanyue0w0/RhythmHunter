@@ -29,7 +29,8 @@ namespace RhythmHunter.FightDemoEditor
             new("Windblade","8.windblade","風鳴劍豪","劍豪","坦克",3,1,"架劍／反擊","架劍格擋，半拍後反擊 1 傷\n順風時無需擋中","劍豪聽見刀鋒上的風聲。順風時每次架劍都能拔刀反擊。"),
             new("Dancer","9.dancer","風弦戰舞者","戰舞者","輔助",2,1,"接力之舞","環刃 1 傷，隊友下次攻擊＋1\n順風時環刃 3 傷、接力＋2","舞者揮動雙環刃，讓隊友接住舞步。等待另一名隊友主動出擊時，接力才會消耗。"),
             new("Lancer","10.lancer","鳴槍聖騎士","聖槍騎士","輸出",4,2,"聖槍準備／聖槍反擊","準備 2 拍，格擋啟動 6 拍架勢\n隊友擋中時突刺 3 傷","聖槍在架勢中共鳴。待命或反擊時再次呼叫可普通突刺，保留現有架勢。"),
-            new("Drummer","11.drummer","共振戰鼓勇士","戰鼓勇士","輔助",4,2,"激戰鼓聲／戰鼓共振","鼓擊 2 傷，三次激怒敵人\n憤怒 8 拍內改為 5 傷","獸人勇士以鼓聲激怒哥布林，結束後冷卻 4 拍。搭配擅長格擋與反擊的夥伴，把密集的攻勢化為優勢。")
+            new("Drummer","11.drummer","共振戰鼓勇士","戰鼓勇士","輔助",4,2,"激戰鼓聲／戰鼓共振","鼓擊 2 傷，三次激怒敵人\n憤怒 8 拍內改為 5 傷","獸人勇士以鼓聲激怒哥布林，結束後冷卻 4 拍。搭配擅長格擋與反擊的夥伴，把密集的攻勢化為優勢。"),
+            new("Cleric","34.cleric","聖音祭司","祭司","輔助",3,0,"聖音祝福","祝福維持 4 拍\n下次格擋回復 1 HP","神聖鐘聲守護同伴。重複呼叫刷新祝福，成功格擋時消耗，滿血亦會消耗。")
         };
         static HeroExpansionImport() => EditorApplication.update += Tick;
 
@@ -43,9 +44,10 @@ namespace RhythmHunter.FightDemoEditor
                 File.Delete(Request);
                 File.WriteAllText(Result, "RUNNING " + raw);
                 int number = int.Parse(raw);
-                if (number < 6 || number >= 6 + Heroes.Length) throw new ArgumentException("Unsupported hero " + number);
-                Import(Heroes[number-6],number);
-                File.WriteAllText(Result,"PASS " + number + " " + Heroes[number-6].id);
+                int index = number == 6 ? 0 : Array.FindIndex(Heroes, h => h.folder.StartsWith(number + ".", StringComparison.Ordinal));
+                if (index < 0) throw new ArgumentException("Unsupported hero " + number);
+                Import(Heroes[index],number);
+                File.WriteAllText(Result,"PASS " + number + " " + Heroes[index].id);
             }
             catch (Exception e) { File.WriteAllText(Result,"FAIL " + e); }
         }
@@ -109,7 +111,9 @@ namespace RhythmHunter.FightDemoEditor
         }
         static void Import(Hero hero,int number)
         {
-            int behavior = 15 + number - 6;
+            int behavior = (int)(number == 6 ? FightCharacterDefinition.AbilityBehavior.ResonanceMonk :
+                number == 7 ? FightCharacterDefinition.AbilityBehavior.ResonanceBard :
+                Enum.Parse<FightCharacterDefinition.AbilityBehavior>(hero.id));
             if (!Enum.IsDefined(typeof(FightCharacterDefinition.AbilityBehavior),behavior))
                 throw new InvalidOperationException("Missing AbilityBehavior " + behavior);
             var guide = Load<FightHeroGuide>(Root+"Resources/FightHeroGuide.asset");

@@ -761,6 +761,8 @@ namespace RhythmHunter.FightDemo
                 return ReadySpear(actor,globalBeat,swiftRepeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Drummer)
                 return PlayDrum(actor,globalBeat,swiftRepeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Cleric)
+                return Bless(actor,globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Forge)
                 return Forge(actor, globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.BrewPotion)

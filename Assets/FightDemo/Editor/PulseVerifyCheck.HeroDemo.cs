@@ -36,6 +36,7 @@ namespace RhythmHunter.FightDemoEditor
             "09" => new[] { "Windblade", "Dancer", "Bard" },
             "10" => new[] { "Lancer", "Windblade", "Alchemist" },
             "11" => new[] { "Lancer", "Windblade", "Drummer" },
+            "34" => new[] { "Cleric", "Windblade", "Alchemist" },
             _ => null
         };
 
@@ -153,7 +154,7 @@ namespace RhythmHunter.FightDemoEditor
                     demoFollowUps = 0;
                     f.AimedFollowUpHit += (actor, target, frame) => demoFollowUps++;
                 }
-                if (demoId == "08" || demoId == "10")
+                if (demoId == "08" || demoId == "10" || demoId == "34")
                 {
                     Require(f.WindCounters == 0 && !f.TailwindActive, "Windblade effects leaked");
                     demoBlocks = f.BlockedAttackCount;
@@ -203,6 +204,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "09": VerifyDancer(f, (int)t); break;
                 case "10": VerifyLancer(f, (int)t); break;
                 case "11": VerifyDrummer(f, (int)t); break;
+                case "34": VerifyCleric(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
         }
@@ -230,6 +232,49 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyCleric(FightCombatController f, int t)
+        {
+            int blocks = f.BlockedAttackCount - demoBlocks;
+            void Check(bool blessed, int lost, int guards) =>
+                Require(f.Blessed == blessed && f.PartyHp == demoStartHp - lost && blocks == guards,
+                    $"Cleric beat {t}: blessed={f.Blessed}/{blessed} HP={f.PartyHp}/{demoStartHp - lost} blocks={blocks}/{guards}");
+            void Block()
+            {
+                Call(f, Command.Middle);
+                DemoIncomingHit(f);
+            }
+            switch (t)
+            {
+                case 0:
+                    Require(demoStartHp == f.MaxPartyHp, "Expected full HP");
+                    Check(false, 0, 0);
+                    Call(f, Command.Front);
+                    break;
+                case 1: Check(true, 0, 0); Block(); break;
+                case 2: Check(false, 0, 1); DemoIncomingHit(f); break; // Consumed even at full HP.
+                case 3: Check(false, 1, 1); DemoIncomingHit(f); break;
+                case 4: Check(false, 2, 1); Call(f, Command.Front); break;
+                case 5: Check(true, 2, 1); Call(f, Command.Front); break;
+                case 6: Call(f, Command.Middle); break; // An unused guard cannot spend the blessing.
+                case 7: Check(true, 2, 1); Block(); break;
+                case 8: Check(false, 1, 2); Block(); break;
+                case 9: Check(false, 1, 3); Call(f, Command.Front); break;
+                case 10: Call(f, Command.Back); break;
+                case 11: Check(true, 1, 3); DemoIncomingHit(f); break;
+                case 12: Check(true, 2, 3); Block(); break;
+                case 13: Check(false, 1, 4); Call(f, Command.Front); break;
+                case 16: Check(true, 1, 4); break;
+                case 17: Check(false, 1, 4); Block(); break; // First expired beat.
+                case 18: Check(false, 1, 5); Call(f, Command.Front); break;
+                case 19: Call(f, Command.Front); break;
+                case 22: Check(true, 1, 5); Block(); break; // Refreshed window still open.
+                case 24:
+                    Check(false, 0, 6);
+                    FinishHeroDemo(t, $"HP={f.PartyHp}, blocks={blocks}, healed=3, full-HP consumption, refresh and expiry");
+                    break;
+            }
         }
 
         static void VerifyDrummer(FightCombatController f, int t)

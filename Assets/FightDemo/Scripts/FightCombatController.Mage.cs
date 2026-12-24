@@ -37,6 +37,7 @@ namespace RhythmHunter.FightDemo
         }
         private void RecordMageGuardBlock(long beat)
         {
+            ConsumeBlessing();
             OnSpearBlock(beat);
             foreach (var guard in mageGuards)
                 if (!guard.blocked && guard.version == rosterVersion && IsCurrentHero(guard.version, guard.actor) && beat >= guard.start && beat < guard.end)

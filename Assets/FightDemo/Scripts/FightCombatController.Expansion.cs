@@ -165,11 +165,37 @@ namespace RhythmHunter.FightDemo
             return angry ? "戰鼓共振" : "激戰鼓聲";
         }
 
+        FightUnitSlot cleric;
+        long blessingEnd;
+        public bool Blessed => cleric && NormalBattleBeatCount < blessingEnd;
+        string Bless(FightUnitSlot actor,long beat)
+        {
+            cleric = actor;
+            blessingEnd = NormalBattleBeatCount + System.Math.Max(0,beat-latestCombatBeat) + 4;
+            HeroMotion(actor,false);
+            HeroSound(actor,"Mage_Guard_M11",.52f);
+            Crafts.ExtraBurst(actor,actor,false);
+            return "聖音祝福";
+        }
+
+        void ConsumeBlessing()
+        {
+            if (!Blessed || !IsCurrentHero(rosterVersion,cleric)) return;
+            blessingEnd = 0;
+            HealPartyHealth(cleric,1);
+            HeroMotion(cleric,true);
+            HeroSound(cleric,"Alchemist_Potion_PU01",.65f);
+            foreach (var unit in rosterManager.ActiveHeroes)
+                if (unit && unit.HasCharacter) Crafts.ExtraBurst(cleric,unit,true);
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
             drumHits.Clear();
+            cleric = null;
+            blessingEnd = 0;
             drums.Clear();
             DrumStrikes = DrumHits = 0;
             lancer = null;

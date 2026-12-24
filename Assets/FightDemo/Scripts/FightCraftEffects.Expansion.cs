@@ -120,6 +120,46 @@ namespace RhythmHunter.FightDemo
             }
             Stamp(p, Color.white, .42f, .42f, sprite:LanceIcon(lanceStatus), order:120);
         }
+        FightUnitSlot cleric;
+        int blessingBeats;
+        Sprite blessingCross;
+
+        public void SetBlessing(FightUnitSlot unit, int beats)
+        {
+            blessingBeats = Mathf.Clamp(beats, 0, 4);
+            cleric = blessingBeats > 0 ? unit : null;
+        }
+
+        Sprite BlessingCross()
+        {
+            if (blessingCross) return blessingCross;
+            var t = Canvas(13);
+            for (int x = -6; x <= 6; x++)
+                for (int y = -6; y <= 6; y++)
+                {
+                    int dx = Mathf.Abs(x), dy = Mathf.Abs(y-1);
+                    if (dx > 3 && (dy > 3 || dx > 5)) continue;
+                    Color c = dx == 3 && dy >= 3 || dx == 5 || Mathf.Abs(y) == 6 ? Ink :
+                        dx <= 1 || dy <= 1 ? Color.white : Gold;
+                    t.SetPixel(6+x, 6+y, c);
+                }
+            t.Apply(false, true);
+            return blessingCross = Make(t, 13);
+        }
+
+        void DrawBlessing()
+        {
+            if (!cleric || !cleric.HasCharacter || !cleric.HeadAnchor || blessingBeats == 0) return;
+            float pulse = Mathf.Pow(1 - Mathf.Repeat(phase, 1), 3);
+            var p = At(cleric.HeadAnchor.position, 0, .43f + .06f*pulse);
+            float size = .30f + .04f*pulse;
+            Stamp(p, new Color(1, .85f, .33f, .46f + .35f*pulse), .62f, .62f, sprite:glow, order:119);
+            Stamp(p, Color.white, size, size, sprite:BlessingCross(), order:120);
+            Stamp(At(p, 0, -.21f), Ink, .38f, .08f, order:120);
+            for (int i = 0; i < 4; i++)
+                Stamp(At(p, (i-1.5f)*.09f, -.21f), i < blessingBeats ? Gold : Color.gray, .07f, .04f, order:121);
+        }
+
         public void SetSong(FightUnitSlot unit, int progress, int beats)
         {
             musician = unit; parts = progress; wind = beats;
@@ -145,6 +185,7 @@ namespace RhythmHunter.FightDemo
         {
             DrawRelay();
             DrawLance();
+            DrawBlessing();
             if (musician && musician.HeadAnchor)
             {
                 var center = musician.HeadAnchor.position;
