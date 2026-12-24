@@ -47,8 +47,12 @@ namespace RhythmHunter.FightDemo
         }
         public void Sparkle(FightUnitSlot actor, bool refined) =>
             bursts.Add(new Burst { kind = Kind.Sparkle, point = actor.HeadAnchor ? actor.HeadAnchor.position : Body(actor), refined = refined });
-        public void Heal(FightUnitSlot actor, bool refined) =>
-            bursts.Add(new Burst { kind = Kind.Heal, point = Body(actor), refined = refined });
+        public void Heal(FightUnitSlot actor, bool refined)
+        {
+            var foot = actor.ActorInstance ? actor.ActorInstance.transform.Find("FootAnchor") : null;
+            bursts.Add(new Burst { kind = Kind.Heal, point = Body(actor),
+                end = foot ? foot.position : actor.transform.position, refined = refined });
+        }
 
         public void Advance(float beats)
         {
@@ -152,6 +156,7 @@ namespace RhythmHunter.FightDemo
                     Smith(b, firstHit ? Contact : b.time);
                     if (firstHit) b.impactShown = true;
                 }
+                else if (b.kind == Kind.Heal) DrawHeal(b);
                 else
                 {
                     float t = b.time;
@@ -164,6 +169,55 @@ namespace RhythmHunter.FightDemo
                 }
             }
             for (int i = used; i < pool.Count; i++) pool[i].enabled = false;
+        }
+
+        void DrawHeal(Burst b)
+        {
+            float t = b.time;
+            float fade = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.48f,1,t));
+            float open = 1-Mathf.Pow(1-Mathf.Clamp01(t/.4f),3);
+            // Keep the projected ring on the slot floor, clear of the opaque 3D ground.
+            Vector3 floor = b.end;
+            if (camera)
+            {
+                Vector3 ray = camera.orthographic ? camera.transform.forward :
+                    (floor-camera.transform.position).normalized;
+                floor -= ray * 1.2f;
+            }
+            Color green = b.refined ? new Color(.08f,1,.82f,fade) : new Color(.24f,1,.46f,fade);
+            Color amber = new Color(1,.78f,.2f,fade);
+            float width = 1.02f + open*.66f;
+            Stamp(floor,new Color(green.r,1,green.b,.59f*fade),width*1.4f,.86f,sprite:glow);
+            Stamp(floor,green,width,width,sprite:healingRing);
+            if (b.refined)
+                Stamp(At(floor,0,.06f),amber,width+.34f,width+.34f,sprite:healingRing);
+
+            // Keep the large crosses to either side of the face and below the status row.
+            for (int side=-1; side<=1; side+=2)
+            {
+                float u = Mathf.Clamp01((t-(side>0 ? .12f : 0))/.88f);
+                float x = side*(.72f+.13f*Mathf.Sin(u*Mathf.PI));
+                Vector3 p = At(b.point,x,-.55f+1.64f*u);
+                float size = (.32f+.18f*Mathf.Sin(u*Mathf.PI))*fade;
+                Stamp(p,new Color(green.r,1,green.b,.62f*fade),size*2.5f,size*2.5f,sprite:glow);
+                Stamp(p,Color.white,size,size,sprite:healingCross,order:110);
+                for (int j=0; j<4; j++)
+                {
+                    float rise = Mathf.Repeat(t*1.12f+j*.27f,1);
+                    var spark = At(floor,side*(.36f+j*.19f),rise*(1.26f+.24f*(j%2)));
+                    var color = b.refined && j%2 == 0 ? amber : green;
+                    float s = Mathf.Sin(rise*Mathf.PI)*fade;
+                    Stamp(spark,color,.046f,.46f*s);
+                    Star(At(spark,0,.23f*s),.17f*s,j%2 == 1 ? Color.white : color);
+                }
+            }
+            if (b.refined)
+            {
+                var crest = At(b.point,0,.84f+.58f*t);
+                Stamp(crest,amber,1.05f,1.05f,sprite:glow);
+                Star(crest,.46f*fade,amber);
+                Star(crest,.25f*fade,Color.white);
+            }
         }
 
         void Sparks(Vector3 at, float t, float radius, float intensity = 1)

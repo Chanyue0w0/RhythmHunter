@@ -9,7 +9,7 @@ namespace RhythmHunter.FightDemo
         readonly List<Sprite> art = new();
         readonly List<Texture2D> textures = new();
         readonly Sprite[] digits = new Sprite[5], bottles = new Sprite[10];
-        readonly Sprite dot, glow;
+        readonly Sprite dot, glow, healingCross, healingRing;
         Sprite hammer, forge;
         static readonly Color Gold = new(1, .68f, .08f), Mint = new(.22f, 1, .66f);
         static readonly Color Ink = new Color32(34, 23, 41, 255);
@@ -46,6 +46,8 @@ namespace RhythmHunter.FightDemo
                 }
             light.Apply(false, true);
             glow = Make(light, 32);
+            healingCross = HealingCross();
+            healingRing = HealingRing();
             for (int i = 1; i <= 4; i++) digits[i] = Badge(i);
             for (int i = 0; i < bottles.Length; i++) bottles[i] = Bottle(i);
         }
@@ -57,6 +59,36 @@ namespace RhythmHunter.FightDemo
             if (mallet) Object.Destroy(mallet.gameObject);
             foreach (var sprite in art) Object.Destroy(sprite);
             foreach (var texture in textures) Object.Destroy(texture);
+        }
+
+        Sprite HealingCross()
+        {
+            var texture = Canvas(11);
+            for (int y=0; y<11; y++)
+                for (int x=0; x<11; x++)
+                {
+                    int dx = Mathf.Abs(x-5), dy = Mathf.Abs(y-5);
+                    if (Mathf.Min(dx,dy) > 2) continue;
+                    bool border = Mathf.Min(dx,dy) == 2 || Mathf.Max(dx,dy) == 5;
+                    texture.SetPixel(x,y, border ? new Color32(5,83,57,255) :
+                        dx == 0 || dy == 0 ? Color.white : new Color32(83,255,154,255));
+                }
+            texture.Apply(false,true);
+            return Make(texture,11);
+        }
+
+        Sprite HealingRing()
+        {
+            var texture = Canvas(48);
+            for (int y=0; y<12; y++)
+                for (int x=0; x<48; x++)
+                {
+                    float r = new Vector2((x-23.5f)/24, (y-5.5f)/6).sqrMagnitude;
+                    if (r > 1 || r < .71f) continue;
+                    texture.SetPixel(x,y+18,Color.white);
+                }
+            texture.Apply(false,true);
+            return Make(texture,48);
         }
 
         Sprite Badge(int level)

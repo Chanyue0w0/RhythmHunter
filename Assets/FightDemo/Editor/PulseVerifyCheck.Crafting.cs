@@ -60,6 +60,11 @@ namespace RhythmHunter.FightDemoEditor
                 ScreenCapture.CaptureScreenshot("Temp/PulseHammerFade.png");
                 mask++;
             }
+            if (index == 0 && (t == 9 || t == 29) && step == t+3 && now-songBeat > .32 && mask != t)
+            {
+                ScreenCapture.CaptureScreenshot(t == 9 ? "Temp/PulseHeal.png" : "Temp/PulseRefinedHeal.png");
+                mask = (int)t;
+            }
             if (index == 0 && t == 1 && step == 4)
             {
                 if (mask == 0 && now-songBeat > .12) { ScreenCapture.CaptureScreenshot("Temp/PulseLift.png"); mask++; }
@@ -125,6 +130,8 @@ namespace RhythmHunter.FightDemoEditor
                         Call(f, Command.Back);
                         Require(!f.BrewingPotion && f.PartyHp == f.MaxPartyHp && cleanses == 1, "Refined heal");
                         Log("Sword +2, potion +8/+16, heals 1/2, cleansed once");
+                        break;
+                    case 30:
                         index++; step = 0; break;
                 }
             }
