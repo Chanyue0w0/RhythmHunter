@@ -43,9 +43,16 @@ namespace RhythmHunter.FightDemo
         internal float LayoutWidth { get; private set; }
         internal float LayoutHeight { get; private set; }
 
+        internal void SetCraftArt(Sprite body, Sprite detail)
+        {
+            sprites[0].sprite = body;
+            sprites[1].sprite = detail;
+        }
+
         internal void Initialize(int kind)
         {
             Kind = kind;
+            if (kind >= 6) { triggerPulseScale = 1.2f; triggerPulseBeats = .3f; }
             baseScale = transform.localScale;
             baseRotation = transform.localRotation;
             sprites = GetComponentsInChildren<SpriteRenderer>(true);
@@ -84,7 +91,17 @@ namespace RhythmHunter.FightDemo
         private Vector3 HeadPosition()
         {
             if (viewCamera != null && positionAnchor == PositionAnchor.SpriteTop && Target != null && Target.HeadAnchor != null)
-                return Target.HeadAnchor.position;
+            {
+                Vector3 head = Target.HeadAnchor.position;
+                // Some authored anchors include a raised weapon. Centre buffs on the body.
+                if (Kind >= 6 && Target.ImpactEffectAnchor)
+                {
+                    Vector3 right = viewCamera.transform.right;
+                    head += right * Vector3.Dot(Target.ImpactEffectAnchor.position - head, right);
+                    head += viewCamera.transform.up * .13f;
+                }
+                return head;
+            }
             if (Target != null && positionAnchor == PositionAnchor.ActorOrigin)
                 return Target.ActorInstance != null ? Target.ActorInstance.transform.position : Target.transform.position;
             if (Target != null && positionAnchor == PositionAnchor.ImpactAnchor)
@@ -105,8 +122,11 @@ namespace RhythmHunter.FightDemo
             return Target != null ? Target.ImpactEffectAnchor.position : origin;
         }
 
-        internal void Trigger(bool consumed)
+        private bool jumping;
+        internal void Trigger(bool consumed, bool jump = false)
         {
+            if (jumping && pulsing && !consumed && !jump) return;
+            jumping = jump;
             pulsing = true; Finishing = consumed; pulseElapsed = 0;
             RestoreAlpha();
             transform.localScale = baseScale;
@@ -137,9 +157,9 @@ namespace RhythmHunter.FightDemo
                     // Fast expansion, followed by a shrink and fade. Gameplay state
                     // is already resolved; this pulse never delays status consumption.
                     float size = p < .3f ? Mathf.Lerp(1, triggerPulseScale, p / .3f)
-                        : Mathf.Lerp(triggerPulseScale, Kind == 4 || Kind == 5 ? 1 : .6f, (p - .3f) / .7f);
-                    transform.localScale = baseScale * size;
-                    SetAlpha((Kind == 4 || Kind == 5) && !Finishing ? 1 : 1 - Mathf.InverseLerp(.45f, 1, p));
+                        : Mathf.Lerp(triggerPulseScale, Kind >= 4 ? 1 : .6f, (p - .3f) / .7f);
+                    transform.localScale = baseScale * (jumping ? 1 + (size - 1) * 2f : size);
+                    SetAlpha((Kind >= 4) && !Finishing ? 1 : 1 - Mathf.InverseLerp(.45f, 1, p));
                     if (p >= 1)
                     {
                         if (Finishing) return false;
@@ -176,6 +196,7 @@ namespace RhythmHunter.FightDemo
         {
             if (Target == null && !IsPopup) return;
             Vector3 offset = headOffset + sceneOffset + new Vector3(Lane, Row, 0);
+            if (jumping && pulsing) offset.y += .22f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(pulseElapsed / triggerPulseBeats));
             if (IsPopup)
             {
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, popupLifetime));

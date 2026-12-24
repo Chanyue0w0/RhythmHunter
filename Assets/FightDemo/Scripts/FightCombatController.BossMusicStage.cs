@@ -117,6 +117,8 @@ namespace RhythmHunter.FightDemo
             pressureRestUntil = 0;
             pressureNextStart = -1;
             pressureRewardPaid = true;
+            ResetCrafting();
+            ClearStatusIcons();
             rosterVersion++; // Invalidate first-phase attack callbacks before the timeline seek.
             int mana = teamSkillGauge;
             float fraction = teamSkillGaugeFraction;

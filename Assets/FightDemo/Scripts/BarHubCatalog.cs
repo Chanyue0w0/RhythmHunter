@@ -10,6 +10,7 @@ namespace RhythmHunter.FightDemo
         {
             public FightCharacterDefinition prefab;
             public int guideIndex;
+            public bool PreviewOnly => prefab && prefab.NormalAbilityType == FightCharacterDefinition.AbilityBehavior.Unavailable;
             [TextArea] public string introduction;
             public string frontPassive, middlePassive, backPassive;
             public Sprite[] idle;

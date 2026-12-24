@@ -149,8 +149,8 @@ MonoBehaviour:
   maxHp: 2
   defense: 2
   frontlineDefenseBonus: 0
-  basicAbilityName: Not Configured
-  normalAbilityBehavior: 5
+  basicAbilityName: 調製／精煉藥水
+  normalAbilityBehavior: 14
   normalAbilityPower: 1
   consecutiveInputBeats: 3
   basicGuardBeats: 1

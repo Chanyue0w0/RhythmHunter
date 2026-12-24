@@ -11,6 +11,10 @@ namespace RhythmHunter.FightDemo
         RectTransform orderPage;
         Button orderButton, applyOrder, cancelOrder;
         readonly Button[] orderSlots = new Button[3];
+        Button[] benchButtons;
+        BarHubCatalog.Hero[] bench;
+        Image[] benchPortraits;
+        Text[] benchNames;
         readonly Image[] orderPortraits = new Image[3];
         readonly Text[] orderNames = new Text[3];
         Text orderHint;
@@ -28,6 +32,7 @@ namespace RhythmHunter.FightDemo
             orderButton = FightMenuUi.Button(pauseContent, "隊伍站位", new Vector2(-184, 320),
                 new Vector2(220, 42), font, OpenOrder);
             Center((RectTransform)orderButton.transform);
+            orderButton.GetComponentInChildren<Text>().text = "隊伍編排";
             // Leave room for the title on the left and poison testing on the right.
             ((RectTransform)poisonTestButton.transform).anchoredPosition = new Vector2(345, 400);
             navigation.Line(Vector2.right, orderButton, poisonTestButton);
@@ -44,12 +49,12 @@ namespace RhythmHunter.FightDemo
                 Center(label.rectTransform);
                 return label;
             }
-            Line("隊伍站位", 254, 34).color = new Color(1, .85f, .5f);
-            orderHint = Line("", 190, 22);
+            Line("隊伍編排", 303, 34).color = new Color(1, .85f, .5f);
+            orderHint = Line("", 250, 22);
             for (int i = 0; i < 3; i++)
             {
                 int slot = i;
-                var button = FightMenuUi.Button(orderPage, PositionNames[i], new Vector2((i - 1) * 320, 22),
+                var button = FightMenuUi.Button(orderPage, PositionNames[i], new Vector2((i - 1) * 320, 93),
                     new Vector2(284, 236), font, () => PickPosition(slot));
                 orderSlots[i] = button;
                 var card = (RectTransform)button.transform;
@@ -66,18 +71,44 @@ namespace RhythmHunter.FightDemo
             }
             Button Action(string title, int x, UnityEngine.Events.UnityAction action)
             {
-                var button = FightMenuUi.Button(orderPage, title, new Vector2(x, -190), new Vector2(320, 54), font, action);
+                var button = FightMenuUi.Button(orderPage, title, new Vector2(x, -235), new Vector2(320, 54), font, action);
                 Center((RectTransform)button.transform);
                 return button;
             }
             cancelOrder = Action("取消", -180, CloseOrder);
             applyOrder = Action("套用並重開本關", 180, ApplyOrder);
-            Line("調整後會從本關第一波重新開始，後續關卡沿用此順序。教學維持固定站位。", -274, 18);
+            Line("套用後從第一波重新開始，後續關卡沿用此隊伍。教學使用固定陣容。", -305, 18);
+            int count = orderCatalog.heroes.Length - 3;
+            bench = new BarHubCatalog.Hero[count];
+            benchButtons = new Button[count];
+            benchNames = new Text[count];
+            benchPortraits = new Image[count];
+            Line("候補", -58, 19).color = new Color(1, .85f, .5f);
+            for (int i = 0; i < count; i++)
+            {
+                int slot = i + 3;
+                float x = (i - (count - 1) * .5f) * 402;
+                var b = benchButtons[i] = FightMenuUi.Button(orderPage, "Reserve " + i, new Vector2(x, -134),
+                    new Vector2(380, 94), font, () => PickPosition(slot));
+                Center((RectTransform)b.transform);
+                var portrait = FightMenuUi.Rect("Portrait", b.transform, new Vector2(12, -7), new Vector2(80, 80));
+                var img = benchPortraits[i] = portrait.gameObject.AddComponent<Image>();
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+                var name = benchNames[i] = b.GetComponentInChildren<Text>();
+                name.rectTransform.sizeDelta = new Vector2(278, 94);
+                name.rectTransform.anchoredPosition = new Vector2(96, 0);
+                name.fontSize = 19;
+            }
             navigation.Line(Vector2.right, orderSlots);
             navigation.Line(Vector2.right, cancelOrder, applyOrder);
-            navigation.Line(Vector2.down, orderSlots[0], cancelOrder);
-            navigation.Line(Vector2.down, orderSlots[2], applyOrder);
-            navigation.Link(orderSlots[1], Vector2.down, applyOrder);
+            navigation.Line(Vector2.right, benchButtons);
+            if (count > 0)
+            {
+                navigation.Line(Vector2.down, orderSlots[0], benchButtons[0], cancelOrder);
+                navigation.Line(Vector2.down, orderSlots[2], benchButtons[count - 1], applyOrder);
+                navigation.Link(orderSlots[1], Vector2.down, benchButtons[0]);
+            }
             orderPage.gameObject.SetActive(false);
         }
 
@@ -92,6 +123,9 @@ namespace RhythmHunter.FightDemo
                 if (hero == null) { selectionHint.text = "目前隊伍無法調整站位"; return; }
                 draft.Set(i, hero);
             }
+            int next = 0;
+            foreach (var hero in orderCatalog.heroes)
+                if (draft.Position(hero) < 0) bench[next++] = hero;
             picked = -1;
             RefreshOrder();
             pauseContent.gameObject.SetActive(false);
@@ -106,8 +140,22 @@ namespace RhythmHunter.FightDemo
             if (picked < 0) picked = slot;
             else
             {
-                if (picked != slot) draft.Set(slot, draft[picked]);
-                picked = -1;
+                if (picked == slot) picked = -1;
+                else if (slot < 3 && picked < 3)
+                {
+                    draft.Set(slot, draft[picked]);
+                    picked = -1;
+                }
+                else if (slot >= 3 && picked >= 3) picked = slot;
+                else
+                {
+                    int position = Math.Min(slot, picked);
+                    int reserve = Math.Max(slot, picked) - 3;
+                    var outgoing = draft[position];
+                    draft.Set(position, bench[reserve]);
+                    bench[reserve] = outgoing;
+                    picked = -1;
+                }
             }
             RefreshOrder();
         }
@@ -119,16 +167,33 @@ namespace RhythmHunter.FightDemo
             {
                 var hero = draft[i];
                 var entry = orderCatalog.guide.heroes[hero.guideIndex];
-                orderNames[i].text = entry.profession + "　" + entry.characterName;
+                orderNames[i].text = entry.characterName + " · " + entry.role + (hero.PreviewOnly ? "（僅待機）" : "");
+                orderNames[i].fontSize = hero.PreviewOnly ? 17 : 20;
                 orderPortraits[i].sprite = entry.portrait;
                 orderSlots[i].image.color = picked == i ? new Color(.46f, .29f, .06f) : new Color(.08f, .22f, .3f);
                 changed |= hero.prefab != musicFight.RosterManager.HeroPrefabs[i];
             }
-            orderHint.text = picked >= 0 ? $"已選取{PositionNames[picked]}，選另一位置交換，再按原位取消選取"
-                : "選擇兩個位置交換　｜　方向鍵／搖桿移動，空白／A 確認";
+            orderHint.text = picked < 0 ? "選兩名隊員交換站位，或選隊員與候補換人　｜　空白／A 確認"
+                : picked < 3 ? $"已選取{PositionNames[picked]}，選其他站位交換，或選候補替換"
+                : "請選擇上陣位置，再按同一名候補可取消選取";
             applyOrder.interactable = changed && picked < 0;
-            navigation.Link(orderSlots[1], Vector2.down, applyOrder.interactable ? applyOrder : cancelOrder);
-            navigation.Link(orderSlots[2], Vector2.down, applyOrder.interactable ? applyOrder : cancelOrder);
+            for (int i = 0; i < bench.Length; ++i)
+            {
+                var hero = bench[i];
+                var entry = orderCatalog.guide.heroes[hero.guideIndex];
+                benchNames[i].text = entry.characterName + " · " + entry.role +
+                    (hero.PreviewOnly ? "\n僅待機，攻擊與 Fever 未開放" : "");
+                benchPortraits[i].sprite = entry.portrait;
+                benchButtons[i].image.color = picked == i + 3 ? new Color(.46f, .29f, .06f) : new Color(.08f, .22f, .3f);
+                navigation.Link(benchButtons[i], Vector2.down, i > 0 && applyOrder.interactable ? applyOrder : cancelOrder);
+            }
+            if (bench.Length > 0)
+                navigation.Link(orderSlots[1], Vector2.down, benchButtons[0]);
+            if (picked >= 0 && picked < 3)
+                foreach (var button in benchButtons) navigation.Link(button, Vector2.up, orderSlots[picked]);
+            else
+                for (int i = 0; i < bench.Length; i++)
+                    navigation.Link(benchButtons[i], Vector2.up, orderSlots[i == 0 ? 0 : 2]);
         }
 
         void CloseOrder()

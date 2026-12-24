@@ -234,7 +234,11 @@ namespace RhythmHunter.FightDemo
                 if (timelinePointTicks[i] != halfBeatTick || !approachingPoints[i].enabled) continue;
                 found = true;
                 SpawnBeatPointHit(approachingPoints[i].rectTransform.anchoredPosition);
-                if (removeAcceptedBeatPoints) approachingPoints[i].enabled = false;
+                if (removeAcceptedBeatPoints)
+                {
+                    approachingPoints[i].enabled = false;
+                    StylePulsePoint(i, false);
+                }
             }
             // Late accepted input refers to a beat that has already left the scrolling pool.
             if (!found) SpawnBeatPointHit(Vector2.zero);

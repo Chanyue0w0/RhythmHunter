@@ -44,7 +44,7 @@ ParticleSystem:
   m_GameObject: {fileID: 531974678474756043}
   serializedVersion: 8
   lengthInSec: 1
-  simulationSpeed: 1
+  simulationSpeed: 1.25
   stopAction: 0
   cullingMode: 0
   ringBufferMode: 0
@@ -5063,7 +5063,7 @@ ParticleSystem:
   m_GameObject: {fileID: 6978022340649210885}
   serializedVersion: 8
   lengthInSec: 0.7
-  simulationSpeed: 1
+  simulationSpeed: 1.25
   stopAction: 0
   cullingMode: 0
   ringBufferMode: 0

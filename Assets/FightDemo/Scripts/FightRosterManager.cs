@@ -50,6 +50,7 @@ namespace RhythmHunter.FightDemo
         public PartyPosition SoloTutorialPosition { get; private set; }
         private FightEnemyPressureSettings[] stagePressure;
         private FightStageDefinition.WaveKind[] stageWaveKinds;
+        public bool EndlessDummyPractice { get; private set; }
         public bool UsesStageDeadline { get; private set; }
         public bool IsBossStage { get; private set; }
         public bool OvertimeOnlyOnFinalCombatWave { get; private set; }
@@ -101,7 +102,8 @@ namespace RhythmHunter.FightDemo
             stagePressure = pressureSnapshot;
             stageWaveKinds = kindSnapshot;
             IsBossStage = stage.BossStage;
-            UsesStageDeadline = stage.UseNormalEndDeadline;
+            EndlessDummyPractice = stage.EndlessDummyPractice;
+            UsesStageDeadline = stage.UseNormalEndDeadline && !EndlessDummyPractice;
             OvertimeOnlyOnFinalCombatWave = stage.OvertimeOnlyOnFinalCombatWave;
             LastCombatWaveIndex = Array.FindLastIndex(kindSnapshot, kind => kind == FightStageDefinition.WaveKind.Combat);
             OvertimeAccelerationIntervalBeats = stage.OvertimeAccelerationIntervalBeats;

@@ -9,6 +9,7 @@ namespace RhythmHunter.FightDemo
     {
         RectTransform musicContent;
         Text musicStatus;
+        readonly Text[] pulseOptions = new Text[4];
         bool musicPageOpen;
         FightCombatController musicFight;
 
@@ -26,10 +27,10 @@ namespace RhythmHunter.FightDemo
                 var button = FightMenuUi.Button(musicContent,text,new Vector2(x,y),new Vector2(width,50),font,action);
                 Center((RectTransform)button.transform);
             }
-            Label("戰鬥音樂・版本與試聽", 300, 30);
+            Label("戰鬥音樂・音律體感測試", 300, 30);
             Label(musicFight.Pulse switch
             {
-                BattlePulse.Heavy => "重律｜前衛偶數拍普通攻擊傷害加倍",
+                BattlePulse.Heavy => "重律｜金色拍前衛普攻加倍　A 戰鬥偶數拍　B 曲目強拍",
                 BattlePulse.Swift => "疾律｜中衛每次成功呼叫，半拍後再呼叫一次",
                 BattlePulse.Astral => "星律｜有效充能時，後衛共鳴充能",
                 _ => "常律｜每拍行動，無額外加成"
@@ -57,10 +58,32 @@ namespace RhythmHunter.FightDemo
                 });
                 Center((RectTransform)button.transform);
             }
-            musicStatus = FightMenuUi.Label(musicContent,"",new Vector2(0,-215),new Vector2(1160,90),font,19); Center(musicStatus.rectTransform);
-            Button("返回暫停選單", -180, -290, () => ShowMusicPage(false));
-            Button("恢復音樂預設", 180, -290, () => musicFight.ResetMusicTestSettings());
-            Label("暫停時音樂與漸變凍結；恢復後生效　｜　ESC / B 返回", -330, 18);
+            for (int i = 0; i < pulseOptions.Length; i++)
+            {
+                int option = i;
+                var b = FightMenuUi.Button(musicContent, "Pulse " + i, new Vector2((i-1.5f)*270,-198),
+                    new Vector2(250,44),font,() =>
+                    {
+                        switch (option)
+                        {
+                            case 0:
+                                if (musicFight.Pulse == BattlePulse.Swift) musicFight.SyncSwiftAttacks = !musicFight.SyncSwiftAttacks;
+                                else musicFight.EnhancedHeavy = !musicFight.EnhancedHeavy;
+                                break;
+                            case 1: musicFight.SongAccents = !musicFight.SongAccents; break;
+                            case 2: musicFight.HeavyLevel = (musicFight.HeavyLevel + 1) % 3; break;
+                            case 3: musicFight.TracePulse = !musicFight.TracePulse; break;
+                        }
+                        musicFight.ClearPulseFeedback();
+                        RefreshMusicPage();
+                    });
+                Center((RectTransform)b.transform);
+                pulseOptions[i] = b.GetComponentInChildren<Text>();
+            }
+            musicStatus = FightMenuUi.Label(musicContent,"",new Vector2(0,-252),new Vector2(1160,60),font,16); Center(musicStatus.rectTransform);
+            Button("返回暫停選單", -180, -303, () => ShowMusicPage(false));
+            Button("恢復音樂預設", 180, -303, () => musicFight.ResetMusicTestSettings());
+            Label("暫停時音樂與漸變凍結；恢復後生效　｜　ESC / B 返回", -344, 16);
             // Rows have different widths and button counts. Only link adjacent rows.
             var buttons = musicContent.GetComponentsInChildren<Button>();
             foreach (var source in buttons)
@@ -100,6 +123,12 @@ namespace RhythmHunter.FightDemo
         {
             if (!musicContent || !musicFight) return;
             musicContent.localScale = pauseContent.localScale;
+            pulseOptions[0].text = musicFight.Pulse == BattlePulse.Swift
+                ? (musicFight.SyncSwiftAttacks ? "疾律・對拍" : "疾律・原版")
+                : musicFight.EnhancedHeavy ? "重律表演・強化" : "重律表演・原版";
+            pulseOptions[1].text = musicFight.SongAccents ? "B 曲目強拍 ×2" : "A 偶數拍 ×2";
+            pulseOptions[2].text = "表演強度・" + "低中高"[musicFight.HeavyLevel];
+            pulseOptions[3].text = musicFight.TracePulse ? "時間檢測・開" : "時間檢測・關";
             if (musicFight.MusicVersion == BattleMusicVersion.Original)
             {
                 musicStatus.text = $"原版完整編曲　｜　音量 {musicFight.BattleMusicVolume:P0}\n音樂漸進已暫停，Combo 與 Fever 不會改變編曲。";

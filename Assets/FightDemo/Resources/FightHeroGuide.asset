@@ -40,7 +40,7 @@ MonoBehaviour:
     role: "\u8F14\u52A9"
     roleIcon: {fileID: 21300000, guid: 27667f6e49c56044b83de6cd3b7f5f3f, type: 3}
     roleColor: {r: 0.53333336, g: 0.94509804, b: 0.69803923, a: 1}
-    abilities: "\u5C1A\u672A\u958B\u653E"
+    abilities: "釀造每拍＋1，呼叫再＋1，滿 8 後取用回復 1 HP\n再等 8 拍精煉，回復 2 HP 並解除一項負面狀態"
   - portrait: {fileID: 21300000, guid: 77b5d2c32e4f2434887384c1dfca864f, type: 3}
     characterName: "\u725B\u982D\u4EBA"
     profession:
@@ -49,9 +49,9 @@ MonoBehaviour:
     roleColor: {r: 1, g: 0.61960787, b: 0.43529412, a: 1}
     abilities: "\u5C1A\u672A\u958B\u653E"
   - portrait: {fileID: 21300000, guid: 82576859ce349d54c91ebc61eeac8812, type: 3}
-    characterName: "\u77EE\u4EBA"
+    characterName: "\u77EE\u4EBA\u5DE5\u5320"
     profession:
     role: "\u5766\u514B"
     roleIcon: {fileID: 21300000, guid: 2b10f460bf0f7db47b3b4afb52341dbd, type: 3}
     roleColor: {r: 0.49803922, g: 0.80784315, b: 1, a: 1}
-    abilities: "\u5C1A\u672A\u958B\u653E"
+    abilities: "鍛造強化前衛下次攻擊\n滿 4 層再呼叫施放聖錘"

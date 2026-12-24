@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PulseHeavyNormal
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightStageDefinition
   stageId: PulseHeavyNormal
-  displayName: 重律 / 普通戰
+  displayName: 重律 / 木人樁
   includeInProgression: 0
   caveEncounter: 0
   tutorial: 0
@@ -89,6 +89,7 @@ MonoBehaviour:
     landingShakeDecay: 2
   pulse: 1
   musicEventPath: event:/Ritual Slam_120_3_Heavy
+  endlessDummyPractice: 1
   useNormalEndDeadline: 0
   overtimeOnlyOnFinalCombatWave: 0
   overtimeAccelerationIntervalBeats: 20
@@ -96,9 +97,9 @@ MonoBehaviour:
   overtimeMinimumRecoveryBeats: 0
   plannedSongSeconds: 0
   waves:
-  - name: Wave 1 - NG
+  - name: Training Dummy
     kind: 0
-    front: {fileID: 2418354018728722847, guid: 58027208f6f64c22a1c628b184a89f77, type: 3}
+    front: {fileID: 8354792478736558662, guid: 5e65bdb4ca2999343b0918c7eac03f00, type: 3}
     middle: {fileID: 0}
     back: {fileID: 0}
     pressure:
@@ -106,29 +107,5 @@ MonoBehaviour:
       startBeat: 0
       durationBeats: 0
       recoveryBeats: 0
-      repeat: 0
-      repeatEveryBeats: 0
-  - name: Wave 2 - KNG
-    kind: 0
-    front: {fileID: 0}
-    middle: {fileID: 2418354018728722847, guid: f6f5612f6468ef340a4e2d9422b3fbb2, type: 3}
-    back: {fileID: 0}
-    pressure:
-      enablePressurePhase: 1
-      startBeat: 20
-      durationBeats: 40
-      recoveryBeats: 2
-      repeat: 0
-      repeatEveryBeats: 0
-  - name: Wave 3 - HNG
-    kind: 0
-    front: {fileID: 1049329208925010419, guid: d1687460d02df1b47bac316481cf4276, type: 3}
-    middle: {fileID: 0}
-    back: {fileID: 0}
-    pressure:
-      enablePressurePhase: 1
-      startBeat: 20
-      durationBeats: 40
-      recoveryBeats: 2
       repeat: 0
       repeatEveryBeats: 0

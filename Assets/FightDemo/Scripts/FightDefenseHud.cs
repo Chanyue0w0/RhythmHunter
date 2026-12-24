@@ -120,7 +120,7 @@ namespace RhythmHunter.FightDemo
                 enemyRows[i].SetActive(enemy != null && enemy.HasCharacter);
                 if (enemy != null)
                 {
-                    enemyLabels[i].text = $"{enemy.DisplayName}   HP {enemy.CurrentHp:0.#} / {enemy.MaxHp:0.#}" + (ShowEnemyStatusText ?
+                    enemyLabels[i].text = $"{enemy.DisplayName}   HP {enemy.HealthReadout}" + (ShowEnemyStatusText ?
                         (enemy.IsFragile ? " <color=#FFCF55>◆ x2</color>" : "") +
                         (enemy.HasSlimeFragment ? $" <color=#77EE99>SLIME {enemy.SlimeBeatsRemaining}</color>" : "") +
                         (enemy.SlimeDetonationPending ? " <color=#77EE99>DETONATING</color>" : "") +

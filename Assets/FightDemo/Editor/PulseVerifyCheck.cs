@@ -22,7 +22,8 @@ namespace RhythmHunter.FightDemoEditor
         const string Request = "Temp/PulseVerify.request";
         const string LogPath = "Temp/PulseVerify.log";
         const string Session = "RhythmHunter.PulseVerify";
-        enum Test { Normal, Counters, Early, Overtime, Rules }
+        enum Test { Normal, Counters, Early, Overtime, Rules, Practice, PracticeBoundary, PracticeTiming, Party, Crafting }
+        static bool IsPractice => test == Test.Practice || test == Test.PracticeBoundary || test == Test.PracticeTiming;
         static Test test;
         static int index, step, ticks, mask;
         static double start, pausedAt;
@@ -112,16 +113,19 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 Require(now - start < 300, $"Timeout stage {index} step {step}");
                 if (SceneTransitionManager.Busy) return;
+                if (test == Test.Party) { VerifyParty(); return; }
+                if (test == Test.Crafting) { VerifyCrafting(); return; }
                 var f = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!f) return;
                 var pause = f.GetComponent<FightPauseController>();
-                int slot = test == Test.Rules ? RuleStages[index] : index + (test == Test.Normal ? 0 : 3);
+                int slot = IsPractice ? 2 : test == Test.Rules ? RuleStages[index] : index + (test == Test.Normal ? 0 : 3);
                 var stage = chapter.Stages[slot];
                 if (step == 0)
                 {
                     Require(!stage.IncludeInProgression && !stage.Tutorial && !stage.CaveEncounter &&
-                        stage.BossStage == (test != Test.Normal && test != Test.Rules), "Unexpected stage flags");
+                        stage.BossStage == (test != Test.Normal && test != Test.Rules && !IsPractice), "Unexpected stage flags");
                     if (test == Test.Rules) ArrangeParty();
+                    if (IsPractice) PracticeParty();
                     pause.SetPaused(true);
                     if (!pause.TryLoadStage(chapter, slot, out string error)) throw new Exception(error);
                     Log(stage.DisplayName);
@@ -139,11 +143,11 @@ namespace RhythmHunter.FightDemoEditor
                 if (step == 1)
                     Require(clock.HasSectionMarkers && clock.OvertimeMusicEnabled &&
                         clock.MusicEventPath == stage.MusicEventPath, "Track not armed");
-                bool done = test == Test.Rules ? TestRules(f) : test == Test.Normal ? TestTurns(f, pause, now) :
+                bool done = IsPractice ? Practice(f, pause, now) : test == Test.Rules ? TestRules(f) : test == Test.Normal ? TestTurns(f, pause, now) :
                     test == Test.Counters ? TestHolds(f, pause, stage) : TestTransition(f);
                 if (!done) return;
                 step = 0;
-                if (++index == (test == Test.Rules ? RuleStages.Length : 3)) Finish("PASS " + test);
+                if (IsPractice || ++index == (test == Test.Rules ? RuleStages.Length : 3)) Finish("PASS " + test);
             }
             catch (Exception ex) { Finish("FAIL " + ex); }
         }

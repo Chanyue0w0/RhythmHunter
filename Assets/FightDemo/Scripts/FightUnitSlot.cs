@@ -127,6 +127,13 @@ namespace RhythmHunter.FightDemo
         public int SlotIndex => slotIndex;
         public float MaxHp => maxHp;
         public float CurrentHp => currentHp;
+        public bool IsEndlessDummy => team == UnitTeam.Enemy && characterDefinition &&
+            characterDefinition.CharacterId == "training_dummy" && CombatController &&
+            CombatController.RosterManager && CombatController.RosterManager.EndlessDummyPractice;
+        public string HealthReadout => IsEndlessDummy ? "∞" : $"{currentHp:0.#} / {maxHp:0.#}";
+        // Keep damage measurable without decrementing practice HP or faking a heal.
+        public double PracticeDamage { get; private set; }
+        internal double DamageProgress => IsEndlessDummy ? PracticeDamage : -currentHp;
         public FightCharacterDefinition.AbilityBehavior NormalAbilityBehavior => normalAbilityBehavior;
         public float NormalAbilityPower => normalAbilityPower;
         public float AttackPower => attackPower;
@@ -211,6 +218,7 @@ namespace RhythmHunter.FightDemo
             fallbackEffectSprite = fallbackSprite;
             hpFill = healthFill;
             hpLabel = healthLabel;
+            PracticeDamage = 0;
             currentHp = maxHp;
             currentMana = 0;
             hasCharacter = true;
@@ -251,6 +259,7 @@ namespace RhythmHunter.FightDemo
             CacheOrCreateRuntimeEffectAnchors();
             combatAnimator?.BindBeatSource(beatSource);
 
+            PracticeDamage = 0;
             currentHp = maxHp;
             currentMana = 0;
             RefreshHealthVisuals();
@@ -272,6 +281,7 @@ namespace RhythmHunter.FightDemo
         private void Awake()
         {
             CacheLegacyPresentationReferences();
+            PracticeDamage = 0;
             currentHp = maxHp;
             SpawnActorPrefab();
             RefreshHealthVisuals();
@@ -316,6 +326,7 @@ namespace RhythmHunter.FightDemo
             ResetInputFeedback();
             ClearTimedStatuses();
             ClearFragile();
+            PracticeDamage = 0;
             currentHp = maxHp;
             RefreshHealthVisuals();
             HealthChanged?.Invoke(this, currentHp, maxHp);
@@ -350,7 +361,8 @@ namespace RhythmHunter.FightDemo
             float hpFloor=BossPhaseOneProtected ? Mathf.Min(FightCombatUnits.BossHpFloor,currentHp) : 0;
             bool trainingProtected = CombatController != null && CombatController.TutorialEnemyDeathProtected(this);
             if (trainingProtected) hpFloor = Mathf.Max(hpFloor, Mathf.Min(1, currentHp));
-            float applied = Mathf.Clamp(resolvedDamage, 0f, currentHp-hpFloor);
+            bool endless = IsEndlessDummy;
+            float applied = endless ? resolvedDamage : Mathf.Clamp(resolvedDamage, 0f, currentHp-hpFloor);
             // Clear before notifications: reentrant damage must not reuse the status.
             if (consumeFragile && resolvedDamage > 0)
             {
@@ -358,7 +370,8 @@ namespace RhythmHunter.FightDemo
                 ClearFragile();
             }
             bool restHit = team == UnitTeam.Enemy && CombatController != null && CombatController.PressureRestActive;
-            currentHp -= applied;
+            if (endless) PracticeDamage += applied;
+            else currentHp -= applied;
             if(resolvedDamage>0)CompleteBossPhaseOneIfNeeded();
             if (wasAlive && currentHp <= 0 && team == UnitTeam.Enemy)
                 CombatController?.CancelEnemyActionForDeath(this);
@@ -426,7 +439,7 @@ namespace RhythmHunter.FightDemo
             if (team == UnitTeam.Enemy && animation == FightCharacterCombatAnimator.CombatAnimation.Hit &&
                 (hitReactionCooldownRemaining > 0 || combatAnimator != null && combatAnimator.IsPlaying))
                 return false;
-            return combatAnimator != null && combatAnimator.Play(
+            bool started = combatAnimator != null && combatAnimator.Play(
                 animation,
                 onWarning,
                 onAttackEffect,
@@ -434,6 +447,8 @@ namespace RhythmHunter.FightDemo
                 onCompleted: team == UnitTeam.Enemy && animation == FightCharacterCombatAnimator.CombatAnimation.Hit
                     ? BeginHitReactionCooldown : null,
                 onFrameEffect: onFrameEffect);
+            if (started && CombatController) CombatController.TracePulseAnimation(this, animation);
+            return started;
         }
 
         public void PlayFrameEffect(FightCharacterCombatAnimator.FrameEffect effect, params Transform[] targets)
@@ -898,7 +913,7 @@ namespace RhythmHunter.FightDemo
             {
                 if (team == UnitTeam.Enemy)
                 {
-                    hpLabel.text = $"{currentHp:0.#} / {maxHp:0.#}";
+                    hpLabel.text = HealthReadout;
                     return;
                 }
 

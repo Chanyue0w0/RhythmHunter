@@ -15,15 +15,69 @@ namespace RhythmHunter.FightDemo
         private long swiftCallBeat = long.MinValue, lastResonanceBeat = long.MinValue;
         private FightUnitSlot swiftActor;
         private int swiftRoster;
+        [Tooltip("Align early Swift middle attacks with FMOD. Defensive actions remain immediate.")]
+        public bool SyncSwiftAttacks = true;
+        [SerializeField, Range(.15f, .4f)] private float swiftImpactBeats = .26f;
+        private bool waitingForSwiftDownbeat;
+        private double swiftInputDelta;
+
+        private bool IsSwiftAttack(FightUnitSlot actor) =>
+            IsSwiftMiddle(actor) && SyncSwiftAttacks &&
+            (UsesSwordAttack(actor, actor.NormalAbilityBehavior) ||
+             actor.NormalAbilityBehavior == FightCharacterDefinition.AbilityBehavior.AimedShot);
+
+        // Input acknowledgement, Combo and MP stay on the input frame.
+        // Only defer an early physical attack. The second call retains its original half beat.
+        private string StartBasicCall(HeroBeatSettings hero, long beat, double delta, bool duplicate)
+        {
+            var actor = hero.UnitSlot;
+            if (!duplicate && IsSwiftAttack(actor) && beat >= lastNormalBattleBeat &&
+                TryGetMusicBeatPosition(out double now) && now < beat)
+            {
+                QueueSwiftCall(actor, beat);
+                waitingForSwiftDownbeat = true;
+                swiftInputDelta = delta;
+                return "Swift attack queued";
+            }
+            string result = PerformBasicCall(hero, beat, false, delta);
+            if (!duplicate) QueueSwiftCall(actor, beat);
+            return result;
+        }
+
+        private void PollSwiftDownbeat()
+        {
+            if (!waitingForSwiftDownbeat) return;
+            if (!swiftActor || swiftCallBeat == long.MinValue) { waitingForSwiftDownbeat = false; return; }
+            if (!IsSwiftMiddle(swiftActor) || !IsCurrentHero(swiftRoster, swiftActor))
+            {
+                waitingForSwiftDownbeat = false;
+                swiftCallBeat = long.MinValue;
+                swiftActor = null;
+                return;
+            }
+            if (!TryGetMusicBeatPosition(out double now) || now < swiftCallBeat) return;
+            waitingForSwiftDownbeat = false;
+            PerformBasicCall(secondHero, swiftCallBeat, false, swiftInputDelta);
+        }
+
+        private float PrimaryContactDelay(FightUnitSlot actor)
+        {
+            if (currentCall.actor != actor || !currentCall.syncAttack ||
+                !TryGetMusicBeatPosition(out double now)) return normalAttackImpactBeats;
+            // Keep some travel on late inputs, but resolve the first sword charge before the repeat.
+            return Mathf.Clamp((float)(currentCall.targetBeat + swiftImpactBeats - now), .08f, swiftImpactBeats);
+        }
 
         internal void SetBattlePulse(BattlePulse value)
         {
             ResetPulseActions();
             Pulse = value;
+            ClearPulseFeedback();
         }
 
         private void ResetPulseActions()
         {
+            waitingForSwiftDownbeat = false;
             pendingSwiftBeat = swiftCallBeat = lastResonanceBeat = long.MinValue;
             swiftActor = null;
         }
@@ -36,7 +90,11 @@ namespace RhythmHunter.FightDemo
                 EnemyActionsPaused || FeverBattleSuspended || BossPhaseTwoActive || WaveTransitionActive ||
                 BattleEnded || AwaitingBattleStart || TimingCalibrationActive) return false;
             long turn = NormalBattleBeatCount + songBeat - latestCombatBeat;
-            return turn > 0 && (turn & 1) == 0;
+            if (turn <= 0) return false;
+            if (!SongAccents || !beatClock) return (turn & 1) == 0;
+            // The measured Heavy loop starts on source beat 120 and spans 32 beats.
+            long source = (long)Math.Round(RhythmDemo.PulseTrack.Heavy.Beat(beatClock.LatestRawBeatMs / 1000d));
+            return ((source + songBeat - beatClock.LatestBeat.GlobalBeat) & 1) == 0;
         }
 
         private bool IsSwiftMiddle(FightUnitSlot actor) =>
@@ -46,6 +104,7 @@ namespace RhythmHunter.FightDemo
         private void QueueSwiftCall(FightUnitSlot actor, long beat)
         {
             if (!IsSwiftMiddle(actor) || beat < lastNormalBattleBeat) return;
+            waitingForSwiftDownbeat = false;
             swiftActor = actor;
             swiftCallBeat = beat;
             swiftRoster = rosterVersion;
@@ -54,6 +113,9 @@ namespace RhythmHunter.FightDemo
         private void ResolveSwiftCall(long beat)
         {
             if (swiftCallBeat != beat) return;
+            // A frame stall can deliver a beat callback before the next Update.
+            if (waitingForSwiftDownbeat) PollSwiftDownbeat();
+            if (swiftCallBeat != beat || waitingForSwiftDownbeat) return;
             var actor = swiftActor;
             swiftCallBeat = long.MinValue;
             swiftActor = null;

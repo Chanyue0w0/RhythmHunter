@@ -42,10 +42,12 @@ namespace RhythmHunter.FightDemo
         // Only subtract our own offset, preserving the authored pose and avoiding drift.
         // Keeping last frame's targets also restores objects removed from the Inspector list.
         private readonly Dictionary<Transform, Vector3> appliedOffsets = new Dictionary<Transform, Vector3>();
+        private FightCombatController sceneryFight;
         private void Start()
         {
             // Spawned character prefabs bind to their own battle clock, never a new timer.
             if(beatClock==null)beatClock=GetComponentInParent<FightUnitSlot>()?.CombatController?.BeatClock;
+            if (beatClock && !GetComponentInParent<FightUnitSlot>()) sceneryFight = beatClock.GetComponent<FightCombatController>();
         }
 
         private void LateUpdate()
@@ -55,6 +57,7 @@ namespace RhythmHunter.FightDemo
                 !beatClock.IsPlaying || !beatClock.TryGetBeatPosition(out long beat, out float phase)) return;
 
             BeatSampled?.Invoke(beat, phase);
+            float weight = sceneryFight && sceneryFight.IsHeavyAccent(beat) ? 1 + .22f * sceneryFight.HeavyStrength : 1;
             foreach (var entry in targets)
             {
                 if (entry == null || !entry.enabled || (pauseHeavyProps && entry.heavyProp) || entry.target == null ||
@@ -67,7 +70,7 @@ namespace RhythmHunter.FightDemo
                 float angle = progress * Mathf.PI * 2f * Mathf.Clamp(entry.oscillations, 1, 8);
                 float wave = Mathf.Sin(angle);
                 if (entry.positiveOnly) wave = Mathf.Abs(wave);
-                float amount = wave * (1f - progress) * (1f - progress) * Mathf.Max(0, entry.amplitude);
+                float amount = weight * wave * (1f - progress) * (1f - progress) * Mathf.Max(0, entry.amplitude);
                 // Rotate the unit direction so both axes share the original displacement envelope.
                 Vector3 direction = entry.direction.normalized;
                 if (entry.swingDegrees > 0)

@@ -231,6 +231,7 @@ namespace RhythmHunter.FightDemo
 
         private void Update()
         {
+            UpdatePulseFeedback();
             UpdateComboHud();
             UpdateResonance();
             if (fight != null && fight.BattleEnded && !fight.BattleWon)
@@ -655,7 +656,11 @@ namespace RhythmHunter.FightDemo
 
             if (fight != null && fight.BossEntranceRunning)
             {
-                foreach (Image point in approachingPoints) point.enabled = false;
+                for (int i = 0; i < approachingPoints.Length; i++)
+                {
+                    approachingPoints[i].enabled = false;
+                    StylePulsePoint(i, false);
+                }
                 return;
             }
 
@@ -667,6 +672,7 @@ namespace RhythmHunter.FightDemo
                 point.enabled = ready;
             if (!ready)
             {
+                for (int i = 0; i < approachingPoints.Length; i++) StylePulsePoint(i, false);
                 timelineCenter.color = HasTimelineArt ? Color.white : Background;
                 timelineCenter.rectTransform.localScale = Vector3.one;
                 if (warningText != null)
@@ -709,6 +715,8 @@ namespace RhythmHunter.FightDemo
                 approachingPoints[i * 2].rectTransform.anchoredPosition = new Vector2(-distance, 0f);
                 approachingPoints[i * 2 + 1].rectTransform.anchoredPosition = new Vector2(distance, 0f);
                 bool accent = !burst && fight && fight.IsHeavyAccent(tick / 2);
+                StylePulsePoint(i * 2, visible && accent);
+                StylePulsePoint(i * 2 + 1, visible && accent);
                 // The blue bar has no red channel to tint. Draw a solid pixel bar on accents.
                 approachingPoints[i * 2].color = approachingPoints[i * 2 + 1].color =
                     accent ? new Color(1f, .78f, .12f) : pointColor;
@@ -721,6 +729,13 @@ namespace RhythmHunter.FightDemo
             {
                 timelineCenter.color = Color.Lerp(Background, color, pulse * centerFlashStrength);
                 timelineCenter.rectTransform.localScale = Vector3.one * (1f + pulse * 0.12f);
+            }
+            if (!burst && fight && fight.HeavyStrength > 0 && beatClock)
+            {
+                long current = beatClock.LatestBeat.GlobalBeat + (long)System.Math.Floor(beatPosition);
+                float weight = fight.IsHeavyAccent(current) ? .23f * pulse :
+                    fight.IsHeavyAccent(current + 1) ? .055f * pulse - .095f * Mathf.SmoothStep(0, 1, 2 * phase - 1) : 0;
+                timelineCenter.rectTransform.localScale *= 1 + weight * fight.HeavyStrength;
             }
         }
 

@@ -146,20 +146,21 @@ namespace RhythmHunter.FightDemo
 
             int version = rosterVersion, generation = state.generation;
             int issuedFrame = Time.frameCount;
+            int bonus = SpendForge(actor);
             bool primaryContact = false;
             ScheduleNormalImpact(actor, target, () =>
             {
                 if (WaveTransitionActive || !IsCurrentHeroAction(version, actor, target) || target.CurrentHp <= 0)
                 { if (state.generation == generation) state.BreakStreak(); return; }
                 primaryContact = true;
-                float hpBefore = target.CurrentHp;
-                ApplyHeroDamage(version, actor, target, charged ? data.SwordChargedDamage * (accent ? 2 : 1) : power, false, false,
+                double before = target.DamageProgress;
+                ApplyHeroDamage(version, actor, target, (charged ? data.SwordChargedDamage * (accent ? 2 : 1) : power) + bonus, false, false,
                     charged ? data.SwordChargedOnHitEffect : null,
                     charged ? data.SwordImmediateExplosionEffect : null, suppressCameraShake: true);
                 // A killing contact counts. Follow-up/secondary damage never reaches this boundary.
                 if (!charged && !battleEnded && state.generation == generation && TryGainSwordCharge(state))
                     OnHeroCharged(actor);
-                if (target.CurrentHp < hpBefore || TutorialEnemyDeathProtected(target)) SwordPrimaryHit?.Invoke(actor, charged, issuedFrame);
+                if (target.DamageProgress > before || TutorialEnemyDeathProtected(target)) SwordPrimaryHit?.Invoke(actor, charged, issuedFrame);
             }, onCancelled: () => { if (!charged && state.generation == generation) state.BreakStreak(); });
             // Queue against the original contact time: not VFX lifetime, not a second input.
             // Dead targets and roster changes cancel this tick rather than retargeting another enemy.
@@ -181,7 +182,7 @@ namespace RhythmHunter.FightDemo
             bool animated = actor.PlayCombatAnimation(animation, () => PlayHeroAttackWarning(version, actor), visual, null,
                 effect => { if (IsCurrentHeroAction(version, actor, target)) actor.PlayFrameEffect(effect, target.ImpactEffectAnchor); });
             if (!animated) visual();
-            return charged ? $"Resonance slash: {data.SwordChargedDamage * (accent ? 2 : 1)} + {data.SwordDelayedDamage} delayed damage" : $"Sword charge {state.stage}: {state.hits}/{data.SwordHitsPerStage}";
+            return charged ? $"Resonance slash: {data.SwordChargedDamage * (accent ? 2 : 1) + bonus} + {data.SwordDelayedDamage} delayed damage" : $"Sword charge {state.stage}: {state.hits}/{data.SwordHitsPerStage}";
         }
     }
 }

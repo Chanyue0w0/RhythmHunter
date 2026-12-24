@@ -18,6 +18,7 @@ namespace RhythmHunter.FightDemo
             public double progress;
             public FightUnitSlot actor, target;
             public Action resolve;
+            public PulseCall call;
             public Action onCancelled;
             public float delayBeats;
             public GameObject projectile;
@@ -72,6 +73,7 @@ namespace RhythmHunter.FightDemo
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(visual, gameObject.scene);
                 (visual.GetComponent<FightBattleEffect>() ?? visual.AddComponent<FightBattleEffect>()).Configure(this, false, 0, suppressCameraShake: true);
             }
+            if (!followUp) damage += SpendForge(actor);
             int version = rosterVersion;
             int issuedFrame = Time.frameCount;
             ScheduleNormalImpact(actor, target, () =>
@@ -104,7 +106,8 @@ namespace RhythmHunter.FightDemo
             if (normalImpacts.Count == 0 && beatClock != null)
                 hasNormalImpactTime = beatClock.TryGetTimelinePositionMs(out normalImpactLastMs);
             normalImpacts.Add(new NormalImpact { roster = rosterVersion, actor = actor, target = target, resolve = resolve,
-                delayBeats = delayBeats < 0 ? normalAttackImpactBeats : delayBeats, onCancelled = onCancelled,
+                call = delayBeats < 0 && currentCall.actor == actor ? currentCall : default,
+                delayBeats = delayBeats < 0 ? PrimaryContactDelay(actor) : delayBeats, onCancelled = onCancelled,
                 projectile = projectile, origin = projectile != null ? projectile.transform.position : Vector3.zero });
         }
 
@@ -114,6 +117,7 @@ namespace RhythmHunter.FightDemo
             double delta = hasNormalImpactTime ? Math.Max(0, now - normalImpactLastMs) / Math.Max(1d, beatClock.MillisecondsPerBeat) : 0;
             normalImpactLastMs = now; hasNormalImpactTime = true;
             if (IsPaused || TimingCalibrationActive || AwaitingBattleStart || FeverBattleSuspended) return;
+            craftEffects?.Advance((float)delta);
             AdvanceNormalImpacts(delta);
         }
 
@@ -129,7 +133,7 @@ namespace RhythmHunter.FightDemo
                 if (valid && progress < 1) { i++; continue; }
                 normalImpacts.RemoveAt(i);
                 if (hit.projectile != null) hit.projectile.GetComponent<FightBattleEffect>().Cancel();
-                if (valid) hit.resolve?.Invoke();
+                if (valid) ResolvePulseImpact(hit);
                 else hit.onCancelled?.Invoke();
                 // A lethal hit can synchronously clear/rebuild the wave and this list.
             }

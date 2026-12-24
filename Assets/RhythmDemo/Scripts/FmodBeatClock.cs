@@ -177,6 +177,7 @@ namespace RhythmHunter.RhythmDemo
         }
         public bool HasTimingAnchor => hasAnchor;
         public BeatSnapshot LatestBeat => latestBeat;
+        public int LatestRawBeatMs { get; private set; }
         public long ReceivedBeatCount => receivedBeatCount;
         public string LastError => lastError;
         public double MillisecondsPerBeat => hasAnchor && latestBeat.Tempo > 0f
@@ -438,6 +439,7 @@ namespace RhythmHunter.RhythmDemo
                 int bar = Mathf.Max(1, data.Bar);
                 int beatInBar = Mathf.Clamp(data.Beat, 1, upper);
 
+                LatestRawBeatMs = data.TimelinePositionMs;
                 latestBeat = new BeatSnapshot(
                     receivedBeatCount,
                     bar,

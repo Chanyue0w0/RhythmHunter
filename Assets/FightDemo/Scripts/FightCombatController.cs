@@ -471,6 +471,7 @@ namespace RhythmHunter.FightDemo
             UpdateSwordStreaks();
             if (TimingCalibrationActive || IsPaused || AwaitingBattleStart || battleEnded) return;
 
+            PollSwiftDownbeat();
             PollSwiftOffbeat();
             UpdateStageDeadline();
             UpdateBossMusicStage();
@@ -490,6 +491,7 @@ namespace RhythmHunter.FightDemo
 
         private void OnDisable()
         {
+            craftEffects?.Clear();
             SaveMusicSettings();
             PlayerPrefs.Save();
             ResetPulseActions();
@@ -688,14 +690,13 @@ namespace RhythmHunter.FightDemo
             long beat = judgement.NearestBeat.GlobalBeat;
             string result = skill
                 ? PerformConfiguredAbility(hero, action, behavior, actor.SkillPower, beat)
-                : PerformBasicCall(hero, beat, false);
+                : StartBasicCall(hero, beat, judgement.DeltaMs, judgement.DuplicateBeat);
 
             activeEnemySlot = FindFrontLivingEnemy();
             if (!skill && UsesEqualBeats)
             {
                 ApplyAbilityArmorRecovery(actor.CharacterDefinition, false);
                 GainTeamSkill(judgement);
-                if (!judgement.DuplicateBeat) QueueSwiftCall(actor, beat);
             }
             HeroCalled?.Invoke(new HeroCallResult(
                 command,
@@ -709,15 +710,20 @@ namespace RhythmHunter.FightDemo
             UsesEqualBeats && actor.CharacterDefinition != null && actor.CharacterDefinition.EnableSwordCharge &&
             behavior == FightCharacterDefinition.AbilityBehavior.DamageFront;
 
-        private string PerformBasicCall(HeroBeatSettings hero, long beat, bool swiftRepeat)
+        private string PerformBasicCall(HeroBeatSettings hero, long beat, bool swiftRepeat, double deltaMs = 0)
         {
             var actor = hero.UnitSlot;
             var behavior = actor.NormalAbilityBehavior;
             if (UsesEqualBeats && IsAttackCall(behavior)) TriggerAimedFollowUp(actor);
             bool accent = hero == frontHero && IsHeavyAccent(beat) &&
                 (IsAttackCall(behavior) || behavior == FightCharacterDefinition.AbilityBehavior.AimedShot);
-            return PerformConfiguredAbility(hero, ActionType.LightAttack, behavior,
-                actor.NormalAbilityPower, beat, swiftRepeat, accent);
+            BeginPulseCall(actor, beat, swiftRepeat, deltaMs, accent);
+            try
+            {
+                return PerformConfiguredAbility(hero, ActionType.LightAttack, behavior,
+                    actor.NormalAbilityPower, beat, swiftRepeat, accent);
+            }
+            finally { currentCall = default; }
         }
 
         private string PerformConfiguredAbility(
@@ -742,6 +748,10 @@ namespace RhythmHunter.FightDemo
 
             // Accepted early inputs use their judged beat's state as well.
             AdvanceBossState(globalBeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Forge)
+                return Forge(actor, globalBeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.BrewPotion)
+                return Brew(actor, globalBeat);
             // Preparation inputs are not attacks and must not build Boss Break.
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.AimedShot)
                 return PerformAimedShot(actor, power, globalBeat, swiftRepeat);
@@ -1224,6 +1234,7 @@ namespace RhythmHunter.FightDemo
             ResetStageDeadline();
             ResetWavePressure();
             NormalBattleBeatCount = 0;
+            ResetCrafting();
             waveWaitBeatsRemaining = 0;
             lastWaveWaitBeat = long.MinValue;
             lastNormalBattleBeat = long.MinValue;
@@ -1470,10 +1481,10 @@ namespace RhythmHunter.FightDemo
                         () => !battleEnded && IsCurrentHeroAction(actionRosterVersion, attacker, target) && CanHitBurstTarget(target),
                         () =>
                         {
-                            float hp = target.CurrentHp;
+                            double before = target.DamageProgress;
                             if (transitionBlocked) target.ShowTransitionImmuneHit();
                             ApplyHeroDamage(actionRosterVersion, attacker, target, damage, false);
-                            if (IsCurrentHeroAction(actionRosterVersion, attacker, target) && target.CurrentHp < hp &&
+                            if (IsCurrentHeroAction(actionRosterVersion, attacker, target) && target.DamageProgress > before &&
                                 attacker.CharacterDefinition != null && attacker.CharacterDefinition.BasicAppliesBleeding)
                                 target.ApplyBleeding(attacker.CharacterDefinition.BleedDamage, attacker.CharacterDefinition.BleedBeats);
                         });

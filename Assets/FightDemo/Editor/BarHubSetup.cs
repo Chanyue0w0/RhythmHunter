@@ -40,26 +40,28 @@ namespace RhythmHunter.FightDemo.Editor
                 if (i > 0) hero.idle = Enumerable.Range(1, 3).Select(n =>
                     AssetDatabase.LoadAllAssetsAtPath(Root + "Arts/角色/" + frames[i] + n + ".png").OfType<Sprite>().First()).ToArray();
             }
-            AddGuest(catalog, "Dwarf", "dwarf", new Vector2(700,375), .37f,
+            AddCompanion(catalog, "Dwarf", "dwarf", new Vector2(700,375), .37f,
                 "這位矮人正在吧檯旁歇腳，頭盔上的金角隨著節拍輕輕晃動。");
-            AddGuest(catalog, "Alchemist", "herbalist", new Vector2(210,445), .37f,
+            AddCompanion(catalog, "Alchemist", "herbalist", new Vector2(210,445), .37f,
                 "煉金術師盯著玻璃管裡的氣泡，輕聲數著拍子。\n「等到第四拍再加一滴，這次應該就不會冒煙了。」", flip: true);
             if (create) AssetDatabase.CreateAsset(catalog, path);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
         }
 
-        static void AddGuest(BarHubCatalog catalog, string prefabName, string portraitName,
+        static void AddCompanion(BarHubCatalog catalog, string prefabName, string portraitName,
             Vector2 feet, float scale, string introduction, bool flip = false)
         {
             var prefab = Load<GameObject>("Prefabs/ArtBattle/" + prefabName + ".prefab");
             var definition = prefab.GetComponent<FightCharacterDefinition>();
-            var guest = catalog.guests.FirstOrDefault(h => h.prefab == definition);
+            var guest = catalog.heroes.FirstOrDefault(h => h.prefab == definition);
             if (guest == null)
             {
-                guest = new BarHubCatalog.Hero { feet = feet, scale = scale, flip = flip, introduction = introduction };
-                catalog.guests = catalog.guests.Append(guest).ToArray();
+                guest = catalog.guests.FirstOrDefault(h => h.prefab == definition) ??
+                    new BarHubCatalog.Hero { feet = feet, scale = scale, flip = flip, introduction = introduction };
+                catalog.heroes = catalog.heroes.Append(guest).ToArray();
             }
+            catalog.guests = catalog.guests.Where(h => h.prefab != definition).ToArray();
             guest.prefab = definition;
             guest.pivotAtFeet = true;
             var portrait = Load<Sprite>("Arts/全角色頭像/" + portraitName + ".PNG");

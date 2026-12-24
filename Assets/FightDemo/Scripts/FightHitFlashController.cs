@@ -92,7 +92,7 @@ namespace RhythmHunter.FightDemo
             if (unit.CurrentHp > 0 && !unit.RestHitHopActive && !unit.BossPhaseOneTired)
             {
                 float direction = fight && fight.TankSlot && unit.transform.position.x > fight.TankSlot.transform.position.x ? 1 : -1;
-                recoilX = direction * recoilDistance;
+                recoilX = direction * recoilDistance * (fight ? 1 + .28f * fight.HeavyImpact : 1);
             }
         }
         private void OnHealthChanged(FightUnitSlot unit, float hp, float maximum)

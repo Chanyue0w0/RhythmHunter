@@ -146,11 +146,12 @@ MonoBehaviour:
   displayName: 矮人
   team: 1
   role: 1
-  maxHp: 2
+  maxHp: 4
   defense: 2
   frontlineDefenseBonus: 0
-  basicAbilityName: Not Configured
-  normalAbilityBehavior: 5
+  basicAbilityName: 鍛造／聖錘
+  normalAbilityBehavior: 13
+  forgeIcon: {fileID: 21300000, guid: 996ecf1eea9c3d841b88cf22711989ff, type: 3}
   normalAbilityPower: 1
   consecutiveInputBeats: 3
   basicGuardBeats: 1

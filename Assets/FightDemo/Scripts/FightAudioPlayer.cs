@@ -25,7 +25,7 @@ namespace RhythmHunter.FightDemo
         private bool Paused(bool enemy) => fight != null &&
             (fight.IsPaused || fight.TimingCalibrationActive || (enemy && fight.EnemyActionsPaused));
 
-        public bool Play(string eventPath, float volume, Vector3 position, bool enemy = false)
+        public bool Play(string eventPath, float volume, Vector3 position, bool enemy = false, float pitch = 1f)
         {
             if (!isActiveAndEnabled || !soundEnabled || Paused(enemy) ||
                 (fight != null && fight.BattleEnded) || string.IsNullOrWhiteSpace(eventPath) ||
@@ -36,10 +36,12 @@ namespace RhythmHunter.FightDemo
                 instance = RuntimeManager.CreateInstance(eventPath);
                 RESULT result = instance.set3DAttributes(RuntimeUtils.To3DAttributes(position));
                 if (result == RESULT.OK) result = instance.setVolume(Mathf.Clamp01(volume) * Mathf.Clamp01(masterVolume));
+                if (result == RESULT.OK && pitch != 1f) result = instance.setPitch(pitch);
                 if (result == RESULT.OK) result = instance.start();
                 if (result != RESULT.OK) { Report(eventPath, result.ToString()); return false; }
                 while (voices.Count >= Mathf.Max(1, maxActiveSounds)) ReleaseAt(0);
                 voices.Add(new Voice { instance = instance, volume = Mathf.Clamp01(volume), enemy = enemy });
+                if (fight && !enemy) fight.TracePulseSound();
                 instance.clearHandle(); // Ownership transferred to the scene list.
                 return true;
             }

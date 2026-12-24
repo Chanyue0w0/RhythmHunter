@@ -13,15 +13,16 @@ namespace RhythmHunter.FightDemoEditor
     static partial class PulseVerifyCheck
     {
         // Keep the original six test-stage indices stable for existing bookmarks.
-        static readonly int[] RuleStages = { 6, 1, 2, 0, 2, 1, 1, 0, 2, 6 };
+        static readonly int[] RuleStages = { 6, 1, 2, 0, 2, 1, 1, 0, 2, 6, 1 };
         static readonly Position[] SwordPositions = {
             Position.Back, Position.Front, Position.Middle, Position.Back, Position.Front,
-            Position.Middle, Position.Back, Position.Front, Position.Middle, Position.Back
+            Position.Middle, Position.Back, Position.Front, Position.Middle, Position.Back, Position.Front
         };
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         static long issued, songBeat;
         static int repeats, received, calls, arrows;
-        static float hp, gauge;
+        static float gauge;
+        static double damageBefore;
         static double offbeat;
         static FightUnitSlot enemy;
 
@@ -93,8 +94,11 @@ namespace RhythmHunter.FightDemoEditor
                 Require(f.Pulse == chapter.Stages[RuleStages[index]].Pulse, "Wrong pulse");
                 Require(f.MusicComboCount == 0 && f.GetSwordChargeStage(sword) == 1, "State leaked");
                 enemy = f.RosterManager.ActiveEnemies.First(e => e && e.HasCharacter);
+                Require(enemy.IsEndlessDummy && !enemy.CharacterDefinition.EnemyCanAttack && !f.StageDeadlineEnabled, "Not endless dummy practice");
+                Require(enemy.TakeDamage(enemy.MaxHp + 1, FightUnitSlot.DamageKind.DamageOverTime, false, false) > enemy.MaxHp &&
+                    enemy.CurrentHp == enemy.MaxHp && !f.BattleEnded, "Lethal dummy damage");
                 Require(sword.CharacterDefinition.EnableSwordCharge, "Wrong warrior position");
-                hp = enemy.CurrentHp;
+                damageBefore = enemy.PracticeDamage;
                 repeats = received = calls = 0;
                 f.HeroCalled += _ => calls++;
                 f.AstralChargeReceived += (a,b) => { Require(b == f.ThirdHero.UnitSlot, "Wrong receiver"); received++; };
@@ -104,7 +108,8 @@ namespace RhythmHunter.FightDemoEditor
                     offbeat = at - songBeat;
                     repeats++;
                 };
-                Log($"Test {index} {f.Pulse} turn={turn} period={f.BeatClock.MillisecondsPerBeat:F1} HP={hp}");
+                Log($"Test {index} {f.Pulse} turn={turn} period={f.BeatClock.MillisecondsPerBeat:F1} HP={enemy.HealthReadout}");
+                f.TracePulse = true;
                 step = 2;
                 if (index == 4)
                 {
@@ -128,7 +133,8 @@ namespace RhythmHunter.FightDemoEditor
             }
             if (step == 2 && now - songBeat >= .7)
             {
-                Log($"damage={hp - enemy.CurrentHp} sword={f.GetSwordChargeStage(sword)} resonance={received} repeats={repeats} combo={f.MusicComboCount}");
+                Require(enemy.CurrentHp == enemy.MaxHp && !f.BattleEnded, "Dummy lost health");
+                Log($"damage={enemy.PracticeDamage - damageBefore} sword={f.GetSwordChargeStage(sword)} resonance={received} repeats={repeats} combo={f.MusicComboCount}");
                 if (f.Pulse == BattlePulse.Swift)
                 {
                     Log($"offbeat={offbeat:F3} gauge={f.TeamSkillGaugeExact}");
@@ -142,7 +148,7 @@ namespace RhythmHunter.FightDemoEditor
                     step = 5;
                     return false;
                 }
-                Require(hp - enemy.CurrentHp == sword.NormalAbilityPower, "Base damage mismatch");
+                Require(enemy.PracticeDamage - damageBefore == sword.NormalAbilityPower, "Base damage mismatch");
                 Require(received == (index == 3 ? 1 : 0) && f.GetSwordChargeStage(sword) == (index == 3 ? 3 : 2),
                     "Charge mismatch");
                 if (index == 3)
@@ -151,29 +157,65 @@ namespace RhythmHunter.FightDemoEditor
                 var ui = UnityEngine.Object.FindFirstObjectByType<FightScenePresenter>();
                 var bars = (Image[])typeof(FightScenePresenter).GetField("approachingPoints", Private).GetValue(ui);
                 Require(bars[0].color.b < .2f && bars[0].color.r > .95f && bars[2].color.b > .5f, "Heavy preview");
+                Require(bars[0].rectTransform.localScale.y > 1.3f && bars[2].rectTransform.localScale.y == 1, "Accent scale");
+                if (index == 10)
+                {
+                    f.GetComponent<FightPauseController>().SetPaused(true);
+                    OrderButton("音樂與音律測試").onClick.Invoke();
+                    for (int n = 0; n < 4; n++) OrderButton("Pulse " + n).onClick.Invoke();
+                    Require(!f.EnhancedHeavy && f.SongAccents && f.HeavyLevel == 2 && !f.TracePulse, "ESC pulse controls");
+                    OrderButton("Pulse 0").onClick.Invoke();
+                    OrderButton("Pulse 3").onClick.Invoke();
+                    step = 20;
+                    return false;
+                }
+                if (index == 1) ScreenCapture.CaptureScreenshot("Temp/PulseHeavy.png");
                 step++;
+            }
+            if (step == 20)
+            {
+                ScreenCapture.CaptureScreenshot("Temp/PulseMenu.png");
+                step++;
+                return false;
+            }
+            if (step == 21)
+            {
+                f.GetComponent<FightPauseController>().SetPaused(false);
+                step = 3;
+                return false;
             }
             if (step == 3 && turn > issued)
             {
+                if (index == 10)
+                {
+                    long raw = (long)Math.Round(PulseTrack.Heavy.Beat(f.BeatClock.LatestRawBeatMs / 1000d));
+                    Require(f.IsHeavyAccent(f.BeatClock.LatestBeat.GlobalBeat) == ((raw & 1) == 0), "Source beat mismatch");
+                    Log($"B source={raw} turn={turn}");
+                    if ((raw & 1) != 0) return false;
+                }
                 Require(f.IsHeavyAccent(f.BeatClock.LatestBeat.GlobalBeat), "Gold and attack parity disagree");
-                hp = enemy.CurrentHp;
+                damageBefore = enemy.PracticeDamage;
                 Call(f, (Command)SwordPositions[index]);
                 step++;
             }
             if (step == 4 && now - songBeat >= .7)
             {
-                Log($"Heavy {SwordPositions[index]} damage={hp - enemy.CurrentHp}");
+                Log((string)typeof(FightCombatController).GetProperty("TimingReadout", Private).GetValue(f));
+                var spark = GameObject.Find("Heavy spark");
+                if (index == 1 || index == 10) Require(spark != null, "Missing Heavy impact");
+                Log($"Heavy {SwordPositions[index]} damage={enemy.PracticeDamage - damageBefore}");
                 int multiplier = SwordPositions[index] == Position.Front ? 2 : 1;
-                Require(hp - enemy.CurrentHp == multiplier * sword.NormalAbilityPower, "Accent damage");
+                Require(enemy.PracticeDamage - damageBefore == multiplier * sword.NormalAbilityPower, "Accent damage");
                 return true;
             }
             if (step == 5 && now - songBeat >= 1.12)
             {
                 Require(repeats == 1 && calls == 1, "Recursive repeat");
+                Log((string)typeof(FightCombatController).GetProperty("TimingReadout", Private).GetValue(f));
                 if (index == 2) Require(f.GetSwordChargeStage(sword) == 3, "Missing second sword hit");
                 else
                 {
-                    Require(enemy.CurrentHp < hp && arrows == 1, "No arrow after aim");
+                    Require(enemy.PracticeDamage > damageBefore && arrows == 1, "No arrow after aim");
                     Call(f, Command.Middle);
                     Require(f.GetAimedShotProgress(f.SecondHero.UnitSlot) == 1, "Second downbeat did not aim");
                     step = 7;

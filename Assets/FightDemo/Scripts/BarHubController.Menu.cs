@@ -199,7 +199,7 @@ namespace RhythmHunter.FightDemo
                 {
                     Portrait(hero,x+94,230,132);
                     Label(page,Entry(hero).characterName,x,366,320,38,24,Cream);
-                    Label(page,Entry(hero).profession,x+66,404,66,40,19,Muted);
+                    Label(page,hero.PreviewOnly ? "僅待機" : Entry(hero).profession,x+48,404,88,40,19,Muted);
                     FightMenuUi.RoleBadge(page,Entry(hero),new Vector2(x+144,-404),font);
                     actions[2*i] = Key("角色詳情",x+20,460,fixedTeam ? 280 : 130,48,() => Profile(hero,Formation));
                     actions[2*i].name = "Details "+i;
@@ -246,23 +246,29 @@ namespace RhythmHunter.FightDemo
         {
             var current = party[slot];
             Page(Slots[slot] + (current == null ? "　加入角色" : "　替換角色"),"選擇角色後立即更新陣容",Formation);
-            for (int i=first;i<Mathf.Min(first+3,catalog.heroes.Length);i++)
+            for (int i=first;i<Mathf.Min(first+5,catalog.heroes.Length);i++)
             {
                 var hero = catalog.heroes[i];
                 int old = party.Position(hero);
-                int x = 136+(i-first)*344;
-                Box(page,x,176,320,354,Wood);
-                Portrait(hero,x+88,190,144);
-                Label(page,Entry(hero).characterName,x,340,320,40,23,Cream);
-                Label(page,old < 0 ? "待命" : Slots[old]+" · 上陣中",x+28,391,135,40,18,old < 0 ? Muted : Bands[old]);
-                FightMenuUi.RoleBadge(page,Entry(hero),new Vector2(x+175,-391),font);
+                int x = 136+(i-first)*204;
+                Box(page,x,170,192,370,Wood);
+                Box(page,x,170,192,4,old < 0 ? Muted : Bands[old]);
+                Portrait(hero,x+43,182,106);
+                Label(page,Entry(hero).characterName,x,288,192,36,21,Cream);
+                FightMenuUi.RoleBadge(page,Entry(hero),new Vector2(x+43,-325),font);
+                Label(page,old < 0 ? "待命" : Slots[old]+" · 上陣中",x,366,192,28,17,old < 0 ? Muted : Bands[old]);
+                if (hero.PreviewOnly) Label(page,"技能未開放",x,393,192,26,16,Honey);
                 string action = old == slot ? "目前位置" : old < 0 ? "選用" : current == null ? "移至"+Slots[slot] : "交換站位";
-                Key(action,x+20,460,136,48,() => { party.Set(slot,hero); Formation(); },true).interactable = old != slot;
-                Key("角色詳情",x+170,460,130,48,() => Profile(hero,() => Picker(slot,first)));
+                var choose = Key(action,x+12,425,168,46,() => { party.Set(slot,hero); Formation(); },true);
+                choose.name = "Choose " + i;
+                choose.interactable = old != slot;
+                var navigation = page.GetComponent<FightMenuNavigation>();
+                if (old < 0 && !navigation.InitialFocus) navigation.InitialFocus = choose;
+                Key("角色詳情",x+12,480,168,44,() => Profile(hero,() => Picker(slot,first)));
             }
             Footer();
-            if (first > 0) Key("上一頁",490,584,132,54,() => Picker(slot,first-3));
-            if (first+3 < catalog.heroes.Length) Key("下一頁",646,584,132,54,() => Picker(slot,first+3));
+            if (first > 0) Key("上一頁",490,584,132,54,() => Picker(slot,first-5));
+            if (first+5 < catalog.heroes.Length) Key("下一頁",646,584,132,54,() => Picker(slot,first+5));
             if (current != null) Key("移出隊伍",938,584,206,54,() => { party.Set(slot,null); Formation(); });
         }
 
@@ -283,7 +289,7 @@ namespace RhythmHunter.FightDemo
             }
             Label(page,$"生命 {hero.prefab.MaxHp:0}　　 防禦 {hero.prefab.Defense}",136,472,318,42,20,Cream);
             Label(page,"戰鬥技巧",490,264,640,36,20,Honey,true);
-            Label(page,entry.abilities,490,300,640,68,19,Cream,true);
+            Label(page,hero.PreviewOnly ? "可上陣測試站位，攻擊與 Fever 尚未開放。" : entry.abilities,490,300,640,68,19,Cream,true);
             Label(page,"站位被動",490,380,640,34,20,Honey,true);
             for (int i=0;i<3;i++)
             {

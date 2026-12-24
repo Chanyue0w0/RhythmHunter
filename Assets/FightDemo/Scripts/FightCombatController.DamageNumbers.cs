@@ -165,6 +165,7 @@ namespace RhythmHunter.FightDemo
 
         private void OnDestroy()
         {
+            craftEffects?.Dispose();
             if (qteRingMaterial != null)
             {
                 if (Application.isPlaying) Destroy(qteRingMaterial); else DestroyImmediate(qteRingMaterial);
@@ -257,7 +258,7 @@ namespace RhythmHunter.FightDemo
                     damageNumberCamera.transform.TransformDirection(new Vector3(side * 1.65f, .1f, -.4f));
             }
             else spawn = ChooseDamagePopupPosition(head + offset);
-            popup.Begin(this, spawn, Mathf.Max(.01f, damageNumberScale * (gold ? .52f : 1)),
+            popup.Begin(this, spawn, Mathf.Max(.01f, damageNumberScale * (gold ? .52f : 1) * (party ? 1 : 1 + .22f * HeavyImpact)),
                 Mathf.Max(.1f, gold ? .38f : damageNumberLifetime), gold ? .32f : damageNumberRise, damageNumberCamera);
             popup.Gold = gold;
             popup.SetMotion(side * damageNumberHorizontalTravel, gold ? .12f : damageNumberJumpHeight);

@@ -43,7 +43,7 @@ namespace RhythmHunter.FightDemo
             Center((RectTransform)resume.transform);
             var restart = FightMenuUi.Button(pauseContent, "重新開始　[F9]", new Vector2(-240,-40),new Vector2(224,46),font,RestartBattle);
             Center((RectTransform)restart.transform);
-            musicButton = FightMenuUi.Button(pauseContent,"音樂版本 / 試聽",new Vector2(0,-40),new Vector2(224,46),font,() => ShowMusicPage(true));
+            musicButton = FightMenuUi.Button(pauseContent,"音樂與音律測試",new Vector2(0,-40),new Vector2(224,46),font,() => ShowMusicPage(true));
             Center((RectTransform)musicButton.transform);
             var frameRate = FightMenuUi.Button(pauseContent, "FrameRate", new Vector2(240,-40), new Vector2(224,46), font, CycleFrameRate);
             Center((RectTransform)frameRate.transform);

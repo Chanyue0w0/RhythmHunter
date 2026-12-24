@@ -61,7 +61,7 @@ namespace RhythmHunter.FightDemo.Art2
             if (hitAge < hitCooldown && next <= priority) return;
             priority = next;
             hitAge = 0;
-            hitStrength = strength;
+            hitStrength = strength * (1 + .16f * combat.HeavyImpact);
             hitDuration = duration;
             hitDirection = direction;
         }

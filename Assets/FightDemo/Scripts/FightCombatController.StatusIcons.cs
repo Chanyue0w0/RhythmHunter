@@ -24,7 +24,7 @@ namespace RhythmHunter.FightDemo
         [Tooltip("額外圖示偏移；指定相機時 X=畫面右、Y=畫面上、Z=遠離相機。")]
         [SerializeField] private Vector3 statusIconOffset;
         private Transform statusIconRoot, statusIconStorage;
-        private readonly Stack<FightStatusIcon>[] idleStatusIcons = { new(), new(), new(), new(), new(), new() };
+        private readonly Stack<FightStatusIcon>[] idleStatusIcons = { new(), new(), new(), new(), new(), new(), new(), new() };
         private readonly List<FightStatusIcon> statusLayout = new();
         private long lastWeakenPulseBeat = long.MinValue;
         private readonly List<FightStatusIcon> activeStatusIcons = new();
@@ -41,7 +41,7 @@ namespace RhythmHunter.FightDemo
             statusIconStorage = new GameObject("Inactive").transform;
             statusIconStorage.SetParent(statusIconRoot, false);
             statusIconStorage.gameObject.SetActive(false);
-            for (int kind = 0; kind < idleStatusIcons.Length; kind++)
+            for (int kind = 0; kind < ForgeKind; kind++)
                 if (IconPrefab(kind) != null)
                     for (int i = 0; i < Mathf.Clamp(statusIconPrewarmPerType, 0, 32); i++)
                         idleStatusIcons[kind].Push(CreateStatusIcon(kind));
@@ -49,7 +49,8 @@ namespace RhythmHunter.FightDemo
 
         private FightStatusIcon CreateStatusIcon(int kind)
         {
-            var icon = Instantiate(IconPrefab(kind), statusIconStorage);
+            var icon = kind >= ForgeKind ? Crafts.CreateIcon(statusIconStorage, kind == ForgeKind) :
+                Instantiate(IconPrefab(kind), statusIconStorage);
             icon.gameObject.SetActive(false);
             icon.Initialize(kind);
             CreatedStatusIconCount++;
@@ -58,7 +59,7 @@ namespace RhythmHunter.FightDemo
 
         private void RentStatusIcon(int kind, FightUnitSlot target, float lane = 0)
         {
-            if (IconPrefab(kind) == null) return;
+            if (kind < ForgeKind && IconPrefab(kind) == null) return;
             EnsureStatusIconPool();
             var icon = idleStatusIcons[kind].Count > 0 ? idleStatusIcons[kind].Pop() : CreateStatusIcon(kind);
             icon.transform.SetParent(statusIconRoot, false);
@@ -86,6 +87,14 @@ namespace RhythmHunter.FightDemo
             SyncStatusIcon(target, 2, bleed, bleed ? (lane++ - (count - 1) * .5f) * statusIconSpacing : 0);
             SyncStatusIcon(target, 4, aimed, aimed ? (lane - (count - 1) * .5f) * statusIconSpacing : 0);
             SyncStatusIcon(target, 5, visible && HasMageWeaken(target), 0);
+            if (target.Team == FightUnitSlot.UnitTeam.Hero)
+            {
+                SyncStatusIcon(target, ForgeKind, visible && target == forgedHero, 0);
+                SyncStatusIcon(target, PotionKind, visible && target == brewer, 0);
+                foreach (var icon in activeStatusIcons)
+                    if (icon && icon.Target == target && !icon.Finishing && icon.Kind >= ForgeKind)
+                        Crafts.Decorate(icon, icon.Kind == ForgeKind ? forgeArtwork : null, ForgeStacks, PotionAge);
+            }
             ArrangeStatusIcons(target);
             foreach (var icon in activeStatusIcons)
                 if (icon != null && icon.Target == target && icon.Kind == 4) icon.SetAimedAppearance(target.HasGoldAimed);
@@ -95,7 +104,7 @@ namespace RhythmHunter.FightDemo
         {
             statusLayout.Clear();
             // Stable ordering, including a consumed icon until its final pulse has finished.
-            for (int kind = 1; kind <= 5; kind++)
+            for (int kind = 1; kind <= PotionKind; kind++)
                 foreach (var icon in activeStatusIcons)
                     if (icon != null && icon.Target == target && icon.Kind == kind && !icon.IsPopup) statusLayout.Add(icon);
             float rowY = 0;
@@ -163,17 +172,26 @@ namespace RhythmHunter.FightDemo
         private void LateUpdate()
         {
             ResolvePoison();
-            if (!showStatusIcons) { ClearStatusIcons(); return; }
+            if (!showStatusIcons) { ClearStatusIcons(); DrawCraftEffects(); return; }
             if (battleEnded || AwaitingNextWave) ClearStatusIconsExceptDeath(true);
-            else foreach (var enemy in fightScene2Enemies) RefreshStatusIcons(enemy);
+            else
+            {
+                foreach (var enemy in fightScene2Enemies) RefreshStatusIcons(enemy);
+                if (!BossPhaseTwoActive)
+                {
+                    if (forgedHero) RefreshStatusIcons(forgedHero);
+                    if (brewer && brewer != forgedHero) RefreshStatusIcons(brewer);
+                }
+            }
             if (!IsPaused && !TimingCalibrationActive && beatClock != null && beatClock.HasTimingAnchor && lastWeakenPulseBeat != beatClock.LatestBeat.GlobalBeat)
             {
                 lastWeakenPulseBeat = beatClock.LatestBeat.GlobalBeat;
                 foreach (var icon in activeStatusIcons)
-                    if (icon != null && icon.Kind == 5 && !icon.Finishing) icon.Trigger(false);
+                    if (icon != null && icon.Kind >= 5 && !icon.Finishing) icon.Trigger(false);
             }
             float delta = IsPaused || TimingCalibrationActive ? 0 : Time.deltaTime;
             AdvanceStatusIconVisuals(delta);
+            DrawCraftEffects();
         }
 
         private void AdvanceStatusIconVisuals(float delta)

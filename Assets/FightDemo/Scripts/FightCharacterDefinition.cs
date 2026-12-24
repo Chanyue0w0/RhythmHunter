@@ -24,7 +24,9 @@ namespace RhythmHunter.FightDemo
             FormationBreaker,
             RestoreArmor,
             SlimeFragments,
-            SmallBombs
+            SmallBombs,
+            Forge,
+            BrewPotion
         }
 
         public enum ArmorRestoreMode { None, FixedAmount, Full }
@@ -47,6 +49,8 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private string basicAbilityName = "Basic Ability";
         [Tooltip("Character-owned Basic behavior on every beat, independent of party position. In EqualBeat mode Guard protects only the successfully judged beat, never a later attack.")]
         [SerializeField] private AbilityBehavior normalAbilityBehavior;
+        [SerializeField] private Sprite forgeIcon;
+        internal Sprite ForgeIcon => forgeIcon;
         [SerializeField, Min(0)] private float normalAbilityPower = 2f;
         [Tooltip("Consecutive judged beats needed for Aimed Shot. Repeated inputs on one beat never advance it.")]
         [SerializeField, Min(1)] private int consecutiveInputBeats = 3;

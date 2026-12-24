@@ -123,7 +123,7 @@ namespace RhythmHunter.FightDemo
             {
                 comboSpectrum.enabled = showSpectrum;
                 if (showSpectrum && !fight.IsPaused)
-                    comboSpectrum.Display(fight.BeatClock, count, spectrumFullCombo, spectrumMaxHeight,
+                    comboSpectrum.Display(fight.BeatClock, count, spectrumFullCombo, spectrumMaxHeight * spectrumPulse,
                         spectrumHitPending, spectrumHitHeight);
             }
             if (!showSpectrum || !fight.IsPaused) spectrumHitPending = false;
