@@ -78,12 +78,12 @@ namespace RhythmHunter.FightDemoEditor
             if (!guide) { guide = ScriptableObject.CreateInstance<FightHeroGuide>(); AssetDatabase.CreateAsset(guide, path); }
             string[] files = { "hero", "mage", "skelenton", "herbalist", "minotaur", "dwarf" };
             string[] names = { "艾力克斯", "瑞緹絲與路克", "死亡比利", "煉金術師", "牛頭人", "矮人工匠" };
-            string[] jobs = { "戰士", "法師", "遊俠", "", "", "" };
+            string[] jobs = { "戰士", "法師", "遊俠", "", "武僧", "" };
             var damage = (label: "輸出", icon: RoleIcon("Damage"), color: new Color32(255,158,111,255));
             var tank = (label: "坦克", icon: RoleIcon("Tank"), color: new Color32(127,206,255,255));
             var support = (label: "輔助", icon: RoleIcon("Support"), color: new Color32(136,241,178,255));
             var roles = new[] { damage, tank, support, support, damage, tank };
-            string[] abilities = { "斬擊、連續充能斬擊", "格擋一次傷害\n黏液降低敵人攻擊", "瞄準射擊\n標記與追擊", "釀造每拍＋1，呼叫再＋1，滿 8 後取用回復 1 HP\n再等 8 拍精煉，回復 2 HP 並解除一項負面狀態", "尚未開放", "鍛造強化前衛下次攻擊\n滿 4 層再呼叫施放聖錘" };
+            string[] abilities = { "斬擊、連續充能斬擊", "格擋一次傷害\n黏液降低敵人攻擊", "瞄準射擊\n標記與追擊", "釀造每拍＋1，呼叫再＋1，滿 8 後取用回復 1 HP\n再等 8 拍精煉，回復 2 HP 並解除一項負面狀態", "尚未開放", "鍛造使前衛充能＋1，下次攻擊每層＋2\n滿 3 層再呼叫矮人，消耗全層施放聖錘" };
             guide.heroes = new FightHeroGuide.Entry[6];
             for (int i = 0; i < 6; i++)
             {

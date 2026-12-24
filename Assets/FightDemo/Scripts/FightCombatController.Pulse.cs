@@ -135,17 +135,19 @@ namespace RhythmHunter.FightDemo
             if (Pulse != BattlePulse.Astral || !NormalCallEligible || EnemyActionsPaused ||
                 (limitAstralToOncePerBeat && lastResonanceBeat == NormalBattleBeatCount)) return;
             var receiver = thirdHero?.UnitSlot;
-            if (!TryReceiveResonance(receiver)) return;
+            if (!TryGrantExtraCharge(receiver)) return;
             lastResonanceBeat = NormalBattleBeatCount;
             AstralChargeReceived?.Invoke(source, receiver);
         }
 
-        private bool TryReceiveResonance(FightUnitSlot receiver)
+        private bool TryGrantExtraCharge(FightUnitSlot receiver)
         {
-            // Only the sword currently exposes actual charge units. Do not feed Aim,
-            // guard duration, skill cooldowns or shared MP into the charge system.
-            return receiver && receiver.HasCharacter && UsesSwordAttack(receiver, receiver.NormalAbilityBehavior)
-                && TryGainSwordCharge(SwordState(receiver));
+            // Forge and Astral share this entry point. Granted units never emit OnHeroCharged.
+            if (!receiver || !receiver.HasCharacter) return false;
+            if (UsesSwordAttack(receiver, receiver.NormalAbilityBehavior))
+                return TryGainSwordCharge(SwordState(receiver));
+            // Only explicit charge mechanics qualify. Aim, brewing and cooldowns are independent.
+            return false;
         }
     }
 }

@@ -27,7 +27,7 @@ namespace RhythmHunter.FightDemoEditor
             {
                 var catalog = Resources.Load<BarHubCatalog>("BarHubCatalog");
                 var party = new BarParty(catalog);
-                party.Set(0, catalog.heroes[index == 0 ? 0 : index == 1 ? 3 : 2]);
+                party.Set(0, catalog.heroes[index == 1 ? 3 : index == 2 ? 2 : 0]);
                 party.Set(1, catalog.heroes[index == 1 ? 1 : 3]);
                 party.Set(2, catalog.heroes[4]);
                 Require(party.Confirm(), "Party");
@@ -81,7 +81,10 @@ namespace RhythmHunter.FightDemoEditor
                         f.ApplyPartyDamage(3, f.BeatClock.LatestBeat.GlobalBeat);
                         Call(f, Command.Back);
                         Require(f.PotionAge == 1, "Brew must start at one"); break;
-                    case 1: case 3: Call(f, Command.Middle); break;
+                    case 1: case 3:
+                        Call(f, Command.Middle);
+                        Require(f.GetSwordChargeStage(f.FrontHero.UnitSlot) == (t == 1 ? 2 : 3), "One charge per forge");
+                        break;
                     case 2:
                         Require(f.PotionAge == 3, "Natural progress");
                         Call(f, Command.Back);
@@ -97,7 +100,7 @@ namespace RhythmHunter.FightDemoEditor
                         break;
                     case 6: Call(f, Command.Front); break;
                     case 7:
-                        Require(f.ForgeStacks == 0 && enemy.PracticeDamage - damageBefore == f.FrontHero.UnitSlot.NormalAbilityPower + 2, "Sword bonus");
+                        Require(f.ForgeStacks == 0 && enemy.PracticeDamage - damageBefore == f.FrontHero.UnitSlot.CharacterDefinition.SwordChargedDamage + f.FrontHero.UnitSlot.CharacterDefinition.SwordDelayedDamage + 4, "Forged charged sword");
                         break;
                     case 8:
                         Require(f.PotionReady && !f.PotionRefined, "Ready after bonus");
@@ -110,16 +113,19 @@ namespace RhythmHunter.FightDemoEditor
                     case 12: case 13: Call(f, Command.Front); break;
                     case 14:
                         Require(f.GetSwordChargeStage(f.FrontHero.UnitSlot) == 3, "No full charge");
+                        int remaining = f.GetSwordChargeBeatsRemaining(f.FrontHero.UnitSlot);
                         Call(f, Command.Middle);
+                        Require(f.GetSwordChargeBeatsRemaining(f.FrontHero.UnitSlot) == remaining && f.ForgeStacks == 1,
+                            "Full sword must keep its deadline and accept the damage buff");
                         damageBefore = enemy.PracticeDamage;
                         break;
                     case 15: Call(f, Command.Front); break;
                     case 17:
                         Require(f.PotionReady && f.PotionAge == 8, "Passive completion");
                         var data = f.FrontHero.UnitSlot.CharacterDefinition;
-                        Require(enemy.PracticeDamage - damageBefore == data.SwordChargedDamage + data.SwordDelayedDamage + 1,
+                        Require(enemy.PracticeDamage - damageBefore == data.SwordChargedDamage + data.SwordDelayedDamage + 2,
                             $"Charged bonus including explosion {enemy.PracticeDamage-damageBefore}");
-                        Log("Charged slash +1 once including delayed damage");
+                        Log("Charged slash +2 once including delayed damage");
                         break;
                     case 24: Require(f.PotionReady && !f.PotionRefined, "Early refinement"); break;
                     case 25:
@@ -129,7 +135,7 @@ namespace RhythmHunter.FightDemoEditor
                     case 29:
                         Call(f, Command.Back);
                         Require(!f.BrewingPotion && f.PartyHp == f.MaxPartyHp && cleanses == 1, "Refined heal");
-                        Log("Sword +2, potion +8/+16, heals 1/2, cleansed once");
+                        Log("Sword +4, potion +8/+16, heals 1/2, cleansed once");
                         break;
                     case 30:
                         index++; step = 0; break;
@@ -139,14 +145,14 @@ namespace RhythmHunter.FightDemoEditor
             {
                 switch (t)
                 {
-                    case 0: case 2: case 3: case 4: Call(f, Command.Front); break;
+                    case 0: case 2: case 3: Call(f, Command.Front); break;
                     case 1: Call(f, Command.Middle); break;
                     case 5:
-                        Require(f.ForgeStacks == 4 && enemy.PracticeDamage == damageBefore, "Forging through guard");
+                        Require(f.ForgeStacks == 3 && enemy.PracticeDamage == damageBefore, "Forging through guard");
                         f.ApplyPartyDamage(2, f.BeatClock.LatestBeat.GlobalBeat);
                         ScreenCapture.CaptureScreenshot("Temp/PulseGold.png"); break;
                     case 6:
-                        hammerDamage = f.PartyHp + 4;
+                        hammerDamage = f.PartyHp + 6;
                         hammerStart = now;
                         hammerHit = false;
                         hammerPulses = 0;
@@ -182,14 +188,45 @@ namespace RhythmHunter.FightDemoEditor
                         index++; step = 0; break;
                 }
             }
-            else
+            else if (index == 2)
             {
                 if (t == 0) Call(f, Command.Middle);
                 if (t == 1) { Call(f, Command.Front); Require(f.ForgeStacks == 1, "Aim spent forge"); }
                 if (t == 2) { Call(f, Command.Front); Require(f.ForgeStacks == 0, "Shot missed forge"); }
                 if (t == 3)
                 {
-                    Require(enemy.PracticeDamage - damageBefore == f.FrontHero.UnitSlot.NormalAbilityPower + 1, "Arrow bonus");
+                    Require(enemy.PracticeDamage - damageBefore == f.FrontHero.UnitSlot.NormalAbilityPower + 2, "Arrow bonus");
+                    index++; step = 0;
+                }
+            }
+            else
+            {
+                // Compare twelve calls per pattern, with time for the final delayed explosion.
+                if (t < 12) Call(f, Command.Front);
+                if (t == 13 || t == 27 || t == 41)
+                {
+                    Log($"Astral 12 calls {(t == 13 ? "warrior" : t == 27 ? "alternating" : "hammer")} damage={enemy.PracticeDamage-damageBefore}, HP={f.PartyHp}");
+                    damageBefore = enemy.PracticeDamage;
+                }
+                if (t >= 14 && t < 26) Call(f, t % 2 == 0 ? Command.Middle : Command.Front);
+                if (t >= 28 && t < 40) Call(f, Command.Middle);
+                if (t == 41)
+                {
+                    Require(f.ForgeStacks == 0, "Repeated hammer consumption");
+                }
+                if (t == 42 || t == 43) Call(f, Command.Middle);
+                if (t >= 44 && t <= 47)
+                {
+                    Require(f.GetSwordChargeStage(f.FrontHero.UnitSlot) == 3, "Expected full sword for four hits");
+                    Call(f, Command.Front);
+                }
+                if (t == 49)
+                {
+                    double total = enemy.PracticeDamage - damageBefore;
+                    Log($"Two forge calls + four warrior calls damage={total}");
+                    var sword = f.FrontHero.UnitSlot.CharacterDefinition;
+                    Require(total == 4 * (sword.SwordChargedDamage + sword.SwordDelayedDamage) + 4,
+                        "Forge must only enhance the first of four charged slashes");
                     Finish("PASS Crafting");
                 }
             }

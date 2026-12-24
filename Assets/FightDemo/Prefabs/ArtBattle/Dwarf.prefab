@@ -151,7 +151,7 @@ MonoBehaviour:
   frontlineDefenseBonus: 0
   basicAbilityName: 鍛造／聖錘
   normalAbilityBehavior: 13
-  forgeIcon: {fileID: 21300000, guid: 996ecf1eea9c3d841b88cf22711989ff, type: 3}
+  forgeIcon: {fileID: 21300000, guid: 42cceb6309d46ea41a58456244178cea, type: 3}
   normalAbilityPower: 1
   consecutiveInputBeats: 3
   basicGuardBeats: 1

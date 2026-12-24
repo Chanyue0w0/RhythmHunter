@@ -8,7 +8,7 @@ namespace RhythmHunter.FightDemo
     {
         readonly List<Sprite> art = new();
         readonly List<Texture2D> textures = new();
-        readonly Sprite[] digits = new Sprite[5], bottles = new Sprite[10];
+        readonly Sprite[] digits = new Sprite[FightCombatController.ForgeLimit + 1], bottles = new Sprite[10];
         readonly Sprite dot, glow, healingCross, healingRing;
         Sprite hammer, forge;
         static readonly Color Gold = new(1, .68f, .08f), Mint = new(.22f, 1, .66f);
@@ -48,7 +48,7 @@ namespace RhythmHunter.FightDemo
             glow = Make(light, 32);
             healingCross = HealingCross();
             healingRing = HealingRing();
-            for (int i = 1; i <= 4; i++) digits[i] = Badge(i);
+            for (int i = 1; i < digits.Length; i++) digits[i] = Badge(i);
             for (int i = 0; i < bottles.Length; i++) bottles[i] = Bottle(i);
         }
 
@@ -94,7 +94,7 @@ namespace RhythmHunter.FightDemo
         Sprite Badge(int level)
         {
             var t = Canvas();
-            if (level == 4)
+            if (level == FightCombatController.ForgeLimit)
                 for (int i = 3; i <= 20; i++)
                     for (int j = 0; j < 2; j++)
                     {

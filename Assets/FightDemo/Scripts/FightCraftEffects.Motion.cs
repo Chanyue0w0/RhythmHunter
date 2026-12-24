@@ -118,7 +118,7 @@ namespace RhythmHunter.FightDemo
             {
                 if (!icon || icon.Finishing) continue;
                 Vector3 p = icon.transform.position;
-                if (icon.Kind == 6 && stacks == 4)
+                if (icon.Kind == 6 && stacks == FightCombatController.ForgeLimit)
                 {
                     Stamp(p, new Color(1,.7f,.05f,.75f),1.45f,1.45f,sprite: glow,order:119);
                     Star(At(p, .31f, .3f), .16f + .07f*Mathf.Cos(phase*6.28f), Color.white);

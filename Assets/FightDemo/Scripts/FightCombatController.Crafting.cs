@@ -6,7 +6,8 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightCombatController
     {
         const int ForgeKind = 6, PotionKind = 7;
-        const int ForgeLimit = 4, BrewDuration = 8;
+        internal const int ForgeLimit = 3;
+        const int ForgeDamagePerStack = 2, BrewDuration = 8;
         FightUnitSlot forgedHero, brewer;
         Sprite forgeArtwork;
         long lastBrewTurn;
@@ -47,7 +48,7 @@ namespace RhythmHunter.FightDemo
             PulseCraft(unit, ForgeKind, true);
             ForgeStacks = 0;
             forgedHero = null;
-            return spent;
+            return spent * ForgeDamagePerStack;
         }
 
         string Forge(FightUnitSlot actor, long beat)
@@ -71,6 +72,7 @@ namespace RhythmHunter.FightDemo
             forgedHero = frontHero.UnitSlot;
             forgeArtwork = actor.CharacterDefinition.ForgeIcon;
             ForgeStacks++;
+            TryGrantExtraCharge(forgedHero);
             // Acknowledge the accepted call immediately. The later anvil flash is visual only.
             string strikeSound = "event:/SoundEffects/InCombat/Dwarf_Forge_F02_" + ForgeStacks;
             AudioPlayer.Play(strikeSound, 1f, actor.transform.position);
@@ -96,8 +98,15 @@ namespace RhythmHunter.FightDemo
             if (!PotionRefined && wasReady == PotionReady) return;
             PulseCraft(brewer, PotionKind, jump: true);
             Crafts.Sparkle(brewer, PotionRefined);
-            AudioPlayer.Play("event:/SoundEffects/InCombat/Mage_Guard_M11", .4f, brewer.transform.position,
-                pitch: PotionRefined ? 1.4f : 1.15f);
+            AudioPlayer.Play(PotionRefined
+                ? "event:/SoundEffects/InCombat/Alchemist_Potion_PR01"
+                : "event:/SoundEffects/InCombat/Alchemist_Potion_PN01", 1f, brewer.transform.position);
+        }
+
+        void PlayBrewCall(FightUnitSlot actor)
+        {
+            AudioPlayer.Play("event:/SoundEffects/InCombat/Alchemist_Brew_BR03", 1f, actor.transform.position);
+            PulseCraft(actor, PotionKind);
         }
 
         string Brew(FightUnitSlot actor, long beat)
@@ -108,14 +117,14 @@ namespace RhythmHunter.FightDemo
                 brewer = actor;
                 lastBrewTurn = turn;
                 PotionAge = 1;
-                PulseCraft(actor, PotionKind);
+                PlayBrewCall(actor);
                 return "開始調製";
             }
             AdvancePotion(turn);
             if (!PotionReady)
             {
                 AddPotionProgress(1);
-                if (!PotionReady) PulseCraft(actor, PotionKind);
+                if (!PotionReady) PlayBrewCall(actor);
                 return PotionReady ? "藥水完成" : $"調製中 {PotionAge}/{BrewDuration}";
             }
             bool refined = PotionRefined;
@@ -128,7 +137,7 @@ namespace RhythmHunter.FightDemo
             HealPartyHealth(actor, refined ? 2 : 1);
             foreach (var unit in rosterManager.ActiveHeroes)
                 if (unit && unit.HasCharacter) Crafts.Heal(unit, refined);
-            AudioPlayer.Play("event:/SoundEffects/InCombat/Mage_Guard_M11", .55f, actor.transform.position);
+            AudioPlayer.Play("event:/SoundEffects/InCombat/Alchemist_Potion_PU01", 1f, actor.transform.position);
             return refined ? "精煉藥水" : "治療藥水";
         }
 
