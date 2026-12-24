@@ -755,6 +755,8 @@ namespace RhythmHunter.FightDemo
                 return PerformSong(actor, globalBeat, swiftRepeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Windblade)
                 return BraceBlade(actor, globalBeat, swiftRepeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Dancer)
+                return Dance(actor,swiftRepeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Forge)
                 return Forge(actor, globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.BrewPotion)

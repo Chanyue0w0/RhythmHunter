@@ -58,7 +58,7 @@ namespace RhythmHunter.FightDemo
             {
                 var target = FindFrontLivingEnemy();
                 if (!target || WaveTransitionActive) return "聖錘待命";
-                float damage = PartyHp + SpendForge(forgedHero);
+                float damage = PartyHp + SpendForge(forgedHero) + TakeRelay(actor);
                 int version = rosterVersion;
                 AudioPlayer.Play("event:/SoundEffects/InCombat/Dwarf_HolyHammer_SH03", 1f, target.transform.position);
                 Crafts.Hammer(target);

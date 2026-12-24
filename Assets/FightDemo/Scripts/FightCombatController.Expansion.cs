@@ -5,10 +5,46 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightCombatController
     {
+        FightUnitSlot dancer;
+        public int RelayBonus { get; private set; }
+
+        int TakeRelay(FightUnitSlot actor)
+        {
+            if (!dancer || dancer == actor || RelayBonus == 0) return 0;
+            int amount = RelayBonus;
+            RelayBonus = 0;
+            craftEffects?.SetRelay(null,0);
+            HeroSound(actor,"Ranger_Spin_A04",.35f);
+            return amount;
+        }
+
+        string Dance(FightUnitSlot actor, bool repeat)
+        {
+            var target = FindFrontLivingEnemy();
+            if (!target || WaveTransitionActive) return "接力待命";
+            dancer = actor;
+            RelayBonus = TailwindActive ? 2 : 1;
+            Crafts.SetRelay(actor,RelayBonus);
+            HeroMotion(actor,TailwindActive);
+            HeroSound(actor,"Warrior_Swing_B",.52f);
+            if (!repeat) TriggerAimedFollowUp(actor);
+            int version = rosterVersion, damage = (TailwindActive ? 3 : 1) + SpendForge(actor);
+            bool wind = TailwindActive;
+            ScheduleNormalImpact(actor,target,() =>
+            {
+                Crafts.ExtraBurst(actor,target,wind);
+                ApplyHeroDamage(version,actor,target,damage,false);
+            });
+            return "接力之舞";
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
+            dancer = null;
+            RelayBonus = 0;
+            craftEffects?.SetRelay(null,0);
             bard = partner = null;
             windUntil = 0;
             readyTrio = false;
@@ -83,7 +119,7 @@ namespace RhythmHunter.FightDemo
             var target = FindFrontLivingEnemy();
             if (!target || WaveTransitionActive) return "三重奏";
             TriggerAimedFollowUp(actor);
-            int damage = 3 + SpendForge(actor), version = rosterVersion;
+            int damage = 3 + SpendForge(actor) + TakeRelay(actor), version = rosterVersion;
             ScheduleNormalImpact(actor,target,() =>
             {
                 TrioHits++;
@@ -114,7 +150,7 @@ namespace RhythmHunter.FightDemo
             bool full = InnerPower == MonkLimit;
             if (full) Crafts.SetPower(actor, InnerPower = 0);
             HeroMotion(actor, full);
-            int damage = (full ? 10 : 2) + SpendForge(actor);
+            int damage = (full ? 10 : 2) + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
             if (!repeat) TriggerAimedFollowUp(actor);
             int version = rosterVersion;
             ScheduleNormalImpact(actor, target, () =>

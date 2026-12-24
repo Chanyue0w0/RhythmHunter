@@ -77,7 +77,7 @@ namespace RhythmHunter.FightDemo
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(visual, gameObject.scene);
                 (visual.GetComponent<FightBattleEffect>() ?? visual.AddComponent<FightBattleEffect>()).Configure(this, false, 0, suppressCameraShake: true);
             }
-            if (!followUp) damage += SpendForge(actor);
+            if (!followUp) damage += SpendForge(actor) + TakeRelay(actor);
             int version = rosterVersion;
             int issuedFrame = Time.frameCount;
             ScheduleNormalImpact(actor, target, () =>

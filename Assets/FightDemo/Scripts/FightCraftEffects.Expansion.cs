@@ -16,6 +16,48 @@ namespace RhythmHunter.FightDemo
         int power;
         FightUnitSlot musician;
         int parts, wind;
+        FightUnitSlot dancer;
+        int relayBonus;
+        readonly Sprite[] relayRings = new Sprite[2];
+
+        public void SetRelay(FightUnitSlot actor, int bonus)
+        {
+            relayBonus = Mathf.Clamp(bonus, 0, 2);
+            dancer = relayBonus > 0 ? actor : null;
+        }
+
+        Sprite RelayRing(int bonus)
+        {
+            if (relayRings[bonus - 1]) return relayRings[bonus - 1];
+            var t = Canvas(13);
+            Color rim = bonus == 2 ? Mint : Gold;
+            for (int y = -6; y <= 6; y++)
+                for (int x = -6; x <= 6; x++)
+                {
+                    int radiusSq = x*x + y*y;
+                    if (radiusSq > 40) continue;
+                    Color c = radiusSq >= 16 && radiusSq <= 29 ? rim : Ink;
+                    if (radiusSq >= 20 && radiusSq <= 29 && x < -1 && y > 1) c = Color.white;
+                    t.SetPixel(x+6, y+6, c);
+                }
+            string numeral = bonus == 2 ? "111001111100111" : "010110010010111";
+            for (int i = 0; i < numeral.Length; i++)
+                if (numeral[i] == '1') t.SetPixel(5+i%3, 8-i/3, Color.white);
+            t.Apply(false, true);
+            return relayRings[bonus - 1] = Make(t, 13);
+        }
+
+        void DrawRelay()
+        {
+            if (!dancer || !dancer.HasCharacter || !dancer.HeadAnchor || relayBonus == 0) return;
+            float pulse = Mathf.Pow(1 - Mathf.Repeat(phase, 1), 3);
+            var p = At(dancer.HeadAnchor.position, 0, .37f + .07f*pulse);
+            Color aura = relayBonus == 2 ? Mint : Gold;
+            aura.a = .45f + .35f*pulse;
+            float size = .32f + .05f*pulse;
+            Stamp(p, aura, size*2, size*2, sprite:glow, order:119);
+            Stamp(p, Color.white, size, size, sprite:RelayRing(relayBonus), order:120);
+        }
         public void SetSong(FightUnitSlot unit, int progress, int beats)
         {
             musician = unit; parts = progress; wind = beats;
@@ -39,6 +81,7 @@ namespace RhythmHunter.FightDemo
         }
         void DrawExpansion()
         {
+            DrawRelay();
             if (musician && musician.HeadAnchor)
             {
                 var center = musician.HeadAnchor.position;

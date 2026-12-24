@@ -33,6 +33,7 @@ namespace RhythmHunter.FightDemoEditor
             "06" => new[] { "Minotaur", "Dwarf", "Alchemist" },
             "07" => new[] { "LongswordWarrior", "SkeletonGunner", "Bard" },
             "08" => new[] { "Windblade", "SkeletonGunner", "Bard" },
+            "09" => new[] { "Windblade", "Dancer", "Bard" },
             _ => null
         };
 
@@ -179,6 +180,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "06": VerifyMonk(f, (int)t); break;
                 case "07": VerifyBard(f, (int)t); break;
                 case "08": VerifyWindblade(f, (int)t); break;
+                case "09": VerifyDancer(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
         }
@@ -206,6 +208,49 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyDancer(FightCombatController f, int t)
+        {
+            double damage = enemy.PracticeDamage - damageBefore;
+            void Check(int bonus, int hits, int total) =>
+                Require(f.RelayBonus == bonus && f.TrioHits == hits && damage == total,
+                    $"Dancer beat {t}: relay={f.RelayBonus}/{bonus} trio={f.TrioHits}/{hits} damage={damage}/{total}");
+            // Three rotations, each worth 3 + 1 + (3 + 2). Check every handoff.
+            if (t >= 5 && t <= 13)
+            {
+                int cycle = (t - 5) / 3, offset = (t - 5) % 3;
+                Require(f.TailwindActive, "Lost wind during rotation");
+                Check(offset == 0 ? (cycle == 0 ? 1 : 0) : 2, cycle, 3 + cycle * 9 + (offset == 0 ? 0 : offset + 2));
+                Call(f, offset == 0 ? Command.Middle : offset == 1 ? Command.Front : Command.Back);
+                return;
+            }
+            switch (t)
+            {
+                case 0: Check(0, 0, 0); Call(f, Command.Middle); break;
+                case 1: Check(1, 0, 1); Call(f, Command.Middle); break;
+                case 2:
+                    Check(1, 0, 2);
+                    Call(f, Command.Front);
+                    DemoIncomingHit(f);
+                    break;
+                case 4: Check(1, 0, 3); Call(f, Command.Back); break;
+                case 14: Check(0, 3, 30); Call(f, Command.Middle); break;
+                case 15: Check(2, 3, 33); Call(f, Command.Middle); break;
+                case 16: Check(2, 3, 36); Call(f, Command.Front); break;
+                case 18: Check(2, 3, 37); Call(f, Command.Middle); break;
+                case 20: Check(2, 3, 40); Call(f, Command.Front); break;
+                case 22:
+                    Require(!f.TailwindActive, "Expected expired wind");
+                    Check(2, 3, 41); // The existing bonus retains its value at cast time.
+                    Call(f, Command.Back);
+                    break;
+                case 24:
+                    Check(0, 4, 46);
+                    Require(f.WindCounters == 6, "Expected six non-consuming counters");
+                    FinishHeroDemo(t, $"damage={damage}, trio={f.TrioHits}, counters={f.WindCounters}, rotation=9/3 beats");
+                    break;
+            }
         }
 
         static void VerifyWindblade(FightCombatController f, int t)

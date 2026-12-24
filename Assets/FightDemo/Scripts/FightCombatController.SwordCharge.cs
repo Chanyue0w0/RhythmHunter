@@ -146,7 +146,7 @@ namespace RhythmHunter.FightDemo
 
             int version = rosterVersion, generation = state.generation;
             int issuedFrame = Time.frameCount;
-            int bonus = SpendForge(actor);
+            int bonus = SpendForge(actor) + (swiftRepeat ? 0 : TakeRelay(actor));
             bool primaryContact = false;
             ScheduleNormalImpact(actor, target, () =>
             {
