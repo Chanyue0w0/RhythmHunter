@@ -748,6 +748,8 @@ namespace RhythmHunter.FightDemo
 
             // Accepted early inputs use their judged beat's state as well.
             AdvanceBossState(globalBeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.ResonanceMonk)
+                return StrikeMonk(actor, swiftRepeat, globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Forge)
                 return Forge(actor, globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.BrewPotion)

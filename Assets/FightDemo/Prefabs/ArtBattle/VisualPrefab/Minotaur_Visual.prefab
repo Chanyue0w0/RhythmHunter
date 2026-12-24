@@ -27,8 +27,8 @@ Transform:
   m_GameObject: {fileID: 1978435900225478669}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.0284166, z: -0.2}
-  m_LocalScale: {x: 0.6270833, y: 0.6270833, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6204897831710636519}
@@ -82,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 12
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 07f4998f58ae423469b7b3e752680427, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 359cedfc030b8c047ab67353459e9f4a, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -107,15 +107,85 @@ MonoBehaviour:
   targetRenderer: {fileID: 5644419418753089985}
   beatSource: {fileID: 0}
   fallbackBpm: 120
+  useDrunkIdle: 0
+  idleAnimationName: Idle
   frames:
-  - {fileID: 21300000, guid: 07f4998f58ae423469b7b3e752680427, type: 3}
+  - {fileID: 21300000, guid: 359cedfc030b8c047ab67353459e9f4a, type: 3}
+  - {fileID: 21300000, guid: 40cef819a90b1e84ba115da9ba3d2691, type: 3}
+  - {fileID: 21300000, guid: f370b1efa3c9aec43b186d7ed5b99f7b, type: 3}
+  attachmentFrameIds: []
   useIdleFrameBeatDurations: 1
   idleFrameBeatDurations:
-  - 1
+  - 0.25
+  - 0.25
+  - 0.25
   cyclesPerBeat: 1
-  pingPong: 0
+  pingPong: 1
   phaseOffset: 0
-  sequences: []
+  sequences:
+  - animation: 0
+    animationName: 
+    customSourceId: 0
+    frames:
+    - {fileID: 21300000, guid: b83bf7f1d94fcaa40b2710e0c355ae97, type: 3}
+    - {fileID: 21300000, guid: 4afdc65863d30db4e9bfee8724fa376e, type: 3}
+    - {fileID: 21300000, guid: ff72410b392088c4984f311d0ea87c80, type: 3}
+    - {fileID: 21300000, guid: db5393ee77254d549a5318b8f741ecda, type: 3}
+    attachmentFrameIds: []
+    frameEffects: []
+    warningEffect:
+      prefab: {fileID: 0}
+      soundEventPath: 
+      soundVolume: 1
+      location: 0
+      selfAnchor: {fileID: 0}
+      positionOffset: {x: 0, y: 0, z: 0}
+      rotationOffset: {x: 0, y: 0, z: 0}
+      followAnchor: 0
+      limitLifetime: 0
+      lifetimeSeconds: 1.5
+    framesPerSecond: 8
+    useFrameBeatDurations: 1
+    frameBeatDurations:
+    - 0.15
+    - 0.23
+    - 0.22
+    - 0.4
+    warningFrame: -1
+    attackEffectFrame: -1
+    damageFrame: -1
+  - animation: 2
+    animationName: 
+    customSourceId: 0
+    frames:
+    - {fileID: 21300000, guid: 902ef5b294f1d844aba7b52ffdd352cf, type: 3}
+    - {fileID: 21300000, guid: 51d79985c86a50445a0aa36431b12e9d, type: 3}
+    - {fileID: 21300000, guid: 30c7599851598dc4fa4cd9ca30795951, type: 3}
+    - {fileID: 21300000, guid: 6aea1a8e51f79954ebc44eb0a15cd29c, type: 3}
+    attachmentFrameIds: []
+    frameEffects: []
+    warningEffect:
+      prefab: {fileID: 0}
+      soundEventPath: 
+      soundVolume: 1
+      location: 0
+      selfAnchor: {fileID: 0}
+      positionOffset: {x: 0, y: 0, z: 0}
+      rotationOffset: {x: 0, y: 0, z: 0}
+      followAnchor: 0
+      limitLifetime: 0
+      lifetimeSeconds: 1.5
+    framesPerSecond: 8
+    useFrameBeatDurations: 1
+    frameBeatDurations:
+    - 0.15
+    - 0.23
+    - 0.22
+    - 0.4
+    warningFrame: -1
+    attackEffectFrame: -1
+    damageFrame: -1
+  nextCustomSourceId: 1000
 --- !u!1 &2574302599794239125
 GameObject:
   m_ObjectHideFlags: 0

@@ -26,9 +26,12 @@ namespace RhythmHunter.FightDemo
             SlimeFragments,
             SmallBombs,
             Forge,
-            BrewPotion
+            BrewPotion,
+            ResonanceMonk
         }
 
+        [SerializeField] Sprite[] expansionEffects;
+        public Sprite[] ExpansionEffects => expansionEffects;
         public enum ArmorRestoreMode { None, FixedAmount, Full }
 
         [Header("Identity")]

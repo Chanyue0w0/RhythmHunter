@@ -15,6 +15,7 @@ MonoBehaviour:
   chapters:
   - {fileID: 11400000, guid: d42c845434c163849bc67a7a7698645c, type: 2}
   - {fileID: 11400000, guid: f10b282c4e3349dfbadbfb9bb9823a1e, type: 2}
+  mapMusicEventPath: 
   guide: {fileID: 11400000, guid: cd92f5b72d36fef4588fe19f4b1a291f, type: 2}
   heroes:
   - prefab: {fileID: 1698642025307986667, guid: bd3b0004258f3ef40ac6017ec0694d53, type: 3}
@@ -59,9 +60,9 @@ MonoBehaviour:
   - prefab: {fileID: 5101759564044618693, guid: 9e06583e449c435c97c532695833d3a6, type: 3}
     guideIndex: 5
     introduction: "\u9019\u4F4D\u77EE\u4EBA\u6B63\u5728\u5427\u6AAF\u65C1\u6B47\u8173\uFF0C\u982D\u76D4\u4E0A\u7684\u91D1\u89D2\u96A8\u8457\u7BC0\u62CD\u8F15\u8F15\u6643\u52D5\u3002"
-    frontPassive:
-    middlePassive:
-    backPassive:
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
     idle:
     - {fileID: 21300000, guid: 24f1b8afb3a0e954e8cc808f04c6e278, type: 3}
     - {fileID: 21300000, guid: 6a5ed58a72fb6674ea69c1062426eda4, type: 3}
@@ -73,9 +74,9 @@ MonoBehaviour:
   - prefab: {fileID: 5101759564044618693, guid: 862331f4ca1e4f06bac917ab1803ba5c, type: 3}
     guideIndex: 3
     introduction: "\u7149\u91D1\u8853\u5E2B\u76EF\u8457\u73BB\u7483\u7BA1\u88E1\u7684\u6C23\u6CE1\uFF0C\u8F15\u8072\u6578\u8457\u62CD\u5B50\u3002\n\u300C\u7B49\u5230\u7B2C\u56DB\u62CD\u518D\u52A0\u4E00\u6EF4\uFF0C\u9019\u6B21\u61C9\u8A72\u5C31\u4E0D\u6703\u5192\u7159\u4E86\u3002\u300D"
-    frontPassive:
-    middlePassive:
-    backPassive:
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
     idle:
     - {fileID: 21300000, guid: 6d6552c54d5879343865bf321cd4aeeb, type: 3}
     - {fileID: 21300000, guid: 965de6e5858accd49b34669a527ac448, type: 3}
@@ -84,6 +85,17 @@ MonoBehaviour:
     scale: 0.37
     flip: 1
     pivotAtFeet: 1
+  - prefab: {fileID: 5101759564044618693, guid: 49ab8415d6034f558453888389563020, type: 3}
+    guideIndex: 4
+    introduction: "\u5FF5\u73E0\u4E00\u97FF\uFF0C\u9707\u8108\u6B66\u50E7\u4FBF\u5C07\u5167\u52C1\u532F\u5165\u96D9\u62F3\u3002\u6EFF\u52C1\u53EF\u4FDD\u7559\uFF0C\u524D\u885B\u4E5F\u80FD\u63A5\u53D7\u5DE5\u5320\u7684\u935B\u9020\u5145\u80FD\u3002"
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
+    idle: []
+    feet: {x: 0, y: 0}
+    scale: 0
+    flip: 0
+    pivotAtFeet: 0
   guests: []
   outline: {fileID: 2100000, guid: cb63bbc9c9180bb4ca60360e62ebd253, type: 2}
   shadow: {fileID: 2100000, guid: fd15e0aabc714c78b06288c1bbd710f8, type: 2}

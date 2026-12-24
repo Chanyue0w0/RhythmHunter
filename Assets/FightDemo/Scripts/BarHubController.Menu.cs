@@ -244,13 +244,22 @@ namespace RhythmHunter.FightDemo
 
         void Picker(int slot,int first=0)
         {
+            const int perPage = 5;
+            int total = catalog.heroes.Length;
+            int count = Mathf.Min(perPage,total-first);
             var current = party[slot];
-            Page(Slots[slot] + (current == null ? "　加入角色" : "　替換角色"),"選擇角色後立即更新陣容",Formation);
-            for (int i=first;i<Mathf.Min(first+5,catalog.heroes.Length);i++)
+            string pages = total > perPage ? $"　{first/perPage+1} / {(total+perPage-1)/perPage}" : "";
+            Page(Slots[slot] + (current == null ? "　加入角色" : "　替換角色"),"選擇角色後立即更新陣容"+pages,Formation);
+            var navigation = page.GetComponent<FightMenuNavigation>();
+            navigation.SingleStepLinks = true;
+            var details = new Button[count];
+            Button previousChoice = null;
+            for (int i=first;i<first+count;i++)
             {
                 var hero = catalog.heroes[i];
                 int old = party.Position(hero);
-                int x = 136+(i-first)*204;
+                int col = i-first;
+                int x = 136+(perPage-count)*102+col*204;
                 Box(page,x,170,192,370,Wood);
                 Box(page,x,170,192,4,old < 0 ? Muted : Bands[old]);
                 Portrait(hero,x+43,182,106);
@@ -262,14 +271,36 @@ namespace RhythmHunter.FightDemo
                 var choose = Key(action,x+12,425,168,46,() => { party.Set(slot,hero); Formation(); },true);
                 choose.name = "Choose " + i;
                 choose.interactable = old != slot;
-                var navigation = page.GetComponent<FightMenuNavigation>();
                 if (old < 0 && !navigation.InitialFocus) navigation.InitialFocus = choose;
-                Key("角色詳情",x+12,480,168,44,() => Profile(hero,() => Picker(slot,first)));
+                details[col] = Key("角色詳情",x+12,480,168,44,() => Profile(hero,() => Picker(slot,first)));
+                if (!choose.interactable) continue;
+                navigation.Line(Vector2.down,choose,details[col]);
+                if (previousChoice) navigation.Line(Vector2.right,previousChoice,choose);
+                previousChoice = choose;
             }
-            Footer();
-            if (first > 0) Key("上一頁",490,584,132,54,() => Picker(slot,first-5));
-            if (first+5 < catalog.heroes.Length) Key("下一頁",646,584,132,54,() => Picker(slot,first+5));
-            if (current != null) Key("移出隊伍",938,584,206,54,() => { party.Set(slot,null); Formation(); });
+            if (!navigation.InitialFocus) navigation.InitialFocus = previousChoice ? previousChoice : details[0];
+            navigation.Line(Vector2.right,details);
+            var cancel = Footer();
+            var prev = first > 0 ? Key("上一頁",490,584,132,54,() => Picker(slot,first-perPage)) : null;
+            var next = first+count < total ? Key("下一頁",646,584,132,54,() => Picker(slot,first+perPage)) : null;
+            var remove = current != null ? Key("移出隊伍",938,584,206,54,() => { party.Set(slot,null); Formation(); }) : null;
+            Button last = cancel;
+            navigation.Link(cancel,Vector2.up,details[0]);
+            void Connect(Button button,int col)
+            {
+                if (!button) return;
+                navigation.Line(Vector2.right,last,button);
+                navigation.Link(button,Vector2.up,details[col]);
+                last = button;
+            }
+            Connect(prev,(count-1)/2);
+            Connect(next,count/2);
+            Connect(remove,count-1);
+            for (int col=0;col<count;col++)
+            {
+                var target = next && (col>=count/2 || !prev) ? next : prev ? prev : cancel;
+                navigation.Link(details[col],Vector2.down,target);
+            }
         }
 
         void Profile(Hero hero,Action previous,bool guest = false)

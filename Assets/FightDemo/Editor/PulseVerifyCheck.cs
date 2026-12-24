@@ -22,7 +22,7 @@ namespace RhythmHunter.FightDemoEditor
         const string Request = "Temp/PulseVerify.request";
         const string LogPath = "Temp/PulseVerify.log";
         const string Session = "RhythmHunter.PulseVerify";
-        enum Test { Normal, Counters, Early, Overtime, Rules, Practice, PracticeBoundary, PracticeTiming, Party, Crafting }
+        enum Test { Normal, Counters, Early, Overtime, Rules, Practice, PracticeBoundary, PracticeTiming, Party, Crafting, HeroDemo }
         static bool IsPractice => test == Test.Practice || test == Test.PracticeBoundary || test == Test.PracticeTiming;
         static Test test;
         static int index, step, ticks, mask;
@@ -73,20 +73,36 @@ namespace RhythmHunter.FightDemoEditor
                     AssetDatabase.LoadAssetAtPath<SceneAsset>(old);
                 SessionState.EraseBool(Session);
                 Log("Restored");
+                if (SessionState.GetInt(Session + ".kind", -1) == (int)Test.HeroDemo)
+                    CompleteHeroDemo();
                 return;
             }
-            if (!File.Exists(Request)) return;
-            string mode = File.ReadAllText(Request).Trim();
-            File.Delete(Request);
-            if (!Enum.TryParse(mode, out Test kind) || !Enum.IsDefined(typeof(Test), kind)) return;
+            Test kind;
+            if (File.Exists(HeroRequest))
+            {
+                if (!ReadHeroDemo()) return;
+                kind = Test.HeroDemo;
+            }
+            else
+            {
+                if (!File.Exists(Request)) return;
+                string mode = File.ReadAllText(Request).Trim();
+                File.Delete(Request);
+                if (!Enum.TryParse(mode, out kind) || !Enum.IsDefined(typeof(Test), kind) || kind == Test.HeroDemo) return;
+            }
             for (int i = 0; i < SceneManager.sceneCount; i++)
                 if (SceneManager.GetSceneAt(i).isDirty)
                 {
                     Debug.LogWarning("Save open scenes before running pulse tests.");
+                    if (kind == Test.HeroDemo) File.WriteAllText(HeroDone, "FAIL Unsaved scene");
                     return;
                 }
             var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/FightDemo/Scenes/Art2_FightScene.unity");
-            if (!scene) return;
+            if (!scene)
+            {
+                if (kind == Test.HeroDemo) File.WriteAllText(HeroDone, "FAIL Missing fight scene");
+                return;
+            }
             SessionState.SetString(Session + ".scene", AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene) ?? "");
             SessionState.SetInt(Session + ".kind", (int)kind);
             SessionState.SetBool(Session, true);
@@ -115,6 +131,7 @@ namespace RhythmHunter.FightDemoEditor
                 if (SceneTransitionManager.Busy) return;
                 if (test == Test.Party) { VerifyParty(); return; }
                 if (test == Test.Crafting) { VerifyCrafting(); return; }
+                if (test == Test.HeroDemo) { VerifyHeroDemo(); return; }
                 var f = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!f) return;
                 var pause = f.GetComponent<FightPauseController>();
@@ -154,6 +171,7 @@ namespace RhythmHunter.FightDemoEditor
 
         static void Finish(string result)
         {
+            if (test == Test.HeroDemo) result = EndHeroDemo(result);
             if (pad != null && pad.added) InputSystem.RemoveDevice(pad);
             pad = null;
             Log(result);

@@ -12,6 +12,10 @@ namespace RhythmHunter.FightDemo
         Button orderButton, applyOrder, cancelOrder;
         readonly Button[] orderSlots = new Button[3];
         Button[] benchButtons;
+        const int BenchPageSize = 3;
+        int benchFirst;
+        Text benchHeading;
+        Button prevBench, nextBench;
         BarHubCatalog.Hero[] bench;
         Image[] benchPortraits;
         Text[] benchNames;
@@ -78,18 +82,34 @@ namespace RhythmHunter.FightDemo
             cancelOrder = Action("取消", -180, CloseOrder);
             applyOrder = Action("套用並重開本關", 180, ApplyOrder);
             Line("套用後從第一波重新開始，後續關卡沿用此隊伍。教學使用固定陣容。", -305, 18);
-            int count = orderCatalog.heroes.Length - 3;
-            bench = new BarHubCatalog.Hero[count];
+            bench = new BarHubCatalog.Hero[orderCatalog.heroes.Length - 3];
+            int count = Math.Min(BenchPageSize, bench.Length);
             benchButtons = new Button[count];
             benchNames = new Text[count];
             benchPortraits = new Image[count];
-            Line("候補", -58, 19).color = new Color(1, .85f, .5f);
+            benchHeading = Line("候補", -58, 19);
+            benchHeading.color = new Color(1, .85f, .5f);
+            if (bench.Length > count)
+            {
+                Button PageButton(string text, int dir)
+                {
+                    var b = FightMenuUi.Button(orderPage,text,new Vector2(dir*180,-56),
+                        new Vector2(130,40),font,()=>TurnBench(dir));
+                    Center((RectTransform)b.transform);
+                    return b;
+                }
+                prevBench = PageButton("＜ 上一頁",-1);
+                nextBench = PageButton("下一頁 ＞",1);
+                navigation.Line(Vector2.right,prevBench,nextBench);
+                navigation.Link(prevBench,Vector2.up,orderSlots[0]);
+                navigation.Link(nextBench,Vector2.up,orderSlots[2]);
+            }
             for (int i = 0; i < count; i++)
             {
-                int slot = i + 3;
-                float x = (i - (count - 1) * .5f) * 402;
+                int slot = i;
+                float x = (i - (count - 1) * .5f) * 388;
                 var b = benchButtons[i] = FightMenuUi.Button(orderPage, "Reserve " + i, new Vector2(x, -134),
-                    new Vector2(380, 94), font, () => PickPosition(slot));
+                    new Vector2(380, 94), font, () => PickPosition(benchFirst + 3 + slot));
                 Center((RectTransform)b.transform);
                 var portrait = FightMenuUi.Rect("Portrait", b.transform, new Vector2(12, -7), new Vector2(80, 80));
                 var img = benchPortraits[i] = portrait.gameObject.AddComponent<Image>();
@@ -103,13 +123,14 @@ namespace RhythmHunter.FightDemo
             navigation.Line(Vector2.right, orderSlots);
             navigation.Line(Vector2.right, cancelOrder, applyOrder);
             navigation.Line(Vector2.right, benchButtons);
-            if (count > 0)
-            {
-                navigation.Line(Vector2.down, orderSlots[0], benchButtons[0], cancelOrder);
-                navigation.Line(Vector2.down, orderSlots[2], benchButtons[count - 1], applyOrder);
-                navigation.Link(orderSlots[1], Vector2.down, benchButtons[0]);
-            }
             orderPage.gameObject.SetActive(false);
+        }
+
+        void TurnBench(int delta)
+        {
+            int pages = (bench.Length + BenchPageSize - 1) / BenchPageSize;
+            benchFirst = (benchFirst / BenchPageSize + pages + delta) % pages * BenchPageSize;
+            RefreshOrder();
         }
 
         void OpenOrder()
@@ -127,6 +148,7 @@ namespace RhythmHunter.FightDemo
             foreach (var hero in orderCatalog.heroes)
                 if (draft.Position(hero) < 0) bench[next++] = hero;
             picked = -1;
+            benchFirst = 0;
             RefreshOrder();
             pauseContent.gameObject.SetActive(false);
             orderPage.localScale = pauseContent.localScale;
@@ -175,25 +197,39 @@ namespace RhythmHunter.FightDemo
             }
             orderHint.text = picked < 0 ? "選兩名隊員交換站位，或選隊員與候補換人　｜　空白／A 確認"
                 : picked < 3 ? $"已選取{PositionNames[picked]}，選其他站位交換，或選候補替換"
-                : "請選擇上陣位置，再按同一名候補可取消選取";
+                : $"已選取{orderCatalog.guide.heroes[bench[picked-3].guideIndex].characterName}，請選擇上陣位置，再按同一名候補可取消";
             applyOrder.interactable = changed && picked < 0;
-            for (int i = 0; i < bench.Length; ++i)
+            int visible = Math.Min(benchButtons.Length, bench.Length - benchFirst);
+            if (prevBench)
             {
-                var hero = bench[i];
+                benchHeading.text = $"候補　{benchFirst/BenchPageSize+1} / {(bench.Length+BenchPageSize-1)/BenchPageSize}";
+                navigation.Link(prevBench,Vector2.down,benchButtons[0]);
+                navigation.Link(nextBench,Vector2.down,benchButtons[visible-1]);
+            }
+            for (int i = 0; i < benchButtons.Length; ++i)
+            {
+                benchButtons[i].gameObject.SetActive(i < visible);
+                if (i >= visible) continue;
+                ((RectTransform)benchButtons[i].transform).anchoredPosition = new Vector2((i-(visible-1)*.5f)*388,-134);
+                var hero = bench[benchFirst+i];
                 var entry = orderCatalog.guide.heroes[hero.guideIndex];
                 benchNames[i].text = entry.characterName + " · " + entry.role +
                     (hero.PreviewOnly ? "\n僅待機，攻擊與 Fever 未開放" : "");
                 benchPortraits[i].sprite = entry.portrait;
-                benchButtons[i].image.color = picked == i + 3 ? new Color(.46f, .29f, .06f) : new Color(.08f, .22f, .3f);
-                navigation.Link(benchButtons[i], Vector2.down, i > 0 && applyOrder.interactable ? applyOrder : cancelOrder);
+                benchButtons[i].image.color = picked == benchFirst+i+3 ? new Color(.46f, .29f, .06f) : new Color(.08f, .22f, .3f);
+                navigation.Link(benchButtons[i], Vector2.down, i >= visible/2 && applyOrder.interactable ? applyOrder : cancelOrder);
+                navigation.Link(benchButtons[i],Vector2.up, picked >= 0 && picked < 3 ? orderSlots[picked] :
+                    orderSlots[visible == 1 ? 1 : i*2/(visible-1)]);
+                if (prevBench)
+                {
+                    navigation.Link(benchButtons[i],Vector2.left,i == 0 ? prevBench : benchButtons[i-1]);
+                    navigation.Link(benchButtons[i],Vector2.right,i == visible-1 ? nextBench : benchButtons[i+1]);
+                }
             }
-            if (bench.Length > 0)
-                navigation.Link(orderSlots[1], Vector2.down, benchButtons[0]);
-            if (picked >= 0 && picked < 3)
-                foreach (var button in benchButtons) navigation.Link(button, Vector2.up, orderSlots[picked]);
-            else
-                for (int i = 0; i < bench.Length; i++)
-                    navigation.Link(benchButtons[i], Vector2.up, orderSlots[i == 0 ? 0 : 2]);
+            for(int i=0;i<3;i++)
+                navigation.Link(orderSlots[i],Vector2.down,visible == 0 ? cancelOrder : benchButtons[i*(visible-1)/2]);
+            navigation.Link(cancelOrder,Vector2.up,visible == 0 ? orderSlots[0] : benchButtons[0]);
+            navigation.Link(applyOrder,Vector2.up,visible == 0 ? orderSlots[2] : benchButtons[visible-1]);
         }
 
         void CloseOrder()

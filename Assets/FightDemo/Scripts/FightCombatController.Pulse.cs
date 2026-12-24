@@ -144,6 +144,8 @@ namespace RhythmHunter.FightDemo
         {
             // Forge and Astral share this entry point. Granted units never emit OnHeroCharged.
             if (!receiver || !receiver.HasCharacter) return false;
+            if (receiver.NormalAbilityBehavior == FightCharacterDefinition.AbilityBehavior.ResonanceMonk)
+                return GainInnerPower(receiver);
             if (UsesSwordAttack(receiver, receiver.NormalAbilityBehavior))
                 return TryGainSwordCharge(SwordState(receiver));
             // Only explicit charge mechanics qualify. Aim, brewing and cooldowns are independent.

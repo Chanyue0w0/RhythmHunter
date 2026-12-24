@@ -36,7 +36,6 @@ namespace RhythmHunter.FightDemo
             guideFont = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft JhengHei", "Noto Sans CJK TC", "Arial" }, 24);
             font = guideFont;
             pauseContent = FightMenuUi.Rect("PauseContent", panel, Vector2.zero, new Vector2(1280, 720)); Center(pauseContent);
-            BuildHeroGuide(pauseContent, font);
             var hint = FightMenuUi.Label(pauseContent,"已暫停　｜　START / ESC 繼續　・　方向鍵／搖桿選擇　・　空白 / A 確認　・　B 返回",new Vector2(0,-336),new Vector2(1160,32),font,18);
             Center(hint.rectTransform);
             var resume = FightMenuUi.Button(pauseContent,"繼續戰鬥",new Vector2(-480,-40),new Vector2(224,46),font,TogglePause);
@@ -62,6 +61,7 @@ namespace RhythmHunter.FightDemo
             var selector = FightMenuUi.Rect("StageSelector", pauseContent, new Vector2(0, -80), Vector2.zero); Center(selector);
             navigation.Line(Vector2.right,resume,restart,musicButton,frameRate,bar);
             BuildStageSelector(selector,font,resume,restart,frameRate,bar);
+            BuildHeroGuide(pauseContent,font,resume,frameRate);
             FitPauseContent();
             overlay.SetActive(false);
         }

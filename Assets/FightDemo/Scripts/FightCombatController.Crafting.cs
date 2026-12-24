@@ -24,6 +24,7 @@ namespace RhythmHunter.FightDemo
 
         void ResetCrafting()
         {
+            ResetExpansion();
             forgedHero = brewer = null;
             ForgeStacks = PotionAge = 0;
             craftEffects?.Clear();

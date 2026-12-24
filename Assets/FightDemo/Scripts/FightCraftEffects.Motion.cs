@@ -56,6 +56,7 @@ namespace RhythmHunter.FightDemo
 
         public void Advance(float beats)
         {
+            AdvanceExpansion(beats);
             phase = Mathf.Repeat(phase + beats, 12);
             for (int i = bursts.Count - 1; i >= 0; i--)
             {
@@ -95,6 +96,7 @@ namespace RhythmHunter.FightDemo
 
         public void Clear()
         {
+            extraBursts.Clear();
             EndStrike();
             bursts.Clear();
             foreach (var r in pool) r.enabled = false;
@@ -104,6 +106,7 @@ namespace RhythmHunter.FightDemo
         {
             used = 0;
             rotation = camera ? camera.transform.rotation : Quaternion.identity;
+            DrawExpansion();
             if (buff && buff.HasCharacter)
             {
                 Vector3 p = Body(buff);

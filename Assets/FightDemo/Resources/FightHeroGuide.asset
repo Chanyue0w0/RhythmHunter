@@ -36,22 +36,26 @@ MonoBehaviour:
     abilities: "\u7784\u6E96\u5C04\u64CA\n\u6A19\u8A18\u8207\u8FFD\u64CA"
   - portrait: {fileID: 21300000, guid: 438723a1b4823ea47b34ca7294817028, type: 3}
     characterName: "\u7149\u91D1\u8853\u5E2B"
-    profession:
+    profession: 
     role: "\u8F14\u52A9"
     roleIcon: {fileID: 21300000, guid: 27667f6e49c56044b83de6cd3b7f5f3f, type: 3}
     roleColor: {r: 0.53333336, g: 0.94509804, b: 0.69803923, a: 1}
-    abilities: "釀造每拍＋1，呼叫再＋1，滿 8 後取用回復 1 HP\n再等 8 拍精煉，回復 2 HP 並解除一項負面狀態"
-  - portrait: {fileID: 21300000, guid: 77b5d2c32e4f2434887384c1dfca864f, type: 3}
+    abilities: "\u91C0\u9020\u6BCF\u62CD\uFF0B1\uFF0C\u547C\u53EB\u518D\uFF0B1\uFF0C\u6EFF
+      8 \u5F8C\u53D6\u7528\u56DE\u5FA9 1 HP\n\u518D\u7B49 8 \u62CD\u7CBE\u7149\uFF0C\u56DE\u5FA9
+      2 HP \u4E26\u89E3\u9664\u4E00\u9805\u8CA0\u9762\u72C0\u614B"
+  - portrait: {fileID: 21300000, guid: 359cedfc030b8c047ab67353459e9f4a, type: 3}
     characterName: "\u725B\u982D\u4EBA"
-    profession: 武僧
+    profession: "\u9707\u8108\u6B66\u50E7"
     role: "\u8F38\u51FA"
     roleIcon: {fileID: 21300000, guid: 05e016acc36da1c4287086f52fae48b5, type: 3}
     roleColor: {r: 1, g: 0.61960787, b: 0.43529412, a: 1}
-    abilities: "\u5C1A\u672A\u958B\u653E"
+    abilities: "\u9707\u62F3 2 \u50B7\uFF0C\u547D\u4E2D\u5167\u52C1\uFF0B1\n\u96C6\u6EFF
+      3 \u9EDE\u518D\u547C\u53EB\uFF0C\u5D29\u5C71\u64CA 10 \u50B7"
   - portrait: {fileID: 21300000, guid: 82576859ce349d54c91ebc61eeac8812, type: 3}
     characterName: "\u77EE\u4EBA\u5DE5\u5320"
-    profession:
+    profession: 
     role: "\u5766\u514B"
     roleIcon: {fileID: 21300000, guid: 2b10f460bf0f7db47b3b4afb52341dbd, type: 3}
     roleColor: {r: 0.49803922, g: 0.80784315, b: 1, a: 1}
-    abilities: "鍛造使前衛充能＋1，下次攻擊每層＋2\n滿 3 層再呼叫矮人，消耗全層施放聖錘"
+    abilities: "\u935B\u9020\u4F7F\u524D\u885B\u5145\u80FD\uFF0B1\uFF0C\u4E0B\u6B21\u653B\u64CA\u6BCF\u5C64\uFF0B2\n\u6EFF
+      3 \u5C64\u518D\u547C\u53EB\u77EE\u4EBA\uFF0C\u6D88\u8017\u5168\u5C64\u65BD\u653E\u8056\u9318"

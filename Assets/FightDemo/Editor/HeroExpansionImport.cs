@@ -1,0 +1,198 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using RhythmHunter.FightDemo;
+using Animator = RhythmHunter.FightDemo.FightCharacterCombatAnimator;
+
+namespace RhythmHunter.FightDemoEditor
+{
+    // Drop a single database number in Temp/HeroImport.request while out of Play mode.
+    [InitializeOnLoad]
+    static class HeroExpansionImport
+    {
+        const string Request = "Temp/HeroImport.request", Result = "Temp/HeroImport.result";
+        const string Root = "Assets/FightDemo/", Battle = Root + "Prefabs/ArtBattle/";
+        struct Hero
+        {
+            public string id, folder, name, job, role, action, ability, intro;
+            public int hp, power;
+            public Hero(string id,string folder,string name,string job,string role,int hp,int power,string action,string ability,string intro)
+            {
+                this.id=id; this.folder=folder; this.name=name; this.job=job; this.role=role;
+                this.hp=hp; this.power=power; this.action=action; this.ability=ability; this.intro=intro;
+            }
+        }
+        static readonly Hero[] Heroes = {
+            new("Minotaur","3.minotaur","牛頭人","震脈武僧","輸出",4,2,"震拳／崩山擊","震拳 2 傷，命中內勁＋1\n集滿 3 點再呼叫，崩山擊 10 傷","念珠一響，震脈武僧便將內勁匯入雙拳。滿勁可保留，前衛也能接受工匠的鍛造充能。"),
+            new("Bard","7.bard","共鳴吟遊詩人","吟遊詩人","輔助",2,1,"疾風旋律／三重奏","全隊順風 8 拍\n兩名隊友皆呼叫後再演奏，造成 3 傷","精靈琴手以琴聲引來順風。兩名夥伴都接過旋律後，下一次撥弦就能奏出三重奏。"),
+            new("Windblade","8.windblade","風鳴劍豪","劍豪","坦克",3,1,"架劍／反擊","架劍格擋，半拍後反擊 1 傷\n順風時無需擋中","劍豪聽見刀鋒上的風聲。順風時每次架劍都能拔刀反擊。"),
+            new("Dancer","9.dancer","風弦戰舞者","戰舞者","輔助",2,1,"接力之舞","環刃 1 傷，隊友下次攻擊＋1\n順風時改為＋2","舞者揮動雙環刃，讓隊友接住舞步。等待另一名隊友主動出擊時，接力才會消耗。"),
+            new("Lancer","10.lancer","鳴槍聖騎士","聖槍騎士","輸出",4,2,"聖槍準備／聖槍反擊","準備 2 拍，格擋啟動 6 拍架勢\n隊友擋中時突刺 3 傷","聖槍在架勢中共鳴。待命或反擊時再次呼叫可普通突刺，保留現有架勢。"),
+            new("Drummer","11.drummer","共振戰鼓勇士","戰鼓勇士","輔助",4,1,"激戰鼓聲／戰鼓共振","鼓擊 1 傷，累積敵人憤怒\n目標憤怒時改為 3 傷","獸人勇士以鼓聲激怒敵人。搭配擅長格擋與反擊的夥伴，把密集的攻勢化為優勢。")
+        };
+        static HeroExpansionImport() => EditorApplication.update += Tick;
+
+        static void Tick()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling ||
+                EditorApplication.isUpdating || !File.Exists(Request)) return;
+            try
+            {
+                string raw = File.ReadAllText(Request).Trim();
+                File.Delete(Request);
+                File.WriteAllText(Result, "RUNNING " + raw);
+                int number = int.Parse(raw);
+                if (number < 6 || number >= 6 + Heroes.Length) throw new ArgumentException("Unsupported hero " + number);
+                Import(Heroes[number-6],number);
+                File.WriteAllText(Result,"PASS " + number + " " + Heroes[number-6].id);
+            }
+            catch (Exception e) { File.WriteAllText(Result,"FAIL " + e); }
+        }
+
+        static T Load<T>(string path) where T : UnityEngine.Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (!asset) throw new FileNotFoundException(path);
+            return asset;
+        }
+
+        static Sprite[] Frames(Hero hero,string type,int count)
+        {
+            bool vfx = type == "vfx";
+            var frames = new Sprite[count];
+            for (int i=0; i<count; ++i)
+            {
+                var path = $"{Root}Arts/角色/{hero.folder}/{type}/{type}_{i+1}.png";
+                if (!File.Exists(path)) throw new FileNotFoundException(path);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.spritePixelsPerUnit = vfx ? 32 : 24;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                settings.spritePivot = new Vector2(.5f,vfx ? .5f : .125f);
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+                frames[i] = Load<Sprite>(path);
+            }
+            return frames;
+        }
+
+        static Animator.Sequence Action(Animator.CombatAnimation kind,Sprite[] frames)
+        {
+            var sequence = new Animator.Sequence();
+            sequence.Configure(kind,frames,8,-1,-1,-1);
+            sequence.ConfigureFrameBeats(new[] {.15f,.23f,.22f,.4f});
+            return sequence;
+        }
+
+        static void EditPrefab(string path,string template,Action<GameObject> configure)
+        {
+            if (!File.Exists(path) && !AssetDatabase.CopyAsset(template,path)) throw new IOException("Cannot copy " + template);
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                root.name = Path.GetFileNameWithoutExtension(path);
+                configure(root);
+                PrefabUtility.SaveAsPrefabAsset(root,path,out bool success);
+                if (!success) throw new IOException(path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+        static void Import(Hero hero,int number)
+        {
+            int behavior = 15 + number - 6;
+            if (!Enum.IsDefined(typeof(FightCharacterDefinition.AbilityBehavior),behavior))
+                throw new InvalidOperationException("Missing AbilityBehavior " + behavior);
+            var guide = Load<FightHeroGuide>(Root+"Resources/FightHeroGuide.asset");
+            var catalog = Load<BarHubCatalog>(Root+"Resources/BarHubCatalog.asset");
+            if (catalog.guide != guide) throw new InvalidOperationException("Hero guide mismatch");
+            var badge = Array.Find(guide.heroes,h=>h.role==hero.role && h.roleIcon);
+            if (badge==null) throw new InvalidOperationException("Role " + hero.role);
+            var idle=Frames(hero,"idle",3);
+            var attack=Frames(hero,"attack",4);
+            var skill=Frames(hero,"skill",4);
+            var effects=Frames(hero,"vfx",4);
+            string visual = Battle+"VisualPrefab/"+hero.id+"_Visual.prefab";
+            EditPrefab(visual,Battle+"VisualPrefab/Dwarf_Visual.prefab",root=>
+            {
+                var animator = root.GetComponentInChildren<Animator>(true);
+                var renderer = animator.GetComponent<SpriteRenderer>();
+                renderer.transform.localPosition = new Vector3(0,0,-.2f);
+                renderer.transform.localScale = Vector3.one;
+                animator.ConfigureIdle(null,renderer,idle,1,true);
+                animator.Configure(renderer,new[]{ Action(Animator.CombatAnimation.NormalAttack,attack),
+                    Action(Animator.CombatAnimation.HeavyAttack,skill) });
+                var serial = new SerializedObject(animator);
+                serial.FindProperty("useIdleFrameBeatDurations").boolValue=true;
+                var beats=serial.FindProperty("idleFrameBeatDurations");
+                beats.arraySize=3;
+                for(int i=0;i<3;i++) beats.GetArrayElementAtIndex(i).floatValue=.25f;
+                serial.ApplyModifiedPropertiesWithoutUndo();
+                renderer.sprite=idle[0];
+            });
+            string path = Battle+hero.id+".prefab";
+            var model = Load<GameObject>(visual);
+            EditPrefab(path,Battle+"Dwarf.prefab",root=>
+            {
+                var animator = root.GetComponentInChildren<Animator>(true);
+                if (!animator) throw new InvalidOperationException("Missing visual component");
+                var old = PrefabUtility.GetNearestPrefabInstanceRoot(animator.gameObject);
+                if (!old || old == root) throw new InvalidOperationException("Expected nested visual");
+                if (PrefabUtility.GetCorrespondingObjectFromSource(old) != model)
+                {
+                    UnityEngine.Object.DestroyImmediate(old);
+                    old = (GameObject)PrefabUtility.InstantiatePrefab(model,root.transform);
+                    old.transform.SetAsFirstSibling();
+                }
+                old.name = model.name;
+                root.transform.Find("HeadAnchor").localPosition = new Vector3(0,1.5f,-.2f);
+                root.transform.Find("FootAnchor").localPosition = new Vector3(0,0,-.2f);
+                var serial = new SerializedObject(root.GetComponent<FightCharacterDefinition>());
+                serial.FindProperty("characterId").stringValue=hero.id;
+                serial.FindProperty("displayName").stringValue=hero.name;
+                serial.FindProperty("role").intValue=(int)(hero.role=="輸出" ? FightUnitSlot.UnitRole.Damage :
+                    hero.role=="坦克" ? FightUnitSlot.UnitRole.Tank : FightUnitSlot.UnitRole.Support);
+                serial.FindProperty("maxHp").floatValue=hero.hp;
+                serial.FindProperty("basicAbilityName").stringValue=hero.action;
+                serial.FindProperty("normalAbilityBehavior").intValue=behavior;
+                serial.FindProperty("normalAbilityPower").floatValue=hero.power;
+                serial.FindProperty("forgeIcon").objectReferenceValue=null;
+                var sprites=serial.FindProperty("expansionEffects");
+                sprites.arraySize=effects.Length;
+                for(int i=0;i<effects.Length;i++) sprites.GetArrayElementAtIndex(i).objectReferenceValue=effects[i];
+                serial.ApplyModifiedPropertiesWithoutUndo();
+            });
+            var definition=Load<GameObject>(path).GetComponent<FightCharacterDefinition>();
+            var member=Array.Find(catalog.heroes,h=>h.prefab==definition);
+            int index=member?.guideIndex ?? Array.FindIndex(guide.heroes,e=>e.characterName==hero.name);
+            if(index<0){ index=guide.heroes.Length; Array.Resize(ref guide.heroes,index+1); }
+            guide.heroes[index]=new FightHeroGuide.Entry { portrait=idle[0], characterName=hero.name, profession=hero.job,
+                role=hero.role, roleColor=badge.roleColor, roleIcon=badge.roleIcon, abilities=hero.ability };
+            if(number==7)
+            {
+                var billy=Array.Find(guide.heroes,h=>h.characterName=="死亡比利");
+                if(billy!=null && !billy.abilities.Contains("順風")) billy.abilities+="\n順風追擊後半拍追加 1 傷";
+            }
+            if(member==null)
+            {
+                member=new BarHubCatalog.Hero { prefab=definition, guideIndex=index, idle=Array.Empty<Sprite>() };
+                Array.Resize(ref catalog.heroes,catalog.heroes.Length+1);
+                catalog.heroes[catalog.heroes.Length-1]=member;
+            }
+            member.introduction=hero.intro;
+            EditorUtility.SetDirty(guide);
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssetIfDirty(guide);
+            AssetDatabase.SaveAssetIfDirty(catalog);
+        }
+    }
+}
