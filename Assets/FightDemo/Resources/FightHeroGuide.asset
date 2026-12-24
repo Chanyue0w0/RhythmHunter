@@ -68,3 +68,10 @@ MonoBehaviour:
     roleColor: {r: 0.53333336, g: 0.94509804, b: 0.69803923, a: 1}
     abilities: "\u5168\u968A\u9806\u98A8 8 \u62CD\n\u5169\u540D\u968A\u53CB\u7686\u547C\u53EB\u5F8C\u518D\u6F14\u594F\uFF0C\u9020\u6210
       3 \u50B7"
+  - portrait: {fileID: 21300000, guid: e8bb719fc9d3a834297709fff0675718, type: 3}
+    characterName: "\u98A8\u9CF4\u528D\u8C6A"
+    profession: "\u528D\u8C6A"
+    role: "\u5766\u514B"
+    roleIcon: {fileID: 21300000, guid: 2b10f460bf0f7db47b3b4afb52341dbd, type: 3}
+    roleColor: {r: 0.49803922, g: 0.80784315, b: 1, a: 1}
+    abilities: "\u67B6\u528D\u683C\u64CB\uFF0C\u534A\u62CD\u5F8C\u53CD\u64CA 1 \u50B7\n\u9806\u98A8\u6642\u7121\u9700\u64CB\u4E2D"

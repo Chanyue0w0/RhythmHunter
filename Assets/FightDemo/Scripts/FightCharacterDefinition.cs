@@ -28,7 +28,8 @@ namespace RhythmHunter.FightDemo
             Forge,
             BrewPotion,
             ResonanceMonk,
-            ResonanceBard
+            ResonanceBard,
+            Windblade
         }
 
         [SerializeField] Sprite[] expansionEffects;

@@ -12,6 +12,7 @@ namespace RhythmHunter.FightDemo
             public long start, end;
             public int version;
             public bool blocked, suppressRetaliation;
+            public bool blade, counterQueued;
             bool shown;
             public void ShowShield()
             {
@@ -41,6 +42,11 @@ namespace RhythmHunter.FightDemo
                 {
                     // Mark before launching so simultaneous blocked hits cannot fire twice.
                     guard.blocked = true;
+                    if (guard.blade)
+                    {
+                        QueueBladeCounter(guard,.5f);
+                        continue;
+                    }
                     // The hit can resolve before the cast animation or its projectile arrives.
                     guard.ShowShield();
                     if (guard.suppressRetaliation) SpawnShieldLiquidEffect(guard.actor, guard.receiver, null, false);

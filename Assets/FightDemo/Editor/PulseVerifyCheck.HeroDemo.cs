@@ -23,11 +23,16 @@ namespace RhythmHunter.FightDemoEditor
         static string demoId;
         static string[] demoTeam;
         static int demoFollowUps, beforeExpiryFollowUps, beforeExpiryEncores;
+        static int demoBlocks;
+        static float demoStartHp;
+        static long freeCounterBeat;
+        static double freeCounterOffset;
 
         static string[] HeroDemoTeam(string id) => id switch
         {
             "06" => new[] { "Minotaur", "Dwarf", "Alchemist" },
             "07" => new[] { "LongswordWarrior", "SkeletonGunner", "Bard" },
+            "08" => new[] { "Windblade", "SkeletonGunner", "Bard" },
             _ => null
         };
 
@@ -139,6 +144,14 @@ namespace RhythmHunter.FightDemoEditor
                     demoFollowUps = 0;
                     f.AimedFollowUpHit += (actor, target, frame) => demoFollowUps++;
                 }
+                if (demoId == "08")
+                {
+                    Require(f.WindCounters == 0 && !f.TailwindActive, "Windblade effects leaked");
+                    demoBlocks = f.BlockedAttackCount;
+                    demoStartHp = f.PartyHp;
+                    freeCounterBeat = -1;
+                    freeCounterOffset = -1;
+                }
                 enemy = f.RosterManager.ActiveEnemies.First(e => e && e.IsEndlessDummy);
                 damageBefore = enemy.PracticeDamage;
                 demoError = null;
@@ -152,6 +165,11 @@ namespace RhythmHunter.FightDemoEditor
                 return;
             }
             if (demoError != null) throw new Exception(demoError);
+            if (demoId == "08" && freeCounterBeat >= 0 && f.WindCounters >= 2 && f.TryGetMusicBeatPosition(out double observed))
+            {
+                freeCounterOffset = observed - freeCounterBeat;
+                freeCounterBeat = -1;
+            }
             long t = f.NormalBattleBeatCount - demoStart - 1;
             if (t < step - 2) return;
             Require(t == step - 2, $"Missed beat {step-2} at {t}");
@@ -160,6 +178,7 @@ namespace RhythmHunter.FightDemoEditor
             {
                 case "06": VerifyMonk(f, (int)t); break;
                 case "07": VerifyBard(f, (int)t); break;
+                case "08": VerifyWindblade(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
         }
@@ -168,6 +187,92 @@ namespace RhythmHunter.FightDemoEditor
         {
             Require(demoFrame == DemoFrames && File.Exists(HeroEpoch) && new FileInfo(HeroMovie).Length > 1024, "Incomplete clip");
             Finish($"PASS HeroDemo {demoId}, {beats} beats, {report}, frames={demoFrame}");
+        }
+
+        // The dummy cannot initiate an attack. Inject only an incoming projectile
+        // into the normal queue. The game resolves damage, blocks and counters.
+        static void DemoIncomingHit(FightCombatController f)
+        {
+            var type = typeof(FightCombatController);
+            var queue = (IList)type.GetField("enemyHits", Private).GetValue(f);
+            var hitType = queue.GetType().GetGenericArguments()[0];
+            var hit = Activator.CreateInstance(hitType, true);
+            var b = f.BeatClock.LatestBeat;
+            hitType.GetField("version").SetValue(hit, type.GetField("rosterVersion", Private).GetValue(f));
+            hitType.GetField("source").SetValue(hit, enemy);
+            hitType.GetField("damage").SetValue(hit, 1f);
+            hitType.GetField("launched").SetValue(hit, true);
+            hitType.GetField("hitBeat").SetValue(hit, b.GlobalBeat);
+            hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
+            hitType.GetField("bar").SetValue(hit, b.Bar);
+            queue.Add(hit);
+        }
+
+        static void VerifyWindblade(FightCombatController f, int t)
+        {
+            double damage = enemy.PracticeDamage - damageBefore;
+            int blocks = f.BlockedAttackCount - demoBlocks;
+            Require(f.PartyHp == demoStartHp, $"Unblocked projectile at beat {t}");
+            switch (t)
+            {
+                case 0:
+                    Call(f, Command.Front);
+                    Require(f.GuardingCurrentBeat, "Guard not armed");
+                    break;
+                case 1:
+                    Require(!f.GuardingCurrentBeat && f.WindCounters == 0 && damage == 0, "Unprovoked counter or long guard");
+                    Call(f, Command.Front);
+                    DemoIncomingHit(f);
+                    break;
+                case 3:
+                    Require(blocks == 1 && f.WindCounters == 1 && damage == 1, "Normal parry should counter once");
+                    Call(f, Command.Back);
+                    break;
+                case 4:
+                    Require(f.TailwindActive, "Missing Tailwind");
+                    Call(f, Command.Front);
+                    freeCounterBeat = f.BeatClock.LatestBeat.GlobalBeat;
+                    break;
+                case 5:
+                    Require(f.WindCounters == 2 && damage == 2 && freeCounterOffset >= .38 && freeCounterOffset <= .80,
+                        $"Free counter offset={freeCounterOffset:F3}, damage={damage}");
+                    Call(f, Command.Front);
+                    DemoIncomingHit(f);
+                    break;
+                case 6:
+                    Require(blocks == 2 && f.WindCounters == 3 && damage == 3, "Wind parry missed or doubled");
+                    Call(f, Command.Middle);
+                    break;
+                case 7: Call(f, Command.Middle); break;
+                case 8: Call(f, Command.Back); break;
+                case 9: case 10: case 11: case 12: case 13: case 14:
+                    Call(f, Command.Front);
+                    if (t == 11) DemoIncomingHit(f);
+                    break;
+                case 15:
+                    Require(f.TailwindActive && blocks == 3 && f.WindCounters == 9, "Expected six additional counters");
+                    break;
+                case 16:
+                    Require(!f.TailwindActive, "Tailwind did not expire");
+                    Call(f, Command.Front);
+                    break;
+                case 17:
+                    Require(!f.GuardingCurrentBeat && f.WindCounters == 9, "Free counter after expiry");
+                    Call(f, Command.Front);
+                    DemoIncomingHit(f);
+                    break;
+                case 19:
+                    Require(blocks == 4 && f.WindCounters == 10, "Normal block failed after expiry");
+                    Call(f, Command.Middle);
+                    break;
+                case 20: Call(f, Command.Middle); break;
+                case 21: Call(f, Command.Back); break;
+                case 22: Call(f, Command.Front); break;
+                case 24:
+                    Require(f.WindCounters == 11 && blocks == 4, "Unexpected final counter count");
+                    FinishHeroDemo(t, $"damage={damage}, blocks={blocks}, counters={f.WindCounters}, offbeat={freeCounterOffset:F3}");
+                    break;
+            }
         }
 
         static void VerifyBard(FightCombatController f, int t)

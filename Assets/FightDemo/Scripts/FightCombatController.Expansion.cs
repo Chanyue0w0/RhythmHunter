@@ -13,8 +13,47 @@ namespace RhythmHunter.FightDemo
             windUntil = 0;
             readyTrio = false;
             TrioHits = EncoreHits = 0;
+            WindCounters = 0;
             InnerPower = 0;
             craftEffects?.SetPower(null, 0);
+        }
+
+        public int WindCounters { get; private set; }
+
+        string BraceBlade(FightUnitSlot actor,long beat,bool repeat)
+        {
+            if (repeat || mageGuards.Exists(g=>g.start==beat && g.actor==actor)) return "架劍中";
+            var guard = new MageGuard { actor=actor, receiver=actor, start=beat,
+                end=beat+1, version=rosterVersion, blade=true };
+            mageGuards.Add(guard);
+            ArmGuard(beat,1);
+            HeroMotion(actor,false);
+            HeroSound(actor,"Paladin_NormalParry",.45f);
+            Crafts.ExtraBurst(actor,actor,false);
+            if (TailwindActive)
+            {
+                float delay = TryGetMusicBeatPosition(out double now)
+                    ? Mathf.Clamp((float)(beat+.5-now),.01f,1f) : .5f;
+                QueueBladeCounter(guard,delay);
+            }
+            return "架劍";
+        }
+
+        void QueueBladeCounter(MageGuard guard,float delay)
+        {
+            if (guard.counterQueued || WaveTransitionActive) return;
+            var target = FindFrontLivingEnemy();
+            if (!target) return;
+            guard.counterQueued = true;
+            var actor = guard.actor;
+            ScheduleNormalImpact(actor,target,() =>
+            {
+                HeroMotion(actor,true);
+                HeroSound(actor,"Warrior_SlashHit_S2",.52f);
+                Crafts.ExtraBurst(actor,target,true);
+                WindCounters++;
+                ApplyHeroDamage(guard.version,actor,target,1,false);
+            },delayBeats:delay);
         }
 
         FightUnitSlot bard, partner;
