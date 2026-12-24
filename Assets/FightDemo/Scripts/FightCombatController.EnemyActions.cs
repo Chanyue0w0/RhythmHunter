@@ -212,6 +212,7 @@ namespace RhythmHunter.FightDemo
 
         private void ResolveEnemyCombatWork(int timelineMs)
         {
+            CullDrumAttackConflict();
             if (battleEnded || AwaitingNextWave || EnemyActionsPaused || IsPaused || TimingCalibrationActive || rhythmJudge == null) return;
             // Fractional hits use the containing beat's guard and the existing late input window.
             if (beatClock != null)

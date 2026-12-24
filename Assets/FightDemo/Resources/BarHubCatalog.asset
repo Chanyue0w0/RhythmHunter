@@ -140,6 +140,18 @@ MonoBehaviour:
     scale: 0
     flip: 0
     pivotAtFeet: 0
+  - prefab: {fileID: 5101759564044618693, guid: 165eb5d234f12a74dbe4f49501601082, type: 3}
+    guideIndex: 10
+    introduction: "\u7378\u4EBA\u52C7\u58EB\u4EE5\u9F13\u8072\u6FC0\u6012\u54E5\u5E03\u6797\uFF0C\u7D50\u675F\u5F8C\u51B7\u537B
+      4 \u62CD\u3002\u642D\u914D\u64C5\u9577\u683C\u64CB\u8207\u53CD\u64CA\u7684\u5925\u4F34\uFF0C\u628A\u5BC6\u96C6\u7684\u653B\u52E2\u5316\u70BA\u512A\u52E2\u3002"
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
+    idle: []
+    feet: {x: 0, y: 0}
+    scale: 0
+    flip: 0
+    pivotAtFeet: 0
   guests: []
   outline: {fileID: 2100000, guid: cb63bbc9c9180bb4ca60360e62ebd253, type: 2}
   shadow: {fileID: 2100000, guid: fd15e0aabc714c78b06288c1bbd710f8, type: 2}

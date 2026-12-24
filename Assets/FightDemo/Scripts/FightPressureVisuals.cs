@@ -98,23 +98,25 @@ namespace RhythmHunter.FightDemo
             UpdateLight();
             UpdateAngryEffects();
             UpdateStunEffects();
-            if (!active) return;
+            if (!active && (!combat || !combat.DrumRageActive) && effects.Count == 0) return;
 
             stale.Clear();
             foreach (var pair in effects)
-                if (!Eligible(pair.Key) || pair.Value.actor != pair.Key.ActorInstance || pair.Value.effect == null)
+                if (!Eligible(pair.Key) || pair.Value.actor != pair.Key.ActorInstance || pair.Value.effect == null ||
+                    (!active && (!combat || !combat.DrumRageOn(pair.Key))))
                     stale.Add(pair.Key);
             foreach (var slot in stale)
             {
                 RemoveEffect(effects[slot].effect);
                 effects.Remove(slot);
             }
+            if (!combat) return;
             foreach (var slot in combat.PressureEnemySlots)
             {
-                if (!Eligible(slot)) continue;
+                if (!Eligible(slot) || (!active && !combat.DrumRageOn(slot))) continue;
                 if (UsesRage(slot))
                 {
-                    if (!combat.PressurePhaseActive) continue;
+                    if (!combat.PressurePhaseActive && !combat.DrumRageOn(slot)) continue;
                     if (!effects.ContainsKey(slot))
                     {
                         var rage = FightGoblinRageVisual.Create(slot, combat);

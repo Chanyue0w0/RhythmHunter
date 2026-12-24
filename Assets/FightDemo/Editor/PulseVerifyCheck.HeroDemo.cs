@@ -35,6 +35,7 @@ namespace RhythmHunter.FightDemoEditor
             "08" => new[] { "Windblade", "SkeletonGunner", "Bard" },
             "09" => new[] { "Windblade", "Dancer", "Bard" },
             "10" => new[] { "Lancer", "Windblade", "Alchemist" },
+            "11" => new[] { "Lancer", "Windblade", "Drummer" },
             _ => null
         };
 
@@ -120,6 +121,11 @@ namespace RhythmHunter.FightDemoEditor
                 var catalog = Resources.Load<BarHubCatalog>("BarHubCatalog");
                 var party = new BarParty(catalog);
                 demoId = SessionState.GetString(HeroKey, "");
+                if (demoId == "11")
+                {
+                    chapter = AssetDatabase.LoadAssetAtPath<FightChapterDefinition>(Root + "Chapter02.asset");
+                    Require(chapter && chapter.Stages[0].name == "Chapter02_Stage01", "Missing Chapter 2 Stage 1");
+                }
                 demoTeam = HeroDemoTeam(demoId);
                 for (int i = 0; i < demoTeam.Length; i++)
                     party.Set(i, catalog.heroes.First(h => h.prefab && h.prefab.CharacterId == demoTeam[i]));
@@ -136,7 +142,8 @@ namespace RhythmHunter.FightDemoEditor
                 f.NormalBattleBeatCount < 1 || !f.TryGetMusicBeatPosition(out _)) return;
             if (step == 1)
             {
-                Require(f.Pulse == BattlePulse.Astral && f.ForgeStacks == 0 && f.InnerPower == 0, "Initial state");
+                var expectedPulse = demoId == "11" ? BattlePulse.Standard : BattlePulse.Astral;
+                Require(f.Pulse == expectedPulse && f.ForgeStacks == 0 && f.InnerPower == 0, "Initial state");
                 Require(f.FrontHero.UnitSlot.CharacterDefinition.CharacterId == demoTeam[0] &&
                     f.SecondHero.UnitSlot.CharacterDefinition.CharacterId == demoTeam[1] &&
                     f.ThirdHero.UnitSlot.CharacterDefinition.CharacterId == demoTeam[2], "Wrong team");
@@ -154,8 +161,20 @@ namespace RhythmHunter.FightDemoEditor
                     freeCounterBeat = -1;
                     freeCounterOffset = -1;
                 }
-                enemy = f.RosterManager.ActiveEnemies.First(e => e && e.IsEndlessDummy);
-                damageBefore = enemy.PracticeDamage;
+                if (demoId == "11")
+                {
+                    enemy = f.RosterManager.ActiveEnemies.First(e => e && e.HasCharacter && e.CurrentHp > 0);
+                    Require(enemy.CharacterDefinition.CharacterId == "Goblin_Normal" && enemy.CurrentHp == 80 &&
+                        !f.DrumRageActive && f.DrumHits == 0 && f.DrumStrikes == 0, "Drum initial state");
+                    damageBefore = enemy.CurrentHp;
+                    demoBlocks = f.BlockedAttackCount;
+                    demoStartHp = f.PartyHp;
+                }
+                else
+                {
+                    enemy = f.RosterManager.ActiveEnemies.First(e => e && e.IsEndlessDummy);
+                    damageBefore = enemy.PracticeDamage;
+                }
                 demoError = null;
                 demoFrame = 0;
                 var video = new VideoTrackAttributes { width = (uint)Screen.width, height = (uint)Screen.height,
@@ -183,6 +202,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "08": VerifyWindblade(f, (int)t); break;
                 case "09": VerifyDancer(f, (int)t); break;
                 case "10": VerifyLancer(f, (int)t); break;
+                case "11": VerifyDrummer(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
         }
@@ -210,6 +230,29 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyDrummer(FightCombatController f, int t)
+        {
+            // Real Chapter 2 enemy AI, without the simulated practice projectiles.
+            int blocks = f.BlockedAttackCount - demoBlocks;
+            bool rage = t >= 4 && t < 11 || t >= 18;
+            Require(f.DrumRageActive == rage, $"Rage beat {t}: active={f.DrumRageActive}, hits={f.DrumHits}");
+            if (t == 4 || t == 11 || t == 18 || t == 24)
+                Log($"Drummer t={t} rage={f.DrumRageActive} hits={f.DrumHits} extra={f.DrumStrikes} blocks={blocks} lance={f.LanceCounters} HP={f.PartyHp}");
+            if (t == 4) Require(f.DrumHits == 3 && f.LanceReady, "First provocation failed");
+            if (t == 12) Require(f.DrumHits == 7 && f.DrumStrikes > 0 && blocks > 0 && f.LanceCounters > 0, "Missing first rage response");
+            if (t == 24)
+            {
+                Require(f.DrumHits == 11 && f.PartyHp > 0 && blocks > 0 && f.LanceCounters > 0, "Missing drum or counter damage");
+                FinishHeroDemo(t, $"damage={damageBefore - enemy.CurrentHp}, HP={demoStartHp}->{f.PartyHp}, drum={f.DrumHits}, extra={f.DrumStrikes}, blocks={blocks}, lance={f.LanceCounters}");
+                return;
+            }
+            // Beat 13 deliberately tests that drums during recovery do not build rage.
+            if (t == 0 || t == 12) Call(f, Command.Front);
+            else if (t <= 3 || t <= 11 && t % 2 == 0 || t == 13 || t >= 15 && t <= 17)
+                Call(f, Command.Back);
+            else Call(f, Command.Middle);
         }
 
         static void VerifyLancer(FightCombatController f, int t)

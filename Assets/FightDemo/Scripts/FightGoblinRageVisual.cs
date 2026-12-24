@@ -25,6 +25,7 @@ namespace RhythmHunter.FightDemo
         bool faceVisible, profile;
         float phase;
 
+        FightUnitSlot owner;
         internal static FightGoblinRageVisual Create(FightUnitSlot slot, FightCombatController fight)
         {
             var target = slot.CombatAnimator.TargetRenderer;
@@ -32,6 +33,7 @@ namespace RhythmHunter.FightDemo
             root.transform.SetParent(target.transform, false);
             var visual = root.AddComponent<FightGoblinRageVisual>();
             visual.hit = new MaterialPropertyBlock();
+            visual.owner = slot;
             visual.body = target;
             visual.characterId = slot.CharacterDefinition.CharacterId;
             visual.combat = fight;
@@ -63,7 +65,7 @@ namespace RhythmHunter.FightDemo
 
         void Refresh()
         {
-            if (!body || !body.enabled || !body.sprite || !combat || !combat.PressurePhaseActive)
+            if (!body || !body.enabled || !body.sprite || !combat || (!combat.PressurePhaseActive && !combat.DrumRageOn(owner)))
             {
                 eyes.enabled = anger.enabled = outline.enabled = false;
                 return;

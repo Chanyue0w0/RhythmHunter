@@ -113,6 +113,7 @@ namespace RhythmHunter.FightDemo
                 beat.GlobalBeat <= lastNormalBattleBeat) return;
             lastNormalBattleBeat = beat.GlobalBeat;
             NormalBattleBeatCount++;
+            AdvanceDrums(beat.GlobalBeat);
             AdvancePotion(NormalBattleBeatCount);
             AdvanceSwordChargeBeat();
             AdvanceWavePressureBeat();

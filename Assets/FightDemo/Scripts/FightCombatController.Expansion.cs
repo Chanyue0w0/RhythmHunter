@@ -95,10 +95,83 @@ namespace RhythmHunter.FightDemo
             });
         }
 
+        sealed class DrumState
+        {
+            public GameObject actor;
+            public int stacks;
+            public long start = -1;
+        }
+
+        readonly System.Collections.Generic.Dictionary<FightUnitSlot,DrumState> drums = new();
+        const int RageLength = 8, Recovery = 4;
+        public int DrumStrikes { get; private set; }
+        public int DrumHits { get; private set; }
+        public bool DrumRageActive
+        {
+            get
+            {
+                if (drums.Count != 0)
+                    foreach (var enemy in fightScene2Enemies)
+                        if (DrumRageOn(enemy)) return true;
+                return false;
+            }
+        }
+        internal bool DrumRageOn(FightUnitSlot enemy) =>
+            enemy && enemy.HasCharacter && enemy.CurrentHp > 0 && drums.TryGetValue(enemy,out var d) &&
+            d.actor && d.actor == enemy.ActorInstance && d.start >= 0 && NormalBattleBeatCount < d.start + RageLength;
+
+        void AdvanceDrums(long beat)
+        {
+            if (drums.Count == 0) return;
+            foreach (var enemy in fightScene2Enemies)
+            {
+                if (!DrumRageOn(enemy)) continue;
+                long age = NormalBattleBeatCount - drums[enemy].start;
+                if (age > 0 && age % 2 == 1 && TryDrumAttack(enemy,beat)) DrumStrikes++;
+            }
+        }
+
+        string PlayDrum(FightUnitSlot actor,long beat,bool repeat)
+        {
+            var target = FindFrontLivingEnemy();
+            if (!target || WaveTransitionActive) return "戰鼓待命";
+            bool angry = DrumRageOn(target);
+            long tick = NormalBattleBeatCount + System.Math.Max(0,beat-latestCombatBeat);
+            bool trigger = false;
+            if (!BossActive && GetComponent<FightLevelPlanner>()?.ActiveStage?.Tutorial != true)
+            foreach (var e in fightScene2Enemies)
+            {
+                if (!e || !e.HasCharacter || e.CurrentHp <= 0 || e.IsEndlessDummy ||
+                    e.CharacterDefinition.CharacterId is not ("Goblin_Normal" or "Goblin_Killer" or "Goblin_Giant")) continue;
+                if (!drums.TryGetValue(e,out var d) || d.actor != e.ActorInstance)
+                    drums[e] = d = new DrumState { actor = e.ActorInstance };
+                if (d.start >= 0 && tick < d.start + RageLength + Recovery) continue;
+                if (++d.stacks < 3) continue;
+                d.start = tick;
+                d.stacks = 0;
+                trigger = true;
+            }
+            HeroMotion(actor,angry || trigger);
+            HeroSound(actor,trigger ? "Dwarf_HolyHammer_SH03" : "Dwarf_Forge_F02_1",.64f);
+            if (!repeat) TriggerAimedFollowUp(actor);
+            int damage = (angry ? 5 : 2) + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
+            int version = rosterVersion;
+            ScheduleNormalImpact(actor,target,() =>
+            {
+                DrumHits++;
+                Crafts.ExtraBurst(actor,target,angry || trigger);
+                ApplyHeroDamage(version,actor,target,damage,false);
+            });
+            return angry ? "戰鼓共振" : "激戰鼓聲";
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
+            drumHits.Clear();
+            drums.Clear();
+            DrumStrikes = DrumHits = 0;
             lancer = null;
             lastThrust = -1;
             LanceCounters = 0;
