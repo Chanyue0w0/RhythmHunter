@@ -688,6 +688,7 @@ namespace RhythmHunter.FightDemo
                 return;
             }
             long beat = judgement.NearestBeat.GlobalBeat;
+            if (!skill && !judgement.DuplicateBeat) TrackEnsemble(actor);
             string result = skill
                 ? PerformConfiguredAbility(hero, action, behavior, actor.SkillPower, beat)
                 : StartBasicCall(hero, beat, judgement.DeltaMs, judgement.DuplicateBeat);
@@ -714,7 +715,7 @@ namespace RhythmHunter.FightDemo
         {
             var actor = hero.UnitSlot;
             var behavior = actor.NormalAbilityBehavior;
-            if (UsesEqualBeats && IsAttackCall(behavior)) TriggerAimedFollowUp(actor);
+            if (!swiftRepeat && UsesEqualBeats && IsAttackCall(behavior)) TriggerAimedFollowUp(actor);
             bool accent = hero == frontHero && IsHeavyAccent(beat) &&
                 (IsAttackCall(behavior) || behavior == FightCharacterDefinition.AbilityBehavior.AimedShot);
             BeginPulseCall(actor, beat, swiftRepeat, deltaMs, accent);
@@ -750,6 +751,8 @@ namespace RhythmHunter.FightDemo
             AdvanceBossState(globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.ResonanceMonk)
                 return StrikeMonk(actor, swiftRepeat, globalBeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.ResonanceBard)
+                return PerformSong(actor, globalBeat, swiftRepeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Forge)
                 return Forge(actor, globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.BrewPotion)

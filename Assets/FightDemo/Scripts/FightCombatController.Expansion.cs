@@ -9,8 +9,49 @@ namespace RhythmHunter.FightDemo
         const int MonkLimit = 3;
         void ResetExpansion()
         {
+            bard = partner = null;
+            windUntil = 0;
+            readyTrio = false;
+            TrioHits = EncoreHits = 0;
             InnerPower = 0;
             craftEffects?.SetPower(null, 0);
+        }
+
+        FightUnitSlot bard, partner;
+        bool readyTrio;
+        long windUntil;
+        public bool TailwindActive => bard && NormalBattleBeatCount < windUntil;
+        public int EncoreHits { get; private set; }
+        public int TrioHits { get; private set; }
+
+        void TrackEnsemble(FightUnitSlot actor)
+        {
+            if (!bard || bard == actor) return;
+            if (!partner) partner = actor;
+            else if (actor != partner) readyTrio = true;
+        }
+
+        string PerformSong(FightUnitSlot actor, long beat, bool repeat)
+        {
+            bool trio = !repeat && bard == actor && readyTrio;
+            bard = actor;
+            windUntil = NormalBattleBeatCount + System.Math.Max(0,beat-latestCombatBeat) + 8;
+            if (!repeat) { partner = null; readyTrio = false; }
+            HeroMotion(actor,trio);
+            HeroSound(actor,trio ? "Rethys_Spell" : "Bard_Spell",.64f);
+            Crafts.ExtraBurst(actor,actor,false);
+            if (!trio) return "疾風旋律";
+            var target = FindFrontLivingEnemy();
+            if (!target || WaveTransitionActive) return "三重奏";
+            TriggerAimedFollowUp(actor);
+            int damage = 3 + SpendForge(actor), version = rosterVersion;
+            ScheduleNormalImpact(actor,target,() =>
+            {
+                TrioHits++;
+                Crafts.ExtraBurst(actor,target,true);
+                ApplyHeroDamage(version,actor,target,damage,false);
+            });
+            return "三重奏";
         }
 
         bool GainInnerPower(FightUnitSlot actor)

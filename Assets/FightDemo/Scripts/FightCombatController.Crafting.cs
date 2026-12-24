@@ -146,7 +146,12 @@ namespace RhythmHunter.FightDemo
         {
             if (craftEffects == null) return;
             if (battleEnded || BossPhaseTwoActive) craftEffects.Clear();
-            else craftEffects.Draw(forgedHero, ForgeStacks, activeStatusIcons, PotionReady, PotionRefined);
+            else
+            {
+                craftEffects.SetSong(bard,partner ? readyTrio ? 2 : 1 : 0,
+                    Mathf.Clamp((int)(windUntil-NormalBattleBeatCount),0,8));
+                craftEffects.Draw(forgedHero, ForgeStacks, activeStatusIcons, PotionReady, PotionRefined);
+            }
         }
 
         FightCraftEffects craftEffects;

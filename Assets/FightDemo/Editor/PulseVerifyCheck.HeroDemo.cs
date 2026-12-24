@@ -20,13 +20,23 @@ namespace RhythmHunter.FightDemoEditor
         static int demoFrame;
         static long demoStart;
         static string demoError;
+        static string demoId;
+        static string[] demoTeam;
+        static int demoFollowUps, beforeExpiryFollowUps, beforeExpiryEncores;
+
+        static string[] HeroDemoTeam(string id) => id switch
+        {
+            "06" => new[] { "Minotaur", "Dwarf", "Alchemist" },
+            "07" => new[] { "LongswordWarrior", "SkeletonGunner", "Bard" },
+            _ => null
+        };
 
         static bool ReadHeroDemo()
         {
             string id = File.ReadAllText(HeroRequest).Trim();
             File.Delete(HeroRequest);
             File.Delete(HeroDone);
-            if (id != "06")
+            if (HeroDemoTeam(id) == null)
             {
                 File.WriteAllText(HeroDone, "FAIL Unsupported hero " + id);
                 return false;
@@ -102,9 +112,10 @@ namespace RhythmHunter.FightDemoEditor
             {
                 var catalog = Resources.Load<BarHubCatalog>("BarHubCatalog");
                 var party = new BarParty(catalog);
-                string[] ids = { "Minotaur", "Dwarf", "Alchemist" };
-                for (int i = 0; i < ids.Length; i++)
-                    party.Set(i, catalog.heroes.First(h => h.prefab && h.prefab.CharacterId == ids[i]));
+                demoId = SessionState.GetString(HeroKey, "");
+                demoTeam = HeroDemoTeam(demoId);
+                for (int i = 0; i < demoTeam.Length; i++)
+                    party.Set(i, catalog.heroes.First(h => h.prefab && h.prefab.CharacterId == demoTeam[i]));
                 Require(party.Confirm(), "Formation failed");
                 var pause = f.GetComponent<FightPauseController>();
                 pause.SetPaused(true);
@@ -119,9 +130,15 @@ namespace RhythmHunter.FightDemoEditor
             if (step == 1)
             {
                 Require(f.Pulse == BattlePulse.Astral && f.ForgeStacks == 0 && f.InnerPower == 0, "Initial state");
-                Require(f.FrontHero.UnitSlot.CharacterDefinition.CharacterId == "Minotaur" &&
-                    f.SecondHero.UnitSlot.CharacterDefinition.CharacterId == "Dwarf" &&
-                    f.ThirdHero.UnitSlot.CharacterDefinition.CharacterId == "Alchemist", "Wrong team");
+                Require(f.FrontHero.UnitSlot.CharacterDefinition.CharacterId == demoTeam[0] &&
+                    f.SecondHero.UnitSlot.CharacterDefinition.CharacterId == demoTeam[1] &&
+                    f.ThirdHero.UnitSlot.CharacterDefinition.CharacterId == demoTeam[2], "Wrong team");
+                if (demoId == "07")
+                {
+                    Require(!f.TailwindActive && f.TrioHits == 0 && f.EncoreHits == 0, "Bard effects leaked");
+                    demoFollowUps = 0;
+                    f.AimedFollowUpHit += (actor, target, frame) => demoFollowUps++;
+                }
                 enemy = f.RosterManager.ActiveEnemies.First(e => e && e.IsEndlessDummy);
                 damageBefore = enemy.PracticeDamage;
                 demoError = null;
@@ -139,7 +156,79 @@ namespace RhythmHunter.FightDemoEditor
             if (t < step - 2) return;
             Require(t == step - 2, $"Missed beat {step-2} at {t}");
             step++;
-            VerifyMonk(f, (int)t);
+            switch (demoId)
+            {
+                case "06": VerifyMonk(f, (int)t); break;
+                case "07": VerifyBard(f, (int)t); break;
+                default: throw new InvalidOperationException("Missing demo " + demoId);
+            }
+        }
+
+        static void FinishHeroDemo(int beats, string report)
+        {
+            Require(demoFrame == DemoFrames && File.Exists(HeroEpoch) && new FileInfo(HeroMovie).Length > 1024, "Incomplete clip");
+            Finish($"PASS HeroDemo {demoId}, {beats} beats, {report}, frames={demoFrame}");
+        }
+
+        static void VerifyBard(FightCombatController f, int t)
+        {
+            // The first trio is isolated from the mark. The archer's preparation
+            // counts as one player call although it deals no damage.
+            double damage = enemy.PracticeDamage - damageBefore;
+            if (t > 0 && t <= 17)
+                Require(f.TailwindActive == (t < 17), $"Tailwind expiry at {t}");
+            switch (t)
+            {
+                case 0: Call(f, Command.Back); break;
+                case 1: Call(f, Command.Middle); break;
+                case 2: Call(f, Command.Front); break;
+                case 3:
+                    Require(damage == 2 && f.TrioHits == 0, "Early trio");
+                    Call(f, Command.Back);
+                    break;
+                case 4:
+                    Require(damage == 5 && f.TrioHits == 1, $"Trio expected 2 + 3, got {damage}");
+                    Call(f, Command.Middle);
+                    break;
+                case 5: Call(f, Command.Middle); break;
+                case 6:
+                    Require(enemy.HasGoldAimed && damage == 7, "Arrow or mark missing");
+                    Call(f, Command.Front);
+                    break;
+                case 8:
+                    Require(demoFollowUps == 1 && f.EncoreHits == 1 && damage == 12,
+                        $"Expected warrior 2 + follow-up 2 + encore 1, total={damage} follow={demoFollowUps} encore={f.EncoreHits}");
+                    Call(f, Command.Back);
+                    break;
+                case 9:
+                    Require(f.TrioHits == 2, "Second trio missing");
+                    Call(f, Command.Back);
+                    break;
+                case 10:
+                    Require(f.TrioHits == 2, "Consecutive performances repeated trio");
+                    Call(f, Command.Front);
+                    break;
+                case 11: case 14: case 15: Call(f, Command.Front); break;
+                case 12: case 13: Call(f, Command.Middle); break;
+                case 17:
+                    Require(enemy.HasGoldAimed, "Missing mark at expiry");
+                    beforeExpiryEncores = f.EncoreHits;
+                    beforeExpiryFollowUps = demoFollowUps;
+                    Call(f, Command.Front);
+                    break;
+                case 19:
+                    Require(f.EncoreHits == beforeExpiryEncores && demoFollowUps == beforeExpiryFollowUps + 1,
+                        "Follow-up without Tailwind should have no encore");
+                    Call(f, Command.Middle);
+                    break;
+                case 20: Call(f, Command.Middle); break;
+                case 21: Call(f, Command.Back); break;
+                case 22: Call(f, Command.Front); break;
+                case 24:
+                    Require(f.TailwindActive && f.TrioHits == 3 && f.EncoreHits > beforeExpiryEncores, "Tailwind restart");
+                    FinishHeroDemo(t, $"damage={damage}, trio={f.TrioHits}, follow={demoFollowUps}, encore={f.EncoreHits}");
+                    break;
+            }
         }
 
         static void VerifyMonk(FightCombatController f, int t)
@@ -157,8 +246,7 @@ namespace RhythmHunter.FightDemoEditor
             }
             if (t == 64)
             {
-                Require(demoFrame == DemoFrames && File.Exists(HeroEpoch) && new FileInfo(HeroMovie).Length > 1024, "Incomplete clip");
-                Finish($"PASS HeroDemo 06, 64 beats, damage={damage}, frames={demoFrame}");
+                FinishHeroDemo(t, $"damage={damage}");
                 return;
             }
             // Hold full power through an empty beat and a support call, then alternate

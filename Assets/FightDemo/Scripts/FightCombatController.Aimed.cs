@@ -51,11 +51,15 @@ namespace RhythmHunter.FightDemo
                 if (shooter == null || shooter == caller || !shooter.HasCharacter || shooter.CharacterDefinition == null ||
                     !shooter.CharacterDefinition.EnableAimedFollowUp) continue;
                 var target = FindAimedTarget(shooter, true);
-                if (target != null) LaunchAimedShot(shooter, target, shooter.CharacterDefinition.AimedFollowUpDamage, true);
+                if (target == null) continue;
+                LaunchAimedShot(shooter, target, shooter.CharacterDefinition.AimedFollowUpDamage, true);
+                if (TailwindActive)
+                    ScheduleNormalImpact(shooter, target, () => LaunchAimedShot(shooter, target, 1, true, true),
+                        delayBeats: .5f);
             }
         }
 
-        private void LaunchAimedShot(FightUnitSlot actor, FightUnitSlot target, float damage, bool followUp)
+        private void LaunchAimedShot(FightUnitSlot actor, FightUnitSlot target, float damage, bool followUp, bool encore = false)
         {
             var data = actor.CharacterDefinition;
             // Play on launch. Follow-ups sit 5 dB below the marking shot.
@@ -93,6 +97,7 @@ namespace RhythmHunter.FightDemo
                             FightAttackEffect.VisualStyle.Skill, Color.yellow, suppressCameraShake: true);
                     if (applied) AimedShotHit?.Invoke(actor, refreshed, issuedFrame);
                 }
+                else if (encore) { PulseAimedIcon(target); EncoreHits++; }
                 else { PulseAimedIcon(target); AimedFollowUpHit?.Invoke(actor, target, issuedFrame); }
             }, visual);
             // This is presentation only: no callback can recursively create a new attack call.

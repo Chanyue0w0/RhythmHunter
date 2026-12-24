@@ -14,6 +14,12 @@ namespace RhythmHunter.FightDemo
         readonly List<Extra> extraBursts = new();
         FightUnitSlot monk;
         int power;
+        FightUnitSlot musician;
+        int parts, wind;
+        public void SetSong(FightUnitSlot unit, int progress, int beats)
+        {
+            musician = unit; parts = progress; wind = beats;
+        }
         public void SetPower(FightUnitSlot actor, int value) { monk = actor; power = value; }
         public void ExtraBurst(FightUnitSlot actor, FightUnitSlot target, bool skill)
         {
@@ -33,6 +39,27 @@ namespace RhythmHunter.FightDemo
         }
         void DrawExpansion()
         {
+            if (musician && musician.HeadAnchor)
+            {
+                var center = musician.HeadAnchor.position;
+                for (int i=0; i<2; i++)
+                {
+                    var at = At(center,.18f*i-.09f,.27f);
+                    Stamp(at,Ink,.14f,.14f,45);
+                    Stamp(at,i<parts ? Gold : Color.gray,.095f,.095f,45);
+                }
+                if(wind>0)
+                {
+                    Stamp(At(center,0,.46f),Ink,.68f,.09f);
+                    Stamp(At(center,.04f*wind-.32f,.46f),Mint,.08f*wind,.05f);
+                    for(int i=0;i<3;i++)
+                    {
+                        float t=Mathf.Repeat(phase+i/3f,1);
+                        var p=At(Body(musician),.65f-t*1.3f,-.36f+i*.16f+.08f*t);
+                        Stamp(p,new Color(.2f,1,.72f,.7f*Mathf.Sin(t*Mathf.PI)),.29f,.032f,12);
+                    }
+                }
+            }
             foreach (var b in extraBursts)
             {
                 var sprite = b.frames[Mathf.Min(b.frames.Length-1, (int)(b.age * b.frames.Length / .55f))];
