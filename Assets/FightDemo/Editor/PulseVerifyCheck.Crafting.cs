@@ -14,8 +14,10 @@ namespace RhythmHunter.FightDemoEditor
         static long craftStart;
         static int cleanses;
         static float hammerDamage;
-        static double hammerStart, hammerElapsed;
+        static double hammerStart;
         static bool hammerHit;
+        static int hammerPulses;
+        static Vector2 hammerKick;
         static void VerifyCrafting()
         {
             var f = Object.FindFirstObjectByType<FightCombatController>();
@@ -140,19 +142,33 @@ namespace RhythmHunter.FightDemoEditor
                         hammerDamage = f.PartyHp + 4;
                         hammerStart = now;
                         hammerHit = false;
+                        hammerPulses = 0;
+                        hammerKick = Vector2.zero;
+                        var shake = Object.FindFirstObjectByType<RhythmHunter.FightDemo.Art2.Art2BattleCameraShake>();
+                        Require(shake && shake.combat == f && shake.cameraController, "Missing battle camera");
+                        f.HolyHammerHit += () =>
+                        {
+                            hammerPulses++;
+                            var type = shake.GetType();
+                            float strength = (float)type.GetField("hitStrength", Private).GetValue(shake);
+                            hammerKick = (Vector2)type.GetField("hitDirection", Private).GetValue(shake) * strength;
+                        };
                         enemy.DamageConfirmed += (_, _) =>
                         {
                             if (hammerHit || !f.TryGetMusicBeatPosition(out double hit)) return;
                             hammerHit = true;
-                            hammerElapsed = hit - hammerStart;
-                            Log($"Holy hammer hit at +{hammerElapsed:F3} beats");
+                            Log($"Holy hammer hit at +{hit - hammerStart:F3} beats");
                             ScreenCapture.CaptureScreenshot("Temp/PulseContact.png");
                         };
                         Call(f, Command.Front);
+                        Require(hammerHit && hammerPulses == 1 && enemy.PracticeDamage - damageBefore == hammerDamage,
+                            "Holy hammer must hit and shake during the accepted call");
+                        Log("Hammer damage and camera kick confirmed before call returned");
                         Require(f.ForgeStacks == 0, "Hammer consumption"); break;
                     case 8:
                         Log($"Hammer expected {hammerDamage}, actual {enemy.PracticeDamage-damageBefore}");
-                        Require(hammerHit && hammerElapsed > .15 && hammerElapsed < .5, "Hammer contact outside half beat");
+                        Log($"Hammer pulses {hammerPulses}, kick {hammerKick:F3}");
+                        Require(hammerPulses == 1 && hammerKick.y < -.06f && Mathf.Abs(hammerKick.x) < .02f, "Hammer shake");
                         Require(enemy.PracticeDamage - damageBefore == hammerDamage, "Holy hammer");
                         Call(f, Command.Front);
                         Require(f.ForgeStacks == 1, "Reforge");

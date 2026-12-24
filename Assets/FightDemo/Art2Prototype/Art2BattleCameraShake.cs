@@ -22,11 +22,14 @@ namespace RhythmHunter.FightDemo.Art2
         [Header("Archer impact (world units / seconds)")]
         [Min(0)] public float shotStrength = .06f;
         [Min(.01f)] public float shotDuration = .045f;
+        [Header("Holy hammer impact (world units / seconds)")]
+        [Min(0)] public float hammerStrength = .08f;
+        [Min(.01f)] public float hammerDuration = .105f;
         [Header("Shared hit cooldown")]
         [Min(0)] public float hitCooldown = .12f;
         private float hitAge = float.PositiveInfinity;
         private float hitDuration, hitStrength;
-        private enum HitPriority { FollowUp, Shot, Sword, ChargedSword }
+        private enum HitPriority { FollowUp, Shot, Sword, ChargedSword, HolyHammer }
         private HitPriority priority;
         private Vector2 hitDirection;
         private sealed class Voice
@@ -44,12 +47,16 @@ namespace RhythmHunter.FightDemo.Art2
             combat.BattleEffectSpawned += OnEffect;
             combat.SwordPrimaryHit += OnSwordHit;
             combat.AimedProjectileContact += OnShot;
+            combat.HolyHammerHit += OnHammer;
         }
 
         private void OnSwordHit(FightUnitSlot actor, bool charged, int issuedFrame)
             => Pulse(charged ? HitPriority.ChargedSword : HitPriority.Sword,
                 charged ? chargedStrength : swordBasicStrength, charged ? chargedDuration : swordBasicDuration,
                 new Vector2(.92f, -.39f));
+
+        private void OnHammer()
+            => Pulse(HitPriority.HolyHammer, hammerStrength, hammerDuration, new Vector2(.12f, -.99f));
 
         private void OnShot(bool followUp)
             => Pulse(followUp ? HitPriority.FollowUp : HitPriority.Shot,
@@ -123,6 +130,7 @@ namespace RhythmHunter.FightDemo.Art2
                 combat.BattleEffectSpawned -= OnEffect;
                 combat.SwordPrimaryHit -= OnSwordHit;
                 combat.AimedProjectileContact -= OnShot;
+                combat.HolyHammerHit -= OnHammer;
             }
             hitAge = float.PositiveInfinity;
             if (cameraController) cameraController.SetEffectShake(Vector2.zero);

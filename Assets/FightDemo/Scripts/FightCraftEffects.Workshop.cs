@@ -72,10 +72,9 @@ namespace RhythmHunter.FightDemo
             if (mallet) mallet.gameObject.SetActive(false);
         }
 
-        void Smith(Burst b)
+        void Smith(Burst b, float t)
         {
             if (!smithSource || !torso || !mallet) return;
-            float t = b.time;
             float unit = cellSize;
             Vector3 Cell(float x, float y) => new Vector3(x-38,54-y,0)*unit;
             // The wrist remains attached through anticipation, contact, recoil and recovery.

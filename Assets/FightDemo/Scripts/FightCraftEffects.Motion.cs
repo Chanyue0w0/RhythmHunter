@@ -26,19 +26,22 @@ namespace RhythmHunter.FightDemo
         {
             for (int i = bursts.Count - 1; i >= 0; i--)
                 if (bursts[i].kind == Kind.Strike) bursts.RemoveAt(i);
+            PrepareHammer();
             BeginStrike(actor);
             bursts.Add(new Burst { kind = Kind.Strike, end = Body(receiver) });
         }
-        internal const float HammerContact = .28f;
         const float HammerFadeEnd = .85f;
         const float HammerEnd = 1f;
-        public void Hammer(FightUnitSlot target)
+        void PrepareHammer()
         {
             if (!hammer)
             {
                 var texture = Resources.Load<Texture2D>("ForgeHammerV4");
                 if (texture) hammer = Make(texture, texture.width / 4.2f, 382f / 1536);
             }
+        }
+        public void Hammer(FightUnitSlot target)
+        {
             var foot = target.ActorInstance ? target.ActorInstance.transform.Find("FootAnchor") : null;
             bursts.Add(new Burst { kind = Kind.Hammer, point = foot ? foot.position : target.transform.position });
         }
@@ -54,7 +57,7 @@ namespace RhythmHunter.FightDemo
             {
                 var b = bursts[i];
                 b.time += beats;
-                if (b.kind == Kind.Hammer && !b.impactShown) continue;
+                if ((b.kind == Kind.Hammer || b.kind == Kind.Strike) && !b.impactShown) continue;
                 if (b.time >= (b.kind == Kind.Hammer ? HammerEnd : 1f))
                 {
                     if (b.kind == Kind.Strike) EndStrike();
@@ -139,11 +142,16 @@ namespace RhythmHunter.FightDemo
                 if (b.kind == Kind.Hammer)
                 {
                     // Keep one impact frame even if a slow frame skipped the flash.
-                    bool firstHit = !b.impactShown && b.time >= HammerContact;
-                    Drop(b.point, firstHit ? HammerContact + .035f : b.time);
+                    HammerImpact(b.point, b.impactShown ? Mathf.Max(.035f,b.time) : .035f);
+                    b.impactShown = true;
+                }
+                else if (b.kind == Kind.Strike)
+                {
+                    // Show the exact contact pose once, even when a frame crosses the spark burst.
+                    bool firstHit = !b.impactShown && b.time >= Contact;
+                    Smith(b, firstHit ? Contact : b.time);
                     if (firstHit) b.impactShown = true;
                 }
-                else if (b.kind == Kind.Strike) Smith(b);
                 else
                 {
                     float t = b.time;
@@ -169,34 +177,28 @@ namespace RhythmHunter.FightDemo
             }
         }
 
-        // One beat clock for the accelerating head, contact flash and ground shock.
-        void Drop(Vector3 foot, float time)
+        // Start at the floor. Only the fading streaks above the head imply a fall.
+        void HammerImpact(Vector3 foot, float h)
         {
-            float h = time - HammerContact;
-            float appear = Mathf.Clamp01(time / .07f);
-            float fall = Mathf.Pow(Mathf.InverseLerp(.04f, HammerContact, time), 2.35f);
-            float trail = Mathf.Sqrt(fall) * (1 - Mathf.Clamp01(h / .065f));
-            Vector3 p = At(foot, -.32f*(1-fall), 3.65f-2.73f*fall);
-            if (hammer && time < HammerFadeEnd)
+            Vector3 p = At(foot,0,.92f);
+            if (hammer && h < HammerFadeEnd)
             {
-                float scale = .79f + .21f*appear;
-                float angle = -25*(1-fall);
-                float alpha = (.32f + .68f*appear)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,HammerFadeEnd-HammerContact,h)));
-                if (trail > .03f)
+                float alpha = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,HammerFadeEnd,h));
+                float trail = 1-Mathf.InverseLerp(.035f,.17f,h);
+                if (trail > 0)
                 {
-                    Stamp(At(p,0,.68f*trail),new Color(1,.69f,.23f,.29f*trail),scale,scale,angle,hammer,108);
+                    Stamp(At(p,0,.88f*trail),new Color(1,.69f,.23f,.21f*trail),1,1,0,hammer,108);
                     for (int i=0; i<12; i++)
                     {
-                        float len = (.6f+trail*1.85f)*(.8f+.22f*Mathf.Sin(i*4));
+                        float len = (.6f+trail*2.45f)*(.8f+.22f*Mathf.Sin(i*4));
                         Color tint = i%3 == 0 ? Color.white : Gold;
                         tint.a = .86f*trail;
                         Stamp(At(p,(i-5.5f)*.145f,.26f+len*.5f),tint,i%3==0 ? .055f : .032f,len);
                     }
                 }
-                Stamp(p,new Color(1,1,1,alpha),scale,scale,angle,hammer,110);
+                Stamp(p,new Color(1,1,1,alpha),1,1,0,hammer,110);
             }
-            if (h < 0) return;
-            float t = Mathf.Clamp01(h/(HammerEnd-HammerContact));
+            float t = Mathf.Clamp01(h/HammerEnd);
             float wave = Mathf.Clamp01(h/.42f);
             float spread = 1-(1-wave)*(1-wave);
             float flash = Mathf.Clamp01(1-h/.15f);
