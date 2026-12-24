@@ -38,10 +38,70 @@ namespace RhythmHunter.FightDemo
             return "接力之舞";
         }
 
+        FightUnitSlot lancer;
+        long spearReadyAt, spearEnd, lastThrust;
+        public int LanceCounters { get; private set; }
+        public bool LanceReady => SpearStatus(NormalBattleBeatCount) > 0;
+
+        int SpearStatus(long tick)
+        {
+            if (!lancer) return 0;
+            if (tick < spearReadyAt) return (int)(tick - spearReadyAt);
+            return spearEnd == 0 ? 7 : (int)System.Math.Max(0,spearEnd-tick);
+        }
+
+        string ReadySpear(FightUnitSlot actor,long beat,bool repeat)
+        {
+            long tick = NormalBattleBeatCount + System.Math.Max(0,beat-latestCombatBeat);
+            int status = SpearStatus(tick);
+            if (status < 0) return "聖槍準備中";
+            if (status == 0)
+            {
+                lancer = actor;
+                spearReadyAt = tick + 2;
+                spearEnd = 0;
+                HeroMotion(actor,false);
+                HeroSound(actor,"Paladin_SheildCall",.52f);
+                Crafts.ExtraBurst(actor,actor,false);
+                return "聖槍準備";
+            }
+            SpearHit(false,repeat);
+            return "聖槍突刺";
+        }
+
+        void OnSpearBlock(long beat)
+        {
+            if (!LanceReady || lastThrust == beat || !IsCurrentHero(rosterVersion,lancer)) return;
+            lastThrust = beat;
+            if (spearEnd == 0) spearEnd = NormalBattleBeatCount + 6;
+            SpearHit(true,false);
+        }
+
+        void SpearHit(bool counter,bool repeat)
+        {
+            var target = FindFrontLivingEnemy();
+            if (!target || WaveTransitionActive) return;
+            var actor = lancer;
+            int version = rosterVersion;
+            int damage = counter ? 3 : 2 + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
+            if (!counter && !repeat) TriggerAimedFollowUp(actor);
+            HeroMotion(actor,true);
+            HeroSound(actor,"Warrior_SlashHit_S3",counter ? .63f : .46f);
+            ScheduleNormalImpact(actor,target,() =>
+            {
+                if (counter) LanceCounters++;
+                Crafts.ExtraBurst(actor,target,true);
+                ApplyHeroDamage(version,actor,target,damage,false);
+            });
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
+            lancer = null;
+            lastThrust = -1;
+            LanceCounters = 0;
             dancer = null;
             RelayBonus = 0;
             craftEffects?.SetRelay(null,0);

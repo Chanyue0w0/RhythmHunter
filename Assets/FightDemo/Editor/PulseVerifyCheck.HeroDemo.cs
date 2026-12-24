@@ -34,6 +34,7 @@ namespace RhythmHunter.FightDemoEditor
             "07" => new[] { "LongswordWarrior", "SkeletonGunner", "Bard" },
             "08" => new[] { "Windblade", "SkeletonGunner", "Bard" },
             "09" => new[] { "Windblade", "Dancer", "Bard" },
+            "10" => new[] { "Lancer", "Windblade", "Alchemist" },
             _ => null
         };
 
@@ -145,7 +146,7 @@ namespace RhythmHunter.FightDemoEditor
                     demoFollowUps = 0;
                     f.AimedFollowUpHit += (actor, target, frame) => demoFollowUps++;
                 }
-                if (demoId == "08")
+                if (demoId == "08" || demoId == "10")
                 {
                     Require(f.WindCounters == 0 && !f.TailwindActive, "Windblade effects leaked");
                     demoBlocks = f.BlockedAttackCount;
@@ -181,6 +182,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "07": VerifyBard(f, (int)t); break;
                 case "08": VerifyWindblade(f, (int)t); break;
                 case "09": VerifyDancer(f, (int)t); break;
+                case "10": VerifyLancer(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
         }
@@ -208,6 +210,47 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyLancer(FightCombatController f, int t)
+        {
+            // Prep on 0 and 12. The first actual blocks on 4 and 15 start
+            // windows [4,10) and [15,21). Thrusts and later blocks cannot extend them.
+            bool ready = t >= 2 && t < 10 || t >= 14 && t < 21;
+            double damage = enemy.PracticeDamage - damageBefore;
+            int blocks = f.BlockedAttackCount - demoBlocks;
+            Require(f.PartyHp == demoStartHp && f.LanceReady == ready,
+                $"Lancer beat {t}: HP={f.PartyHp} ready={f.LanceReady}/{ready}");
+            void Check(int guards, int counters, int total) =>
+                Require(blocks == guards && f.WindCounters == guards && f.LanceCounters == counters && damage == total,
+                    $"Lancer beat {t}: guards={blocks} blade={f.WindCounters} lance={f.LanceCounters} damage={damage}/{total}");
+            switch (t)
+            {
+                case 2: Check(0, 0, 0); break;
+                case 4: Check(0, 0, 2); break;
+                case 6: Check(1, 1, 8); break;
+                case 8: Check(2, 2, 12); break;
+                case 12: Check(4, 3, 19); break;
+                case 15: Check(5, 3, 22); break;
+                case 18: Check(7, 5, 32); break;
+                case 21: Check(8, 6, 38); break;
+                case 24:
+                    Check(9, 6, 39);
+                    FinishHeroDemo(t, $"damage={damage}, blocks={blocks}, lance={f.LanceCounters}, blade={f.WindCounters}");
+                    return;
+            }
+            switch (t)
+            {
+                case 0: case 1: case 2: case 5: case 8: case 12: case 14: case 17: case 20:
+                    Call(f, Command.Front);
+                    break;
+                case 3: Call(f, Command.Middle); break; // Guard without a hit.
+                case 4: case 6: case 9: case 10: case 13: case 15: case 16: case 19: case 22:
+                    Call(f, Command.Middle);
+                    DemoIncomingHit(f);
+                    break;
+                case 7: case 18: Call(f, Command.Back); break;
+            }
         }
 
         static void VerifyDancer(FightCombatController f, int t)

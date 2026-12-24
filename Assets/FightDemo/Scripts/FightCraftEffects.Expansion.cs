@@ -58,6 +58,68 @@ namespace RhythmHunter.FightDemo
             Stamp(p, aura, size*2, size*2, sprite:glow, order:119);
             Stamp(p, Color.white, size, size, sprite:RelayRing(relayBonus), order:120);
         }
+
+        FightUnitSlot lancer;
+        int lanceStatus;
+        readonly Sprite[] lanceIcons = new Sprite[10];
+        public void SetLance(FightUnitSlot actor, int status)
+        {
+            lanceStatus = Mathf.Clamp(status, -2, 7);
+            lancer = lanceStatus == 0 ? null : actor;
+        }
+
+        Sprite LanceIcon(int status)
+        {
+            int index = status + 2;
+            if (lanceIcons[index]) return lanceIcons[index];
+            var t = Canvas(17);
+            Color metal = status < 0 ? new Color32(150, 168, 198, 255) : Gold;
+            Color gleam = status < 0 ? new Color32(209, 222, 231, 255) : new Color(1, .97f, .69f);
+            // White star for indefinite readiness, otherwise beats remaining.
+            string glyph = Mathf.Abs(status) switch
+            {
+                1 => "010110010010111", 2 => "111001111100111",
+                3 => "111001111001111", 4 => "101101111001001",
+                5 => "111100111001111", 6 => "111100111101111",
+                _ => "010010111010010"
+            };
+            for (int pass = 1; pass >= 0; pass--)
+            {
+                void Pixel(int x, int y, Color c)
+                {
+                    for (int dx = -pass; dx <= pass; dx++)
+                        for (int dy = -pass; dy <= pass; dy++)
+                            t.SetPixel(x+dx, y+dy, pass == 1 ? Ink : c);
+                }
+                for (int y = 1; y <= 15; y++)
+                {
+                    int half = y == 7 ? 4 : y >= 9 ? Mathf.Min(2, (16-y)/2) : 0;
+                    for (int x = -half; x <= half; x++)
+                        Pixel(6+x, y, x == 0 && y >= 8 ? gleam : metal);
+                }
+                Pixel(3, 8, metal);
+                Pixel(9, 8, metal);
+                Pixel(6, 7, new Color32(104, 208, 255, 255));
+                for (int i = 0; i < glyph.Length; i++)
+                    if (glyph[i] == '1') Pixel(12+i%3, 8-i/3, status == 7 ? gleam : Color.white);
+            }
+            t.Apply(false, true);
+            return lanceIcons[index] = Make(t, 17);
+        }
+
+        void DrawLance()
+        {
+            if (!lancer || !lancer.HasCharacter || !lancer.HeadAnchor || lanceStatus == 0) return;
+            float pulse = Mathf.Pow(1 - Mathf.Repeat(phase, 1), 3);
+            var p = At(lancer.HeadAnchor.position, 0, .38f + .06f*pulse);
+            if (lanceStatus > 0)
+            {
+                Color aura = Gold;
+                aura.a = (lanceStatus == 7 ? .3f : .55f) + .28f*pulse;
+                Stamp(At(p, -.05f, .04f), aura, .54f, .64f, sprite:glow, order:119);
+            }
+            Stamp(p, Color.white, .42f, .42f, sprite:LanceIcon(lanceStatus), order:120);
+        }
         public void SetSong(FightUnitSlot unit, int progress, int beats)
         {
             musician = unit; parts = progress; wind = beats;
@@ -82,6 +144,7 @@ namespace RhythmHunter.FightDemo
         void DrawExpansion()
         {
             DrawRelay();
+            DrawLance();
             if (musician && musician.HeadAnchor)
             {
                 var center = musician.HeadAnchor.position;

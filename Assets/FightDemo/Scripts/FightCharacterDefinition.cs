@@ -30,7 +30,8 @@ namespace RhythmHunter.FightDemo
             ResonanceMonk,
             ResonanceBard,
             Windblade,
-            Dancer
+            Dancer,
+            Lancer
         }
 
         [SerializeField] Sprite[] expansionEffects;
