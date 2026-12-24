@@ -189,11 +189,38 @@ namespace RhythmHunter.FightDemo
                 if (unit && unit.HasCharacter) Crafts.ExtraBurst(cleric,unit,true);
         }
 
+        FightUnitSlot previousCall, penultimateCall;
+        bool replyReady;
+        public int ReplyHits { get; private set; }
+
+        string Duel(FightUnitSlot actor,bool repeat)
+        {
+            var target = FindFrontLivingEnemy();
+            if (!target || WaveTransitionActive) return "雙劍待命";
+            bool reply = replyReady && !repeat;
+            replyReady = false;
+            HeroMotion(actor,reply);
+            HeroSound(actor,reply ? "Warrior_SlashHit_S2_B" : "Warrior_SlashHit_B",.6f);
+            int damage = (reply ? 5 : 2) + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
+            if (!repeat) TriggerAimedFollowUp(actor);
+            int version = rosterVersion;
+            ScheduleNormalImpact(actor,target,() =>
+            {
+                if (reply) ReplyHits++;
+                Crafts.ExtraBurst(actor,target,reply);
+                ApplyHeroDamage(version,actor,target,damage,false);
+            });
+            return reply ? "回應斬" : "雙鳴斬";
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
             drumHits.Clear();
+            previousCall = penultimateCall = null;
+            replyReady = false;
+            ReplyHits = 0;
             cleric = null;
             blessingEnd = 0;
             drums.Clear();
@@ -260,6 +287,9 @@ namespace RhythmHunter.FightDemo
 
         void TrackEnsemble(FightUnitSlot actor)
         {
+            replyReady = actor == penultimateCall && previousCall && actor != previousCall;
+            penultimateCall = previousCall;
+            previousCall = actor;
             if (!bard || bard == actor) return;
             if (!partner) partner = actor;
             else if (actor != partner) readyTrio = true;

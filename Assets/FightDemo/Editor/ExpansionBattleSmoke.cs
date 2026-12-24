@@ -17,8 +17,9 @@ namespace RhythmHunter.FightDemoEditor
     // Minotaur,Dwarf,Alchemist MMMFBFFF
     // LongswordWarrior,SkeletonGunner,Bard BMMFF
     // Windblade,SkeletonGunner,Bard BMMFFFFF
-    // Uses the real Chapter 2 Stage 1 enemy, timeline, guard resolution and HP.
-    // Only the perfect input judgement is synthetic. Does not test device latency.
+    // Lancer,Windblade,Drummer FBBBBMBMBMBMFBMB Killer
+    // Killer or Giant skips the first normal goblin in Cave A/B before measurement.
+    // Real enemy AI, timeline and HP. Perfect injected inputs do not test latency.
     [InitializeOnLoad]
     static class ExpansionBattleSmoke
     {
@@ -31,6 +32,9 @@ namespace RhythmHunter.FightDemoEditor
             "ApplyHeroJudgement", BindingFlags.Instance | BindingFlags.NonPublic);
         static string[] teams, ids;
         static string pattern;
+        static string expectedId;
+        static int stageIndex, peakScheduled;
+        static long skipBeat;
         static FightChapterDefinition chapter;
         static FightCombatController previous, fight;
         static FightUnitSlot enemy;
@@ -71,7 +75,7 @@ namespace RhythmHunter.FightDemoEditor
             Require(lines.Length > 0, "No teams requested");
             var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/FightDemo/Scenes/Art2_FightScene.unity");
             Require(scene, "Missing Art2_FightScene");
-            File.WriteAllText(Report, $"Expansion smoke {DateTime.Now:O} | Ch2-1 | {Beats} active beats | perfect judgement injected\n");
+            File.WriteAllText(Report, $"Expansion smoke {DateTime.Now:O} | Ch2 | {Beats} active beats | perfect judgement injected\n");
             SessionState.SetString(Key+".scene", AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene) ?? "");
             SessionState.SetBool(Key+".background", Application.runInBackground);
             SessionState.SetString(Key+".teams", lines);
@@ -113,17 +117,37 @@ namespace RhythmHunter.FightDemoEditor
                 if (!f) return;
                 // A destroyed Unity object compares equal to null during reload.
                 if (ReferenceEquals(previous, null)) { StartTeam(f); return; }
-                if (f == previous || f.GetComponent<FightLevelPlanner>().ActiveStage != chapter.Stages[0]) return;
+                if (f == previous || f.GetComponent<FightLevelPlanner>().ActiveStage != chapter.Stages[stageIndex]) return;
                 if (f.AwaitingBattleStart) { f.TryBeginBattle(); return; }
                 if (fight && (f.BattleEnded || !enemy || enemy.CurrentHp <= 0 || f.WaveTransitionActive)) { Summarize(); return; }
                 if (f.BattleEntranceRunning || f.WaveTransitionActive || !f.BeatClock.HasTimingAnchor ||
                     f.NormalBattleBeatCount < 1 || !f.TryGetMusicBeatPosition(out _)) return;
+                if (!fight && stageIndex != 0)
+                {
+                    if (f.CurrentWave == 1)
+                    {
+                        if (skipBeat < 0)
+                        {
+                            var ng = f.RosterManager.ActiveEnemies.Single(e => e && e.HasCharacter && e.CurrentHp > 0);
+                            Require(ng.CharacterDefinition.CharacterId == "Goblin_Normal" && !ng.IsEndlessDummy, "Unexpected first wave");
+                            Log("Setup only: clearing W1 normal goblin before elite measurement");
+                            ng.TakeDamage(ng.CurrentHp);
+                            Require(ng.CurrentHp <= 0, "Failed to clear W1");
+                        }
+                        skipBeat = f.NormalBattleBeatCount;
+                        return;
+                    }
+                    Require(f.CurrentWave == 2, "Expected W2 elite");
+                    if (f.NormalBattleBeatCount <= skipBeat) return;
+                }
                 if (!fight) Bind(f);
                 long t = f.NormalBattleBeatCount - firstBeat;
                 if (t < issued) return;
                 if (t >= Beats) { Summarize(); return; }
                 if (t > issued) Log($"WARN missed {t-issued} beat(s)");
                 issued = (int)t + 1;
+                peakScheduled = Math.Max(peakScheduled, f.ScheduledEnemyHitCount);
+                Log($"  t={issued} beat={f.BeatClock.LatestBeat.GlobalBeat} scheduled={f.ScheduledEnemyHitCount} rage={f.DrumRageActive} extra={f.DrumStrikes} attacks={attacks} blocks={blocks}");
                 char key = pattern[(int)t % pattern.Length];
                 if (key == '-') return;
                 var cmd = key == 'F' ? Command.Front : key == 'M' ? Command.Middle : Command.Back;
@@ -144,7 +168,13 @@ namespace RhythmHunter.FightDemoEditor
             var row = teams[index].Split(new[]{' ','\t'},StringSplitOptions.RemoveEmptyEntries);
             ids = row[0].Split(',');
             pattern = row.Length > 1 ? row[1].ToUpperInvariant() : "FMB";
-            Require(ids.Length == 3 && ids.Distinct().Count() == 3 && row.Length <= 2 && pattern.All(c => "FMB-".Contains(c)), "Invalid team " + teams[index]);
+            Require(ids.Length == 3 && ids.Distinct().Count() == 3 && row.Length <= 3 && pattern.All(c => "FMB-".Contains(c)), "Invalid team " + teams[index]);
+            stageIndex = row.Length < 3 ? 0 : row[2] == "Killer" ? 2 : row[2] == "Giant" ? 3 : -1;
+            Require(stageIndex >= 0, "Expected Killer or Giant");
+            var stage = chapter.Stages[stageIndex];
+            Require(stage && !stage.Tutorial && !stage.BossStage, "Expected ordinary stage");
+            expectedId = stageIndex == 0 ? "Goblin_Normal" : "Goblin_" + row[2];
+            skipBeat = -1;
             var catalog = Resources.Load<BarHubCatalog>("BarHubCatalog");
             var party = new BarParty(catalog);
             for(int i=0;i<3;i++)
@@ -158,7 +188,7 @@ namespace RhythmHunter.FightDemoEditor
             previous = f;
             var pause = f.GetComponent<FightPauseController>();
             pause.SetPaused(true);
-            if (!pause.TryLoadStage(chapter,0,out string error)) throw new InvalidOperationException(error);
+            if (!pause.TryLoadStage(chapter,stageIndex,out string error)) throw new InvalidOperationException(error);
         }
 
         static void Bind(FightCombatController f)
@@ -166,9 +196,9 @@ namespace RhythmHunter.FightDemoEditor
             var slots = new[]{ f.FrontHero.UnitSlot, f.SecondHero.UnitSlot, f.ThirdHero.UnitSlot };
             Require(slots.Select(h => h.CharacterDefinition.CharacterId).SequenceEqual(ids), "Team mismatch");
             enemy = f.RosterManager.ActiveEnemies.FirstOrDefault(e => e && e.HasCharacter && e.CurrentHp > 0);
-            Require(enemy && !enemy.IsEndlessDummy && enemy.CharacterDefinition.CharacterId=="Goblin_Normal", "Expected normal goblin");
+            Require(enemy && !enemy.IsEndlessDummy && enemy.CharacterDefinition.CharacterId == expectedId, "Expected " + expectedId);
             fight = f;
-            calls = attacks = blocks = hits = issued = 0;
+            calls = attacks = blocks = hits = issued = peakScheduled = 0;
             initialHp = f.PartyHp;
             initialEnemy = enemy.CurrentHp;
             firstBeat = f.NormalBattleBeatCount;
@@ -197,8 +227,10 @@ namespace RhythmHunter.FightDemoEditor
         {
             var damage = initialEnemy - (enemy && enemy.HasCharacter ? enemy.CurrentHp : 0f);
             bool ok = calls > 0 && hits > 0 && damage > 0 && fight.PartyHp > 0;
+            if (stageIndex != 0 && ids.Contains("Drummer"))
+                ok &= fight.DrumStrikes > 0 && blocks > 0;
             if (!ok) failures++;
-            Log($"{(ok?"PASS":"FAIL")} {teams[index]} beats={issued} calls={calls} hits={hits} damage={damage} HP={initialHp}->{fight.PartyHp} attacks={attacks} blocks={blocks} power={fight.InnerPower} trio={fight.TrioHits} encore={fight.EncoreHits} counters={fight.WindCounters}");
+            Log($"{(ok?"PASS":"FAIL")} {teams[index]} beats={issued} calls={calls} hits={hits} damage={damage} HP={initialHp}->{fight.PartyHp} scheduledPeak={peakScheduled} attacks={attacks} blocks={blocks} drum={fight.DrumHits} extra={fight.DrumStrikes} lance={fight.LanceCounters} power={fight.InnerPower} trio={fight.TrioHits} encore={fight.EncoreHits} counters={fight.WindCounters}");
             Detach();
             if (++index == teams.Length) Finish($"{(failures==0?"PASS":"FAIL")} teams={teams.Length} failed={failures}");
             else deadline = EditorApplication.timeSinceStartup + 60;

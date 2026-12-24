@@ -33,7 +33,8 @@ namespace RhythmHunter.FightDemo
             Dancer,
             Lancer,
             Drummer,
-            Cleric
+            Cleric,
+            Duelist
         }
 
         [SerializeField] Sprite[] expansionEffects;

@@ -36,6 +36,7 @@ namespace RhythmHunter.FightDemoEditor
             "09" => new[] { "Windblade", "Dancer", "Bard" },
             "10" => new[] { "Lancer", "Windblade", "Alchemist" },
             "11" => new[] { "Lancer", "Windblade", "Drummer" },
+            "12" => new[] { "Duelist", "Windblade", "Alchemist" },
             "34" => new[] { "Cleric", "Windblade", "Alchemist" },
             _ => null
         };
@@ -204,6 +205,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "09": VerifyDancer(f, (int)t); break;
                 case "10": VerifyLancer(f, (int)t); break;
                 case "11": VerifyDrummer(f, (int)t); break;
+                case "12": VerifyDuelist(f, (int)t); break;
                 case "34": VerifyCleric(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
@@ -232,6 +234,31 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyDuelist(FightCombatController f, int t)
+        {
+            // F = ordinary 2, R = expected reply 5. Both issue the same front call.
+            // Includes chained replies, direct repeats, two different teammates,
+            // empty beats on both sides of a guard, and two calls to the same ally.
+            const string plan = "FMRBR" + "FMBF" + "-M-R" + "MMF" + "BRMRFBR-";
+            string completed = plan.Substring(0, t);
+            int replies = completed.Count(c => c == 'R');
+            int total = 2 * completed.Count(c => c == 'F') + 5 * replies;
+            double damage = enemy.PracticeDamage - damageBefore;
+            Require(f.ReplyHits == replies && damage == total,
+                $"Duelist beat {t}: replies={f.ReplyHits}/{replies}, damage={damage}/{total}");
+            if (t == plan.Length)
+            {
+                FinishHeroDemo(t, $"damage={damage}, replies={f.ReplyHits}, pattern={plan}");
+                return;
+            }
+            switch (plan[t])
+            {
+                case 'F': case 'R': Call(f, Command.Front); break;
+                case 'M': Call(f, Command.Middle); break;
+                case 'B': Call(f, Command.Back); break;
+            }
         }
 
         static void VerifyCleric(FightCombatController f, int t)
