@@ -293,11 +293,56 @@ namespace RhythmHunter.FightDemo
             ApplyHeroDamage(rosterVersion,actor,target,(early ? 3 : 6)+plungeBonus,false);
         }
 
+        struct MeteorCast
+        {
+            public long due;
+            public int damage;
+            public FightUnitSlot owner;
+        }
+        readonly System.Collections.Generic.List<MeteorCast> meteors = new(4);
+        public int MeteorHits { get; private set; }
+
+        string CastMeteor(FightUnitSlot actor,long beat,bool repeat)
+        {
+            if (!FindFrontLivingEnemy() || WaveTransitionActive) return "隕星待命";
+            meteors.Add(new MeteorCast
+            {
+                due = ActionTick(beat) + 3,
+                owner = actor,
+                damage = 5 + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor))
+            });
+            HeroMotion(actor,false);
+            HeroSound(actor,"Rethys_NormalAttack",.5f);
+            if (!repeat) TriggerAimedFollowUp(actor);
+            return "隕星預約";
+        }
+
+        void ResolveMeteors()
+        {
+            while (meteors.Count > 0 && meteors[0].due <= NormalBattleBeatCount)
+            {
+                var cast = meteors[0];
+                meteors.RemoveAt(0);
+                craftEffects?.SetMeteor(null,0,0,null);
+                var actor = cast.owner;
+                var target = FindFrontLivingEnemy();
+                if (!target || battleEnded || WaveTransitionActive || !IsCurrentHero(rosterVersion,actor)) continue;
+                MeteorHits++;
+                HeroMotion(actor,true);
+                HeroSound(actor,"Ranger_FeverBlast_M02",.48f);
+                Crafts.ExtraBurst(actor,target,true);
+                ApplyHeroDamage(rosterVersion,actor,target,cast.damage,false);
+            }
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
             drumHits.Clear();
+            meteors.Clear();
+            MeteorHits = 0;
+            craftEffects?.SetMeteor(null,0,0,null);
             jumper = null;
             craftEffects?.SetJump(null,0);
             Landings = 0;

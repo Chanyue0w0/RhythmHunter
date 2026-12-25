@@ -39,6 +39,7 @@ namespace RhythmHunter.FightDemoEditor
             "12" => new[] { "Duelist", "Windblade", "Alchemist" },
             "14" => new[] { "Echo", "Duelist", "Cleric" },
             "15" => new[] { "Dragoon", "Windblade", "Cleric" },
+            "16" => new[] { "Meteor", "Dragoon", "Cleric" },
             "34" => new[] { "Cleric", "Windblade", "Alchemist" },
             _ => null
         };
@@ -210,6 +211,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "12": VerifyDuelist(f, (int)t); break;
                 case "14": VerifyEcho(f, (int)t); break;
                 case "15": VerifyDragoon(f, (int)t); break;
+                case "16": VerifyMeteor(f, (int)t); break;
                 case "34": VerifyCleric(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
@@ -238,6 +240,30 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyMeteor(FightCombatController f, int t)
+        {
+            // One isolated meteor, two independent three-cast runs, and four
+            // same-beat meteor/plunge impacts. Sample after each normal beat.
+            const string plan = "FB--" + "FFFMB-" + "FMFMB-" + "FFFMB---";
+            int meteors = new[] { 3, 7, 8, 9, 13, 15, 19, 20, 21 }.Count(beat => beat <= t);
+            int plunges = new[] { 9, 13, 15, 21 }.Count(beat => beat <= t);
+            int total = meteors * 5 + plunges * 6;
+            double damage = enemy.PracticeDamage - damageBefore;
+            Require(f.MeteorHits == meteors && f.Landings == plunges && damage == total,
+                $"Meteor beat {t}: hits={f.MeteorHits}/{meteors}, plunges={f.Landings}/{plunges}, damage={damage}/{total}");
+            if (t == plan.Length)
+            {
+                FinishHeroDemo(t, $"damage={damage}, meteors={meteors}, plunges={plunges}, pattern={plan}");
+                return;
+            }
+            switch (plan[t])
+            {
+                case 'F': Call(f, Command.Front); break;
+                case 'M': Call(f, Command.Middle); break;
+                case 'B': Call(f, Command.Back); break;
+            }
         }
 
         static void VerifyDragoon(FightCombatController f, int t)

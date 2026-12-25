@@ -148,6 +148,9 @@ namespace RhythmHunter.FightDemo
             if (battleEnded || BossPhaseTwoActive) craftEffects.Clear();
             else
             {
+                if (meteors.Count > 0)
+                    craftEffects.SetMeteor(meteors[0].owner,meteors.Count,(int)(meteors[0].due-NormalBattleBeatCount),FindFrontLivingEnemy());
+                else craftEffects.SetMeteor(null,0,0,null);
                 craftEffects.SetBlessing(cleric,Blessed ? (int)(blessingEnd-NormalBattleBeatCount) : 0);
                 craftEffects.SetLance(lancer,SpearStatus(NormalBattleBeatCount));
                 craftEffects.SetSong(bard,partner ? readyTrio ? 2 : 1 : 0,

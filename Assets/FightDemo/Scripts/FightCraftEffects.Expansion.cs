@@ -160,6 +160,68 @@ namespace RhythmHunter.FightDemo
                 Stamp(At(p, (i-1.5f)*.09f, -.21f), i < blessingBeats ? Gold : Color.gray, .07f, .04f, order:121);
         }
 
+        FightUnitSlot meteorCaster, meteorTarget;
+        int meteorCount;
+        bool meteorFalling;
+        float meteorAge;
+        Sprite meteorArt;
+
+        public void SetMeteor(FightUnitSlot actor, int count, int nextBeats, FightUnitSlot target)
+        {
+            bool falling = actor && count > 0 && nextBeats == 1;
+            if (!falling || !meteorFalling || actor != meteorCaster) meteorAge = 0;
+            meteorFalling = falling;
+            meteorCount = Mathf.Clamp(count, 0, 3);
+            meteorCaster = meteorCount > 0 ? actor : null;
+            meteorTarget = falling ? target : null;
+        }
+
+        Sprite MeteorArt()
+        {
+            if (meteorArt) return meteorArt;
+            var t = Canvas(15);
+            for (int y = -7; y <= 7; y++)
+                for (int x = -7; x <= 7; x++)
+                {
+                    int r = x*x + y*y;
+                    if (r > 50) continue;
+                    int hot = (x-1)*(x-1) + (y-2)*(y-2);
+                    Color c = r > 38 ? Ink : hot > 32 ? Gold : hot > 22 ? new Color(1,.29f,.1f) :
+                        y > 2 ? new Color(.65f,.2f,.26f) : new Color(.31f,.13f,.26f);
+                    if (r <= 38 && (hot >= 46 || y == Mathf.Abs(x)-3 && x > -3)) c = Color.white;
+                    t.SetPixel(7+x, 7+y, c);
+                }
+            t.Apply(false, true);
+            return meteorArt = Make(t, 15);
+        }
+
+        void DrawMeteor()
+        {
+            if (!meteorCaster || !meteorCaster.HasCharacter || !meteorCaster.HeadAnchor) return;
+            float pulse = Mathf.Pow(1 - Mathf.Repeat(phase, 1), 3);
+            for (int i = 0; i < meteorCount; i++)
+            {
+                var p = At(meteorCaster.HeadAnchor.position, (i-(meteorCount-1)*.5f)*.25f, .4f+.055f*pulse);
+                Stamp(p, Gold, .43f, .43f, sprite:glow, order:119);
+                Stamp(p, Ink, .175f, .175f, 45, order:120);
+                Stamp(p, Gold, .13f, .13f, 45, order:121);
+                Stamp(p, Color.white, .045f, .20f, order:122);
+                Stamp(p, Color.white, .20f, .045f, order:122);
+            }
+            if (!meteorFalling || !meteorTarget || !meteorTarget.HasCharacter || meteorTarget.CurrentHp <= 0) return;
+            float left = 1 - meteorAge * (.45f + .55f*meteorAge);
+            var head = At(Body(meteorTarget), 2.4f*left, 6*left);
+            Stamp(head, new Color(1,.34f,.09f,.8f), 1.6f, 1.6f, sprite:glow, order:112);
+            for (int i = 1; i <= 10; i++)
+            {
+                float size = .56f - .04f*i;
+                var point = At(head, .08f*i, .2f*i);
+                Stamp(point, new Color(1,.21f,.09f,1-i*.085f), size, size, order:113);
+                Stamp(point, new Color(1,.78f,.21f,1-i*.10f), size*.55f, size*.83f, order:114);
+            }
+            Stamp(head, Color.white, .68f, .68f, sprite:MeteorArt(), order:115);
+        }
+
         public void SetSong(FightUnitSlot unit, int progress, int beats)
         {
             musician = unit; parts = progress; wind = beats;
@@ -218,6 +280,7 @@ namespace RhythmHunter.FightDemo
         void AdvanceExpansion(float delta)
         {
             AdvanceJump(delta);
+            if (meteorFalling) meteorAge = Mathf.Clamp01(meteorAge + delta);
             for (int i = extraBursts.Count - 1; i >= 0; i--)
             {
                 var b = extraBursts[i];
@@ -231,6 +294,7 @@ namespace RhythmHunter.FightDemo
             DrawRelay();
             DrawLance();
             DrawBlessing();
+            DrawMeteor();
             if (musician && musician.HeadAnchor)
             {
                 var center = musician.HeadAnchor.position;
