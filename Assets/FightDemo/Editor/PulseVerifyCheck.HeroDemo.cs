@@ -37,6 +37,7 @@ namespace RhythmHunter.FightDemoEditor
             "10" => new[] { "Lancer", "Windblade", "Alchemist" },
             "11" => new[] { "Lancer", "Windblade", "Drummer" },
             "12" => new[] { "Duelist", "Windblade", "Alchemist" },
+            "14" => new[] { "Echo", "Duelist", "Cleric" },
             "34" => new[] { "Cleric", "Windblade", "Alchemist" },
             _ => null
         };
@@ -206,6 +207,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "10": VerifyLancer(f, (int)t); break;
                 case "11": VerifyDrummer(f, (int)t); break;
                 case "12": VerifyDuelist(f, (int)t); break;
+                case "14": VerifyEcho(f, (int)t); break;
                 case "34": VerifyCleric(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
@@ -234,6 +236,32 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyEcho(FightCombatController f, int t)
+        {
+            // M/R both call Duelist (ordinary/reply). R followed immediately by M
+            // must stay ordinary even if an echo landed in between. The blank beat
+            // cancels an echo but preserves Duelist's previous teammate call.
+            const string plan = "MFRMFBMF-RFFMBRFRFRMFBBM";
+            string completed = plan.Substring(0, t);
+            int echoes = new[] { 2, 5, 12, 16, 18, 21 }.Count(beat => beat < t);
+            int replies = completed.Count(c => c == 'R');
+            int total = 2 * (completed.Count(c => c == 'F' || c == 'M') + echoes) + 5 * replies;
+            double damage = enemy.PracticeDamage - damageBefore;
+            Require(f.EchoHits == echoes && f.ReplyHits == replies && damage == total,
+                $"Echo beat {t}: echoes={f.EchoHits}/{echoes}, replies={f.ReplyHits}/{replies}, damage={damage}/{total}");
+            if (t == plan.Length)
+            {
+                FinishHeroDemo(t, $"damage={damage}, echoes={echoes}, replies={replies}, pattern={plan}");
+                return;
+            }
+            switch (plan[t])
+            {
+                case 'F': Call(f, Command.Front); break;
+                case 'M': case 'R': Call(f, Command.Middle); break;
+                case 'B': Call(f, Command.Back); break;
+            }
         }
 
         static void VerifyDuelist(FightCombatController f, int t)

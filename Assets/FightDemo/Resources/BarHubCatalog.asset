@@ -174,6 +174,17 @@ MonoBehaviour:
     scale: 0
     flip: 0
     pivotAtFeet: 0
+  - prefab: {fileID: 5101759564044618693, guid: cadbd89fd0d42fd42ae967c3d2c33941, type: 3}
+    guideIndex: 13
+    introduction: "\u528D\u5323\u8A18\u4E0B\u65AC\u64CA\u7684\u9707\u52D5\u3002\u968A\u53CB\u5FC5\u9808\u5728\u7DCA\u63A5\u7684\u4E0B\u4E00\u62CD\u51FA\u624B\u624D\u80FD\u559A\u9192\u528D\u5F71\u3002"
+    frontPassive: 
+    middlePassive: 
+    backPassive: 
+    idle: []
+    feet: {x: 0, y: 0}
+    scale: 0
+    flip: 0
+    pivotAtFeet: 0
   guests: []
   outline: {fileID: 2100000, guid: cb63bbc9c9180bb4ca60360e62ebd253, type: 2}
   shadow: {fileID: 2100000, guid: fd15e0aabc714c78b06288c1bbd710f8, type: 2}

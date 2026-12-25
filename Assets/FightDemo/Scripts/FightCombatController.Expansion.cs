@@ -213,11 +213,43 @@ namespace RhythmHunter.FightDemo
             return reply ? "回應斬" : "雙鳴斬";
         }
 
+        FightUnitSlot echoOwner;
+        long echoBeat;
+        public int EchoHits { get; private set; }
+
+        void TryEcho(FightUnitSlot next,long beat)
+        {
+            var owner = echoOwner;
+            echoOwner = null;
+            if (!owner || next == owner || beat != echoBeat + 1 || !IsCurrentHero(rosterVersion,owner)) return;
+            EchoStrike(owner,true,false);
+        }
+
+        string EchoStrike(FightUnitSlot actor,bool afterimage,bool repeat)
+        {
+            var target = FindFrontLivingEnemy();
+            if (!target || WaveTransitionActive) return "回聲待命";
+            HeroMotion(actor,afterimage);
+            HeroSound(actor,afterimage ? "Warrior_Swing_C" : "Warrior_SlashHit_C",afterimage ? .4f : .6f);
+            int version = rosterVersion;
+            int damage = afterimage ? 2 : 2 + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
+            if (!afterimage && !repeat) TriggerAimedFollowUp(actor);
+            ScheduleNormalImpact(actor,target,() =>
+            {
+                if (afterimage) EchoHits++;
+                Crafts.ExtraBurst(actor,target,afterimage);
+                ApplyHeroDamage(version,actor,target,damage,false);
+            });
+            return "回聲斬";
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
             drumHits.Clear();
+            echoOwner = null;
+            EchoHits = 0;
             previousCall = penultimateCall = null;
             replyReady = false;
             ReplyHits = 0;
@@ -285,8 +317,14 @@ namespace RhythmHunter.FightDemo
         public int EncoreHits { get; private set; }
         public int TrioHits { get; private set; }
 
-        void TrackEnsemble(FightUnitSlot actor)
+        void TrackEnsemble(FightUnitSlot actor,long beat)
         {
+            TryEcho(actor,beat);
+            if (actor.CharacterDefinition.NormalAbilityType == FightCharacterDefinition.AbilityBehavior.Echo)
+            {
+                echoOwner = actor;
+                echoBeat = beat;
+            }
             replyReady = actor == penultimateCall && previousCall && actor != previousCall;
             penultimateCall = previousCall;
             previousCall = actor;

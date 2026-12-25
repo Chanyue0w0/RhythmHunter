@@ -688,7 +688,7 @@ namespace RhythmHunter.FightDemo
                 return;
             }
             long beat = judgement.NearestBeat.GlobalBeat;
-            if (!skill && !judgement.DuplicateBeat) TrackEnsemble(actor);
+            if (!skill && !judgement.DuplicateBeat) TrackEnsemble(actor,beat);
             string result = skill
                 ? PerformConfiguredAbility(hero, action, behavior, actor.SkillPower, beat)
                 : StartBasicCall(hero, beat, judgement.DeltaMs, judgement.DuplicateBeat);
@@ -765,6 +765,8 @@ namespace RhythmHunter.FightDemo
                 return Bless(actor,globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Duelist)
                 return Duel(actor,swiftRepeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Echo)
+                return EchoStrike(actor,false,swiftRepeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Forge)
                 return Forge(actor, globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.BrewPotion)
