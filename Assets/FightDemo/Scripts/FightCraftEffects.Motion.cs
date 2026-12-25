@@ -96,6 +96,7 @@ namespace RhythmHunter.FightDemo
 
         public void Clear()
         {
+            SetJump(null,0);
             extraBursts.Clear();
             EndStrike();
             bursts.Clear();

@@ -38,6 +38,7 @@ namespace RhythmHunter.FightDemoEditor
             "11" => new[] { "Lancer", "Windblade", "Drummer" },
             "12" => new[] { "Duelist", "Windblade", "Alchemist" },
             "14" => new[] { "Echo", "Duelist", "Cleric" },
+            "15" => new[] { "Dragoon", "Windblade", "Cleric" },
             "34" => new[] { "Cleric", "Windblade", "Alchemist" },
             _ => null
         };
@@ -208,6 +209,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "11": VerifyDrummer(f, (int)t); break;
                 case "12": VerifyDuelist(f, (int)t); break;
                 case "14": VerifyEcho(f, (int)t); break;
+                case "15": VerifyDragoon(f, (int)t); break;
                 case "34": VerifyCleric(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
@@ -236,6 +238,36 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyDragoon(FightCombatController f, int t)
+        {
+            // J/E both call the dragoon. Landing beats 2, 9, 13 and 20
+            // also launch another jump. Guard and bless deal no damage.
+            const string plan = "JMJBMJEJ-JEJMJBBJEJBJM-M";
+            int[] due = { 2, 4, 9, 13, 15, 20, 22 };
+            int full = due.Count(beat => beat < t);
+            int early = new[] { 6, 10, 17 }.Count(beat => beat < t);
+            int total = full * 6 + early * 3;
+            double damage = enemy.PracticeDamage - damageBefore;
+            // A landing can already be resolved by the time the Editor samples this beat.
+            if (!due.Contains(t))
+                Require(f.Landings == full + early && damage == total,
+                    $"Dragoon beat {t}: landings={f.Landings}/{full + early}, damage={damage}/{total}");
+            if (t == plan.Length)
+            {
+                Require(!f.Airborne, "Dragoon still airborne");
+                FinishHeroDemo(t, $"damage={damage}, full={full}, early={early}, pattern={plan}");
+                return;
+            }
+            switch (plan[t])
+            {
+                case 'J': case 'E': Call(f, Command.Front); break;
+                case 'M': Call(f, Command.Middle); break;
+                case 'B': Call(f, Command.Back); break;
+            }
+            bool flying = plan[t] == 'J' || (t > 0 && plan[t - 1] == 'J' && plan[t] != 'E');
+            Require(f.Airborne == flying, $"Dragoon beat {t}: airborne={f.Airborne}/{flying}");
         }
 
         static void VerifyEcho(FightCombatController f, int t)

@@ -35,7 +35,8 @@ namespace RhythmHunter.FightDemo
             Drummer,
             Cleric,
             Duelist,
-            Echo
+            Echo,
+            Dragoon
         }
 
         [SerializeField] Sprite[] expansionEffects;

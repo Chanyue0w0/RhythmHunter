@@ -171,8 +171,53 @@ namespace RhythmHunter.FightDemo
             if (frames == null || frames.Length == 0 || !target) return;
             extraBursts.Add(new Extra { point = Body(target), frames = frames, width = skill ? 3.1f : 1.45f });
         }
+        FightUnitSlot jumper;
+        Transform jumpVisual;
+        Vector3 jumpGround;
+        int jumpRemaining;
+        float jumpPhase;
+
+        public void SetJump(FightUnitSlot actor, int remaining)
+        {
+            var sprite = actor && actor.CombatAnimator ? actor.CombatAnimator.TargetRenderer : null;
+            // Only shift the nested art. Keep the slot, anchors and actor root grounded.
+            var visual = sprite && actor.ActorInstance && sprite.transform != actor.ActorInstance.transform &&
+                sprite.transform.IsChildOf(actor.ActorInstance.transform) ? sprite.transform : null;
+            if (remaining <= 0 || !visual || visual != jumpVisual)
+            {
+                if (jumpVisual) jumpVisual.localPosition = jumpGround;
+                jumper = null;
+                jumpVisual = null;
+                jumpRemaining = 0;
+                if (remaining <= 0 || !visual) return;
+                jumper = actor;
+                jumpVisual = visual;
+                jumpGround = visual.localPosition;
+            }
+            remaining = Mathf.Min(remaining, 2);
+            if (remaining != jumpRemaining) jumpPhase = 0;
+            jumpRemaining = remaining;
+            AdvanceJump(0);
+        }
+
+        void AdvanceJump(float beats)
+        {
+            if (jumpRemaining == 0) return;
+            if (!jumper || !jumper.HasCharacter || !jumpVisual || !jumpVisual.parent ||
+                !jumper.ActorInstance || !jumpVisual.IsChildOf(jumper.ActorInstance.transform))
+            {
+                SetJump(null, 0);
+                return;
+            }
+            jumpPhase = Mathf.Clamp01(jumpPhase + beats);
+            float t = 2 - jumpRemaining + jumpPhase;
+            var up = camera ? camera.transform.up : Vector3.up;
+            jumpVisual.localPosition = jumpGround + jumpVisual.parent.InverseTransformVector(up * (1.25f * t * (2 - t)));
+        }
+
         void AdvanceExpansion(float delta)
         {
+            AdvanceJump(delta);
             for (int i = extraBursts.Count - 1; i >= 0; i--)
             {
                 var b = extraBursts[i];

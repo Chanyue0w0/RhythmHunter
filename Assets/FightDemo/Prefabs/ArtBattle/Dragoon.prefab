@@ -1,0 +1,388 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &823481438640237769
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2231149388811729171}
+  m_Layer: 0
+  m_Name: VFX_ImpactAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2231149388811729171
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 823481438640237769}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: -0.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4204335622044879702}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &870501822862864909
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5126137341312068296}
+  m_Layer: 0
+  m_Name: HeadAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5126137341312068296
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 870501822862864909}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.5, z: -0.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4204335622044879702}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1574828989901532124
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4204335622044879702}
+  - component: {fileID: 5101759564044618693}
+  - component: {fileID: 5469783258685100309}
+  m_Layer: 0
+  m_Name: Dragoon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4204335622044879702
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1574828989901532124}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5023763839694924024}
+  - {fileID: 1354775231306750794}
+  - {fileID: 2231149388811729171}
+  - {fileID: 5126137341312068296}
+  - {fileID: 7433776004175954524}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5101759564044618693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1574828989901532124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db8b55aa206d49278240b6f8048ab59a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightCharacterDefinition
+  enableAimedFollowUp: 0
+  aimedApplication: 0
+  aimedActivation: 0
+  aimedGreenBeats: 4
+  aimedGoldBeats: 8
+  aimedFollowUpDamage: 2
+  aimedPreparationEffect: {fileID: 0}
+  aimedPreparationEffectLifetime: 0.5
+  aimedGoldProjectile: {fileID: 0}
+  aimedTargetEffect: {fileID: 0}
+  basicBreakPower: 0
+  skillBreakPower: 0
+  bossPattern:
+    enabled: 0
+    superArmor: 1
+    neutralBeats: 4
+    armorBeats: 4
+    chargeBeats: 4
+    vulnerableBeats: 4
+    rageWindupBeats: 2
+    rageAttackBeats: 6
+    rageAttackInterval: 2
+    breakBeats: 4
+    breakThreshold: 3
+    armorReduction: 1
+    vulnerableBonus: 1
+    chargeDamage: 4
+    rageFinisherDamage: 6
+    successfulGuardBreakPower: 1
+  enemyAbilities: []
+  disableNormalHitReaction: 0
+  hitReactionCooldownBeats: 2
+  protectBossPhaseOne: 0
+  tiredIdleAnimationName: Idle_Tired
+  enableUnusedGuardSlime: 0
+  slimeAttackReduction: 1
+  slimeAttackReductionBeats: 8
+  slimeMinimumAttackDamage: 0
+  retaliationProjectileScale: 0.75
+  retaliationFloorOpacity: 0.5
+  retaliationFloorOffset: {x: 0, y: 0.025, z: -0.1}
+  feverMagicAura: {fileID: 0}
+  feverEnergyStrike: {fileID: 0}
+  feverBlueExplosion: {fileID: 0}
+  teamQteMode: 0
+  qteFailureDamageMultiplier: 0.5
+  qteFailureAppliesStatus: 1
+  rapidQteIntervalBeats: 1
+  qteProjectilePrefab: {fileID: 0}
+  qteProjectileFlightBeats: 0.35
+  qteProjectileArcHeight: 1.2
+  qteImpactEffectPrefab: {fileID: 0}
+  qteImpactEffectLifetime: 1.5
+  slimeFloorPrefab: {fileID: 0}
+  slimeFloorOffset: {x: 0, y: 0, z: -0.1}
+  enableSwordCharge: 0
+  swordHitsPerStage: 1
+  swordFullChargeBeats: 5
+  swordChargedDamage: 4
+  swordDelayedDamage: 2
+  swordDelayedHitBeats: 0.5
+  swordChargedSlashEffect: {fileID: 0}
+  swordChargedOnHitEffect: {fileID: 0}
+  swordDelayedOnHitEffect: {fileID: 0}
+  swordChargeAura: {fileID: 0}
+  expansionEffects:
+  - {fileID: 21300000, guid: 6a3d82f4c13a19b4988c823f4e12bffd, type: 3}
+  - {fileID: 21300000, guid: 7f559560f54615b4dbaedc36f53e9064, type: 3}
+  - {fileID: 21300000, guid: 165b4e5d1bf5f594a935b330d1d64082, type: 3}
+  - {fileID: 21300000, guid: 8ed2557ed1ba32b42912308b11022848, type: 3}
+  enemyCanAttack: 1
+  characterId: Dragoon
+  displayName: "\u8108\u885D\u9F8D\u9A0E\u58EB"
+  team: 1
+  role: 3
+  maxHp: 4
+  defense: 2
+  frontlineDefenseBonus: 0
+  basicAbilityName: "\u8108\u885D\u8E8D\u5347"
+  normalAbilityBehavior: 24
+  forgeIcon: {fileID: 0}
+  normalAbilityPower: 3
+  consecutiveInputBeats: 3
+  basicGuardBeats: 1
+  guardProjectilePrefab: {fileID: 0}
+  guardProjectileFlightBeats: 0.1
+  guardProjectileFadeBeats: 0.4
+  guardEffectDelayAfterImpactBeats: 0.1
+  guardProjectileFinalScale: {x: 1.5, y: 1.5, z: 1.5}
+  guardProjectileSpawnOffset: {x: 0, y: 0, z: 0}
+  guardProjectileTargetAnchor: 0
+  guardProjectileTargetPath: 
+  guardProjectileTargetOffset: {x: 0, y: 0, z: 0}
+  basicInterruptsEnemy: 0
+  successfulInterruptDamageBonus: 0
+  attackPower: 2
+  teamSkillManaCost: 20
+  teamSkillPerformanceBeats: 2
+  teamSkillEffectBeatOffset: 1
+  skillName: Not Configured
+  skillBehavior: 5
+  skillPower: 1
+  conditionalSkillPower: 0
+  basicArmorRecovery: 0
+  basicArmorRecoveryAmount: 2
+  teamSkillArmorRecovery: 0
+  teamSkillArmorRecoveryAmount: 2
+  basicAppliesBleeding: 0
+  bleedDamage: 1
+  bleedBeats: 4
+  fragmentDamage: 2
+  fragmentBeats: 4
+  fragmentDetonationDelayBeats: 0.5
+  fragmentExplosionEffectPrefab: {fileID: 0}
+  fragmentExplosionLifetime: 0
+  stunBeats: 4
+  statusSkillTargetLimit: 3
+  crowdControlImmune: 0
+  enemyAttackUsesEffectFrames: 0
+  attackWindupBeats: 0
+  attackInterruptible: 1
+  normalAbilityEffectPrefab: {fileID: 0}
+  useFallbackAbilityEffects: 0
+  skillEffectPrefab: {fileID: 0}
+  abilityEffectLifetime: 1.5
+  castEffectAnchor: {fileID: 1354775231306750794}
+  impactEffectAnchor: {fileID: 2231149388811729171}
+  headAnchor: {fileID: 5126137341312068296}
+  attackIntervalBeats: 4
+  maxMana: 3
+  ignoreFloorOcclusion: 0
+  accentColor: {r: 0.72, g: 0.3, b: 0.88, a: 1}
+--- !u!114 &5469783258685100309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1574828989901532124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15665b9a24cd6be479e9427c71bd56f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.Art2.Art2CharacterShadowSettings
+  showShadow: 1
+  size: {x: 1.25, y: 1}
+  groundOffset: {x: 0, y: 0}
+  followsLight: 1
+  projectionHeight: 0.25
+  maxLightOffset: 0.45
+--- !u!1 &2693978973999741462
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7433776004175954524}
+  m_Layer: 0
+  m_Name: FootAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7433776004175954524
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2693978973999741462}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4204335622044879702}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8371202048280760596
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1354775231306750794}
+  m_Layer: 0
+  m_Name: VFX_CastAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1354775231306750794
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8371202048280760596}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: -0.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4204335622044879702}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1417445498100633887
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4204335622044879702}
+    m_Modifications:
+    - target: {fileID: 2574302599794239125, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_Name
+      value: Dragoon_Visual
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+--- !u!4 &5023763839694924024 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6204897831710636519, guid: 3c69a001bf1689341baad66f5b20341a, type: 3}
+  m_PrefabInstance: {fileID: 1417445498100633887}
+  m_PrefabAsset: {fileID: 0}

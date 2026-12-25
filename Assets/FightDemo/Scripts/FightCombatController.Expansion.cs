@@ -243,11 +243,64 @@ namespace RhythmHunter.FightDemo
             return "回聲斬";
         }
 
+        FightUnitSlot jumper;
+        long landAt;
+        int plungeBonus;
+        public bool Airborne => jumper;
+        public int Landings { get; private set; }
+
+        long ActionTick(long beat) => NormalBattleBeatCount + (beat > latestCombatBeat ? 1 : 0);
+
+        string Leap(FightUnitSlot actor,long beat,bool repeat)
+        {
+            if (repeat) return "躍升中";
+            long tick = ActionTick(beat);
+            if (jumper)
+            {
+                bool early = tick < landAt;
+                Land(early);
+                if (early) return "緊急落地";
+            }
+            if (!FindFrontLivingEnemy() || WaveTransitionActive) return "躍升待命";
+            jumper = actor;
+            landAt = tick + 2;
+            plungeBonus = SpendForge(actor) + TakeRelay(actor);
+            TriggerAimedFollowUp(actor);
+            HeroMotion(actor,false);
+            HeroSound(actor,"Warrior_Swing",.54f);
+            Crafts.SetJump(actor,2);
+            return "脈衝躍升";
+        }
+
+        void AdvanceJump()
+        {
+            if (!jumper) return;
+            if (landAt <= NormalBattleBeatCount) Land(false);
+            else Crafts.SetJump(jumper,(int)(landAt-NormalBattleBeatCount));
+        }
+
+        void Land(bool early)
+        {
+            var actor = jumper;
+            jumper = null;
+            Crafts.SetJump(null,0);
+            var target = FindFrontLivingEnemy();
+            if (!target || WaveTransitionActive || !IsCurrentHero(rosterVersion,actor)) return;
+            HeroMotion(actor,true);
+            HeroSound(actor,"Dwarf_HolyHammer_SH03",early ? .5f : .75f);
+            Crafts.ExtraBurst(actor,target,!early);
+            Landings++;
+            ApplyHeroDamage(rosterVersion,actor,target,(early ? 3 : 6)+plungeBonus,false);
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
             drumHits.Clear();
+            jumper = null;
+            craftEffects?.SetJump(null,0);
+            Landings = 0;
             echoOwner = null;
             EchoHits = 0;
             previousCall = penultimateCall = null;
