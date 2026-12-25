@@ -147,7 +147,7 @@ namespace RhythmHunter.FightDemoEditor
                 if (t > issued) Log($"WARN missed {t-issued} beat(s)");
                 issued = (int)t + 1;
                 peakScheduled = Math.Max(peakScheduled, f.ScheduledEnemyHitCount);
-                Log($"  t={issued} beat={f.BeatClock.LatestBeat.GlobalBeat} scheduled={f.ScheduledEnemyHitCount} rage={f.DrumRageActive} extra={f.DrumStrikes} attacks={attacks} blocks={blocks}");
+                Log($"  t={issued} beat={f.BeatClock.LatestBeat.GlobalBeat} scheduled={f.ScheduledEnemyHitCount} rage={f.DrumRageActive} extra={f.DrumStrikes} shift={f.TimeShifts} ready={f.LanceReady} potion={f.PotionAge} attacks={attacks} blocks={blocks}");
                 char key = pattern[(int)t % pattern.Length];
                 if (key == '-') return;
                 var cmd = key == 'F' ? Command.Front : key == 'M' ? Command.Middle : Command.Back;
@@ -229,6 +229,8 @@ namespace RhythmHunter.FightDemoEditor
             bool ok = calls > 0 && hits > 0 && damage > 0 && fight.PartyHp > 0;
             if (stageIndex != 0 && ids.Contains("Drummer"))
                 ok &= fight.DrumStrikes > 0 && blocks > 0;
+            if (teams[index] == "Chrono,Lancer,Alchemist MFMBFFFFMMMMMMMM")
+                ok &= fight.TimeShifts == 5 && fight.PotionRefined && fight.LanceReady;
             if (!ok) failures++;
             Log($"{(ok?"PASS":"FAIL")} {teams[index]} beats={issued} calls={calls} hits={hits} damage={damage} HP={initialHp}->{fight.PartyHp} scheduledPeak={peakScheduled} attacks={attacks} blocks={blocks} drum={fight.DrumHits} extra={fight.DrumStrikes} lance={fight.LanceCounters} power={fight.InnerPower} trio={fight.TrioHits} encore={fight.EncoreHits} counters={fight.WindCounters}");
             Detach();

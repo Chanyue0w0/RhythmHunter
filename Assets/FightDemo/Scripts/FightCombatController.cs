@@ -771,6 +771,8 @@ namespace RhythmHunter.FightDemo
                 return Leap(actor,globalBeat,swiftRepeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Meteor)
                 return CastMeteor(actor,globalBeat,swiftRepeat);
+            if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Chrono)
+                return WindClock(actor,swiftRepeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.Forge)
                 return Forge(actor, globalBeat);
             if (!skill && behavior == FightCharacterDefinition.AbilityBehavior.BrewPotion)

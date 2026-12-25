@@ -335,11 +335,59 @@ namespace RhythmHunter.FightDemo
             }
         }
 
+        FightUnitSlot clockTarget;
+        public int TimeShifts { get; private set; }
+
+        bool Accelerate(FightUnitSlot ally)
+        {
+            if (!ally || !IsCurrentHero(rosterVersion,ally)) return false;
+            if (ally == jumper)
+            {
+                plungeBonus += 2;
+                Land(false);
+                return true;
+            }
+            // One call advances only the oldest pending cast. Later reservations keep their timing.
+            if (meteors.Count > 0 && meteors[0].owner == ally)
+            {
+                var cast = meteors[0];
+                cast.due -= 2;
+                cast.damage += 2;
+                meteors[0] = cast;
+                ResolveMeteors();
+                return true;
+            }
+            if (ally == lancer && SpearStatus(NormalBattleBeatCount) < 0)
+            {
+                spearReadyAt = NormalBattleBeatCount;
+                return true;
+            }
+            if (ally == brewer && !PotionRefined)
+            {
+                AddPotionProgress(2);
+                return true;
+            }
+            return false;
+        }
+
+        string WindClock(FightUnitSlot actor,bool repeat)
+        {
+            var ally = clockTarget;
+            bool shifted = !repeat && Accelerate(ally);
+            if (shifted) TimeShifts++;
+            HeroMotion(actor,shifted);
+            HeroSound(actor,"Ranger_Spin_A04",shifted ? .65f : .32f);
+            Crafts.ExtraBurst(actor,shifted ? ally : actor,shifted);
+            return shifted ? "發條加速" : "沒有可加速的等待";
+        }
+
         public int InnerPower { get; private set; }
         const int MonkLimit = 3;
         void ResetExpansion()
         {
             drumHits.Clear();
+            clockTarget = null;
+            TimeShifts = 0;
             meteors.Clear();
             MeteorHits = 0;
             craftEffects?.SetMeteor(null,0,0,null);
@@ -417,6 +465,8 @@ namespace RhythmHunter.FightDemo
 
         void TrackEnsemble(FightUnitSlot actor,long beat)
         {
+            if (actor.CharacterDefinition.NormalAbilityType != FightCharacterDefinition.AbilityBehavior.Chrono)
+                clockTarget = actor;
             TryEcho(actor,beat);
             if (actor.CharacterDefinition.NormalAbilityType == FightCharacterDefinition.AbilityBehavior.Echo)
             {

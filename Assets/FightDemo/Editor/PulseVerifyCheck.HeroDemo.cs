@@ -40,6 +40,7 @@ namespace RhythmHunter.FightDemoEditor
             "14" => new[] { "Echo", "Duelist", "Cleric" },
             "15" => new[] { "Dragoon", "Windblade", "Cleric" },
             "16" => new[] { "Meteor", "Dragoon", "Cleric" },
+            "30" => new[] { "Chrono", "Meteor", "Dragoon" },
             "34" => new[] { "Cleric", "Windblade", "Alchemist" },
             _ => null
         };
@@ -212,6 +213,7 @@ namespace RhythmHunter.FightDemoEditor
                 case "14": VerifyEcho(f, (int)t); break;
                 case "15": VerifyDragoon(f, (int)t); break;
                 case "16": VerifyMeteor(f, (int)t); break;
+                case "30": VerifyChrono(f, (int)t); break;
                 case "34": VerifyCleric(f, (int)t); break;
                 default: throw new InvalidOperationException("Missing demo " + demoId);
             }
@@ -240,6 +242,33 @@ namespace RhythmHunter.FightDemoEditor
             hitType.GetField("timeline").SetValue(hit, b.TimelinePositionMs);
             hitType.GetField("bar").SetValue(hit, b.Bar);
             queue.Add(hit);
+        }
+
+        static void VerifyChrono(FightCombatController f, int t)
+        {
+            // F accelerates one pending action. Test no target, exhausted target,
+            // two queued meteors, switching targets, and a natural landing plus
+            // accelerated meteor on the same beat. The last pair of meteors uses
+            // only one acceleration, so the newer one must still land on beat 21.
+            const string plan = "FMFBFF" + "MMFF" + "MBFF" + "BMF" + "MMF--" + "BF";
+            if (t < plan.Length)
+            {
+                switch (plan[t])
+                {
+                    case 'F': Call(f, Command.Front); break;
+                    case 'M': Call(f, Command.Middle); break;
+                    case 'B': Call(f, Command.Back); break;
+                }
+            }
+            int shifts = new[] { 2, 4, 8, 9, 12, 16, 19, 23 }.Count(beat => beat <= t);
+            int meteors = new[] { 2, 8, 9, 13, 16, 19, 21 }.Count(beat => beat <= t);
+            int plunges = new[] { 4, 12, 16, 23 }.Count(beat => beat <= t);
+            double damage = enemy.PracticeDamage - damageBefore;
+            int total = meteors * 5 + plunges * 6 + shifts * 2;
+            Require(f.TimeShifts == shifts && f.MeteorHits == meteors && f.Landings == plunges && damage == total,
+                $"Chrono beat {t}: shifts={f.TimeShifts}/{shifts}, meteors={f.MeteorHits}/{meteors}, plunges={f.Landings}/{plunges}, damage={damage}/{total}");
+            if (t == plan.Length)
+                FinishHeroDemo(t, $"damage={damage}, shifts={shifts}, meteors={meteors}, plunges={plunges}, pattern={plan}");
         }
 
         static void VerifyMeteor(FightCombatController f, int t)
