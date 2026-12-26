@@ -14,7 +14,7 @@ namespace RhythmHunter.FightDemo
             int amount = RelayBonus;
             RelayBonus = 0;
             craftEffects?.SetRelay(null,0);
-            HeroSound(actor,"Ranger_Spin_A04",.35f);
+            HeroSound(actor,"Dancer_Relay",.35f);
             return amount;
         }
 
@@ -26,7 +26,7 @@ namespace RhythmHunter.FightDemo
             RelayBonus = TailwindActive ? 2 : 1;
             Crafts.SetRelay(actor,RelayBonus);
             HeroMotion(actor,TailwindActive);
-            HeroSound(actor,"Warrior_Swing_B",.52f);
+            HeroSound(actor,"Dancer_Ring",.52f);
             if (!repeat) TriggerAimedFollowUp(actor);
             int version = rosterVersion, damage = (TailwindActive ? 3 : 1) + SpendForge(actor);
             bool wind = TailwindActive;
@@ -61,7 +61,7 @@ namespace RhythmHunter.FightDemo
                 spearReadyAt = tick + 2;
                 spearEnd = 0;
                 HeroMotion(actor,false);
-                HeroSound(actor,"Paladin_SheildCall",.52f);
+                HeroSound(actor,"Lancer_Ready",.52f);
                 Crafts.ExtraBurst(actor,actor,false);
                 return "聖槍準備";
             }
@@ -86,7 +86,7 @@ namespace RhythmHunter.FightDemo
             int damage = counter ? 3 : 2 + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
             if (!counter && !repeat) TriggerAimedFollowUp(actor);
             HeroMotion(actor,true);
-            HeroSound(actor,"Warrior_SlashHit_S3",counter ? .63f : .46f);
+            HeroSound(actor,counter ? "Lancer_Counter" : "Lancer_Pierce",counter ? .55f : .56f);
             ScheduleNormalImpact(actor,target,() =>
             {
                 if (counter) LanceCounters++;
@@ -152,7 +152,7 @@ namespace RhythmHunter.FightDemo
                 trigger = true;
             }
             HeroMotion(actor,angry || trigger);
-            HeroSound(actor,trigger ? "Dwarf_HolyHammer_SH03" : "Dwarf_Forge_F02_1",.64f);
+            HeroSound(actor,trigger ? "Drummer_Provoke" : angry ? "Drummer_Rage" : "Drummer_Beat",trigger ? .84f : angry ? .71f : .64f);
             if (!repeat) TriggerAimedFollowUp(actor);
             int damage = (angry ? 5 : 2) + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
             int version = rosterVersion;
@@ -173,7 +173,7 @@ namespace RhythmHunter.FightDemo
             cleric = actor;
             blessingEnd = NormalBattleBeatCount + System.Math.Max(0,beat-latestCombatBeat) + 4;
             HeroMotion(actor,false);
-            HeroSound(actor,"Mage_Guard_M11",.52f);
+            HeroSound(actor,"Cleric_Bless",.52f);
             Crafts.ExtraBurst(actor,actor,false);
             return "聖音祝福";
         }
@@ -184,7 +184,7 @@ namespace RhythmHunter.FightDemo
             blessingEnd = 0;
             HealPartyHealth(cleric,1);
             HeroMotion(cleric,true);
-            HeroSound(cleric,"Alchemist_Potion_PU01",.65f);
+            HeroSound(cleric,"Cleric_Heal",.65f);
             foreach (var unit in rosterManager.ActiveHeroes)
                 if (unit && unit.HasCharacter) Crafts.ExtraBurst(cleric,unit,true);
         }
@@ -200,7 +200,7 @@ namespace RhythmHunter.FightDemo
             bool reply = replyReady && !repeat;
             replyReady = false;
             HeroMotion(actor,reply);
-            HeroSound(actor,reply ? "Warrior_SlashHit_S2_B" : "Warrior_SlashHit_B",.6f);
+            HeroSound(actor,reply ? "Duelist_Reply" : "Duelist_Cut",.6f);
             int damage = (reply ? 5 : 2) + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
             if (!repeat) TriggerAimedFollowUp(actor);
             int version = rosterVersion;
@@ -230,7 +230,7 @@ namespace RhythmHunter.FightDemo
             var target = FindFrontLivingEnemy();
             if (!target || WaveTransitionActive) return "回聲待命";
             HeroMotion(actor,afterimage);
-            HeroSound(actor,afterimage ? "Warrior_Swing_C" : "Warrior_SlashHit_C",afterimage ? .4f : .6f);
+            HeroSound(actor,afterimage ? "Echo_Shade" : "Echo_Cut",afterimage ? .43f : .51f);
             int version = rosterVersion;
             int damage = afterimage ? 2 : 2 + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor));
             if (!afterimage && !repeat) TriggerAimedFollowUp(actor);
@@ -267,7 +267,7 @@ namespace RhythmHunter.FightDemo
             plungeBonus = SpendForge(actor) + TakeRelay(actor);
             TriggerAimedFollowUp(actor);
             HeroMotion(actor,false);
-            HeroSound(actor,"Warrior_Swing",.54f);
+            HeroSound(actor,"Dragoon_Leap",.54f);
             Crafts.SetJump(actor,2);
             return "脈衝躍升";
         }
@@ -287,7 +287,7 @@ namespace RhythmHunter.FightDemo
             var target = FindFrontLivingEnemy();
             if (!target || WaveTransitionActive || !IsCurrentHero(rosterVersion,actor)) return;
             HeroMotion(actor,true);
-            HeroSound(actor,"Dwarf_HolyHammer_SH03",early ? .5f : .75f);
+            HeroSound(actor,early ? "Dragoon_Dive" : "Dragoon_Drop",early ? .5f : .75f);
             Crafts.ExtraBurst(actor,target,!early);
             Landings++;
             ApplyHeroDamage(rosterVersion,actor,target,(early ? 3 : 6)+plungeBonus,false);
@@ -312,7 +312,7 @@ namespace RhythmHunter.FightDemo
                 damage = 5 + SpendForge(actor) + (repeat ? 0 : TakeRelay(actor))
             });
             HeroMotion(actor,false);
-            HeroSound(actor,"Rethys_NormalAttack",.5f);
+            HeroSound(actor,"Meteor_Cast",.5f);
             if (!repeat) TriggerAimedFollowUp(actor);
             return "隕星預約";
         }
@@ -329,7 +329,7 @@ namespace RhythmHunter.FightDemo
                 if (!target || battleEnded || WaveTransitionActive || !IsCurrentHero(rosterVersion,actor)) continue;
                 MeteorHits++;
                 HeroMotion(actor,true);
-                HeroSound(actor,"Ranger_FeverBlast_M02",.48f);
+                HeroSound(actor,"Meteor_Fall",.72f);
                 Crafts.ExtraBurst(actor,target,true);
                 ApplyHeroDamage(rosterVersion,actor,target,cast.damage,false);
             }
@@ -376,7 +376,7 @@ namespace RhythmHunter.FightDemo
             bool shifted = !repeat && Accelerate(ally);
             if (shifted) TimeShifts++;
             HeroMotion(actor,shifted);
-            HeroSound(actor,"Ranger_Spin_A04",shifted ? .65f : .32f);
+            HeroSound(actor,shifted ? "Chrono_Shift" : "Chrono_Tick",shifted ? .44f : .36f);
             Crafts.ExtraBurst(actor,shifted ? ally : actor,shifted);
             return shifted ? "發條加速" : "沒有可加速的等待";
         }
@@ -428,7 +428,7 @@ namespace RhythmHunter.FightDemo
             mageGuards.Add(guard);
             ArmGuard(beat,1);
             HeroMotion(actor,false);
-            HeroSound(actor,"Paladin_NormalParry",.45f);
+            HeroSound(actor,"Windblade_Guard",.58f);
             Crafts.ExtraBurst(actor,actor,false);
             if (TailwindActive)
             {
@@ -449,7 +449,7 @@ namespace RhythmHunter.FightDemo
             ScheduleNormalImpact(actor,target,() =>
             {
                 HeroMotion(actor,true);
-                HeroSound(actor,"Warrior_SlashHit_S2",.52f);
+                HeroSound(actor,"Windblade_Riposte",.52f);
                 Crafts.ExtraBurst(actor,target,true);
                 WindCounters++;
                 ApplyHeroDamage(guard.version,actor,target,1,false);
@@ -488,7 +488,7 @@ namespace RhythmHunter.FightDemo
             windUntil = NormalBattleBeatCount + System.Math.Max(0,beat-latestCombatBeat) + 8;
             if (!repeat) { partner = null; readyTrio = false; }
             HeroMotion(actor,trio);
-            HeroSound(actor,trio ? "Rethys_Spell" : "Bard_Spell",.64f);
+            HeroSound(actor,trio ? "Bard_Trio" : "Bard_Wind",trio ? .73f : .53f);
             Crafts.ExtraBurst(actor,actor,false);
             if (!trio) return "疾風旋律";
             var target = FindFrontLivingEnemy();
@@ -508,7 +508,7 @@ namespace RhythmHunter.FightDemo
         {
             if (InnerPower >= MonkLimit) return false;
             Crafts.SetPower(actor, ++InnerPower);
-            if (InnerPower == MonkLimit) HeroSound(actor, "Dwarf_Forge_F02_3", .32f);
+            if (InnerPower == MonkLimit) HeroSound(actor, "Monk_Focus", .42f);
             return true;
         }
 
@@ -530,7 +530,7 @@ namespace RhythmHunter.FightDemo
             int version = rosterVersion;
             ScheduleNormalImpact(actor, target, () =>
             {
-                HeroSound(actor, full ? "Dwarf_HolyHammer_SH03" : "Warrior_SlashHit", full ? .9f : .55f);
+                HeroSound(actor, full ? "Monk_Break" : "Monk_Palm", full ? .77f : .55f);
                 Crafts.ExtraBurst(actor, target, full);
                 ApplyHeroDamage(version, actor, target, damage, false);
                 if (!full && version == rosterVersion && !battleEnded && GainInnerPower(actor))

@@ -10,7 +10,7 @@ namespace RhythmHunter.FightDemo
         readonly List<Texture2D> textures = new();
         readonly Sprite[] digits = new Sprite[FightCombatController.ForgeLimit + 1], bottles = new Sprite[10];
         readonly Sprite dot, glow, healingCross, healingRing;
-        Sprite hammer, forge;
+        Sprite forge;
         static readonly Color Gold = new(1, .68f, .08f), Mint = new(.22f, 1, .66f);
         static readonly Color Ink = new Color32(34, 23, 41, 255);
         const int Size = 24;
@@ -54,9 +54,6 @@ namespace RhythmHunter.FightDemo
 
         public void Dispose()
         {
-            EndStrike();
-            if (torso) Object.Destroy(torso.gameObject);
-            if (mallet) Object.Destroy(mallet.gameObject);
             foreach (var sprite in art) Object.Destroy(sprite);
             foreach (var texture in textures) Object.Destroy(texture);
         }

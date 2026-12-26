@@ -119,7 +119,40 @@ MonoBehaviour:
   cyclesPerBeat: 1
   pingPong: 1
   phaseOffset: 0
-  sequences: []
+  sequences:
+  - animation: 0
+    animationName:
+    customSourceId: 0
+    frames:
+    - {fileID: 21300000, guid: 839a977a4da952447830c3679b7d95cc, type: 3}
+    - {fileID: 21300000, guid: cf79b23ddf3b55048b5794a1afba37e6, type: 3}
+    - {fileID: 21300000, guid: 5e15e645df973024488d1d52f872fa69, type: 3}
+    - {fileID: 21300000, guid: 40bfab120c2ec824a8275fa875a4d279, type: 3}
+    - {fileID: 21300000, guid: b4ee74d4b31e68641bae9910e1f8268b, type: 3}
+    attachmentFrameIds: []
+    frameEffects: []
+    warningEffect:
+      prefab: {fileID: 0}
+      soundEventPath:
+      soundVolume: 1
+      location: 0
+      selfAnchor: {fileID: 0}
+      positionOffset: {x: 0, y: 0, z: 0}
+      rotationOffset: {x: 0, y: 0, z: 0}
+      followAnchor: 0
+      limitLifetime: 0
+      lifetimeSeconds: 1.5
+    framesPerSecond: 8
+    useFrameBeatDurations: 1
+    frameBeatDurations:
+    - 0.12
+    - 0.22
+    - 0.18
+    - 0.22
+    - 0.26
+    warningFrame: -1
+    attackEffectFrame: -1
+    damageFrame: -1
 --- !u!1 &2574302599794239125
 GameObject:
   m_ObjectHideFlags: 0

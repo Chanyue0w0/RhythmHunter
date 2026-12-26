@@ -63,7 +63,8 @@ namespace RhythmHunter.FightDemo
         {
             var data = actor.CharacterDefinition;
             // Play on launch. Follow-ups sit 5 dB below the marking shot.
-            AudioPlayer.Play(followUp ? "event:/SoundEffects/InCombat/Ranger_Fire_S01"
+            if (encore) HeroSound(actor, "Billy_Encore", .46f);
+            else AudioPlayer.Play(followUp ? "event:/SoundEffects/InCombat/Ranger_Fire_S01"
                 : "event:/SoundEffects/InCombat/Ranger_Fire_S03", followUp ? 0.56234f : 1f, transform.position);
             var prefab = data.AimedGoldProjectile != null ? data.AimedGoldProjectile : actor.NormalAttackEffectPrefab;
             GameObject visual = null;

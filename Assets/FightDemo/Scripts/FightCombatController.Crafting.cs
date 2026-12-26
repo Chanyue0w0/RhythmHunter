@@ -61,7 +61,7 @@ namespace RhythmHunter.FightDemo
                 float damage = PartyHp + SpendForge(forgedHero) + TakeRelay(actor);
                 int version = rosterVersion;
                 AudioPlayer.Play("event:/SoundEffects/InCombat/Dwarf_HolyHammer_SH03", 1f, target.transform.position);
-                Crafts.Hammer(target);
+                Crafts.Hammer(target, actor.CharacterDefinition.ExpansionEffects);
                 TriggerAimedFollowUp(actor);
                 ApplyBossBreak(actor.CharacterDefinition.BasicBreakPower, beat);
                 double before = target.DamageProgress;

@@ -10,7 +10,8 @@ namespace RhythmHunter.FightDemo
         {
             public Kind kind;
             public Vector3 point, end;
-            public float time;
+            public float time, contact;
+            public Sprite[] hammerFrames;
             public bool refined, impactShown;
         }
         readonly Transform root;
@@ -22,28 +23,12 @@ namespace RhythmHunter.FightDemo
         Quaternion rotation;
         Vector3 At(Vector3 origin, float x, float y) => origin + rotation * new Vector3(x, y, 0);
         static Vector3 Body(FightUnitSlot actor) => actor.ImpactEffectAnchor.position;
-        public void Strike(FightUnitSlot actor, FightUnitSlot receiver)
-        {
-            for (int i = bursts.Count - 1; i >= 0; i--)
-                if (bursts[i].kind == Kind.Strike) bursts.RemoveAt(i);
-            PrepareHammer();
-            BeginStrike(actor);
-            bursts.Add(new Burst { kind = Kind.Strike, end = Body(receiver) });
-        }
         const float HammerFadeEnd = .85f;
         const float HammerEnd = 1f;
-        void PrepareHammer()
-        {
-            if (!hammer)
-            {
-                var texture = Resources.Load<Texture2D>("ForgeHammerV4");
-                if (texture) hammer = Make(texture, texture.width / 4.2f, 382f / 1536);
-            }
-        }
-        public void Hammer(FightUnitSlot target)
+        public void Hammer(FightUnitSlot target, Sprite[] frames)
         {
             var foot = target.ActorInstance ? target.ActorInstance.transform.Find("FootAnchor") : null;
-            bursts.Add(new Burst { kind = Kind.Hammer, point = foot ? foot.position : target.transform.position });
+            bursts.Add(new Burst { kind = Kind.Hammer, hammerFrames = frames, point = foot ? foot.position : target.transform.position });
         }
         public void Sparkle(FightUnitSlot actor, bool refined) =>
             bursts.Add(new Burst { kind = Kind.Sparkle, point = actor.HeadAnchor ? actor.HeadAnchor.position : Body(actor), refined = refined });
@@ -65,7 +50,6 @@ namespace RhythmHunter.FightDemo
                 if ((b.kind == Kind.Hammer || b.kind == Kind.Strike) && !b.impactShown) continue;
                 if (b.time >= (b.kind == Kind.Hammer ? HammerEnd : 1f))
                 {
-                    if (b.kind == Kind.Strike) EndStrike();
                     bursts.RemoveAt(i);
                 }
             }
@@ -98,7 +82,6 @@ namespace RhythmHunter.FightDemo
         {
             SetJump(null,0);
             extraBursts.Clear();
-            EndStrike();
             bursts.Clear();
             foreach (var r in pool) r.enabled = false;
         }
@@ -150,15 +133,12 @@ namespace RhythmHunter.FightDemo
                 if (b.kind == Kind.Hammer)
                 {
                     // Keep one impact frame even if a slow frame skipped the flash.
-                    HammerImpact(b.point, b.impactShown ? Mathf.Max(.035f,b.time) : .035f);
+                    HammerImpact(b.point, b.hammerFrames, b.impactShown ? Mathf.Max(.035f,b.time) : .035f);
                     b.impactShown = true;
                 }
                 else if (b.kind == Kind.Strike)
                 {
-                    // Show the exact contact pose once, even when a frame crosses the spark burst.
-                    bool firstHit = !b.impactShown && b.time >= Contact;
-                    Smith(b, firstHit ? Contact : b.time);
-                    if (firstHit) b.impactShown = true;
+                    Smith(b);
                 }
                 else if (b.kind == Kind.Heal) DrawHeal(b);
                 else
@@ -236,9 +216,12 @@ namespace RhythmHunter.FightDemo
         }
 
         // Start at the floor. Only the fading streaks above the head imply a fall.
-        void HammerImpact(Vector3 foot, float h)
+        void HammerImpact(Vector3 foot, Sprite[] frames, float h)
         {
-            Vector3 p = At(foot,0,.92f);
+            // The hammer pivot sits on the striking face, below the blue gem.
+            Vector3 p = At(foot,0,.04f);
+            Sprite hammer = frames != null && frames.Length > 0
+                ? frames[Mathf.Min(frames.Length - 1, (int)(h * frames.Length / .66f))] : null;
             if (hammer && h < HammerFadeEnd)
             {
                 float alpha = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,HammerFadeEnd,h));
