@@ -20,6 +20,8 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private FightBossRhythmVisual slashPrefab;
         [Tooltip("Use a translucent pixel arc instead of the particle prefab. Set before entering battle.")]
         [SerializeField] private bool usePixelArc = true;
+        [Tooltip("Fraction of a beat spent sliding into each guide. The rest is stationary.")]
+        [SerializeField, Range(.15f, .8f)] float slideBeats = .38f;
         [Header("Gold counter finale")]
         [SerializeField, Min(0)] private int counterDamage = 10;
         [SerializeField, Range(0,1)] private float counterFlash = .72f;
@@ -104,7 +106,7 @@ namespace RhythmHunter.FightDemo
             public double NextBeat => beat + tick * FightBossRhythmChart.CounterIntervalBeats;
             public int lane;
             public FightBossRhythmChart.Note source;
-            public bool animationStarted, accepted, resolved, skipped, launched, holding;
+            public bool animationStarted, accepted, resolved, skipped, launched, holding, rapid;
             public FightBossRhythmVisual visual;
         }
         private readonly List<Note> notes = new();
@@ -208,6 +210,19 @@ namespace RhythmHunter.FightDemo
                 if (note.source.counter) counterStart = Math.Min(counterStart, note.beat - chart.travelBeats);
             }
             notes.Sort((a, b) => a.beat.CompareTo(b.beat));
+            // Free-time notes need their calibrated order, not the rounded beat in the asset.
+            if (!readySeen)
+            {
+                for (int i = 0; i < notes.Count; i++)
+                {
+                    var current = notes[i];
+                    current.rapid = false;
+                    if (current.source.counter) continue;
+                    for (int j = i - 1; j >= 0 && current.beat - notes[j].beat < .75; j--)
+                        if (!notes[j].source.counter && notes[j].lane == current.lane)
+                            current.rapid = notes[j].rapid = true;
+                }
+            }
             // The music marker may fall between quarter beats. Sustain the final keycap
             // across that fraction without adding an off-grid hit.
             endingHold = null;
@@ -261,7 +276,7 @@ namespace RhythmHunter.FightDemo
             if(finale && finale.Advance(beat))return;
             AdvanceNotes(beat);
             if (animationPlaying && displayedAttack != null)
-                boss.CombatAnimator.SampleVisualSequenceBeats(beat - (displayedAttack.beat - chart.travelBeats - animationLeadBeats[displayedAttack.lane]));
+                boss.CombatAnimator.SampleVisualSequenceBeats(beat - (LaunchBeat(displayedAttack) - animationLeadBeats[displayedAttack.lane]));
             for (int i = guards.Count - 1; i >= 0; i--)
             {
                 var guard = guards[i]; float remaining = (float)(guard.end - beat);
@@ -304,6 +319,27 @@ namespace RhythmHunter.FightDemo
             return true;
         }
 
+        // Three countdown guides followed by the guard line. Keep the counter ribbon's own timing.
+        internal const int GuideCount = 4;
+        double LaunchBeat(Note note) => note.beat - (note.source.counter ? chart.travelBeats : GuideCount - 1 + slideBeats);
+
+        internal static float GuideProgress(double remaining, float slide, bool rapid = false)
+        {
+            // Half-beat volleys use intermediate stops. Keep the initial slide from the boss.
+            if (rapid && remaining <= GuideCount - 1)
+            {
+                float steps = Mathf.Max(0, (float)remaining * 2);
+                float whole = Mathf.Floor(steps);
+                float partial = Mathf.SmoothStep(0, 1, (steps - whole) / slide);
+                return 1 - (whole + partial) / (2 * GuideCount);
+            }
+            // Evaluate directly from song time, including after a pause or seek.
+            float progress = 0;
+            for (int stop = 0; stop < GuideCount; stop++)
+                progress += Mathf.SmoothStep(1, 0, (float)(remaining - stop) / slide);
+            return progress / GuideCount;
+        }
+
         private void AdvanceNotes(double beat)
         {
             double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.ChartBeatMilliseconds;
@@ -311,11 +347,12 @@ namespace RhythmHunter.FightDemo
             foreach (var note in notes)
             {
                 if ((note.resolved && note != endingHold) || (finale && finale.WillReplaceNote(note.beat))) continue;
-                if (note.beat - chart.travelBeats - animationLeadBeats[note.lane] > beat) continue;
+                double launch = LaunchBeat(note);
+                if (launch - animationLeadBeats[note.lane] > beat) continue;
                 if (!note.animationStarted)
                 {
                     note.animationStarted = true;
-                    if (beat < note.beat - chart.travelBeats + .01)
+                    if (beat < launch + .01)
                     { boss.CombatAnimator.PlayVisualSequence(boss.CombatAnimator.TargetRenderer, animations[note.lane], false, true); displayedAttack = note; animationPlaying = true; }
                 }
                 if (note.source.counter)
@@ -323,21 +360,21 @@ namespace RhythmHunter.FightDemo
                     if (beat >= note.beat - chart.travelBeats) AdvanceHold(note, beat, window);
                     continue;
                 }
-                if (beat >= note.beat - chart.travelBeats && note.visual == null)
+                if (beat >= launch && note.visual == null)
                 { note.visual = Rent(false); LaunchedNotes++; }
                 if (note.visual)
                 {
                     var origin = boss.CastEffectAnchor ? boss.CastEffectAnchor.position : boss.ActorRoot.position;
-                    float t = Mathf.Clamp01((float)((beat - (note.beat - chart.travelBeats)) / chart.travelBeats));
+                    float t = GuideProgress(note.beat - beat, slideBeats, note.rapid);
                     Vector3 target = Target(note.lane);
                     Vector3 position = Vector3.Lerp(origin, target, t);
                     Vector3 direction = target - origin;
                     float scale = 1;
-                    if (pixelArc != null && chartLight && chartLight.TryFitLane(view, target, t, ref position, ref direction, out float width))
-                        scale = pixelArc.ScaleToFit(width, t);
+                    if (chartLight && chartLight.TryFitLane(view, target, t, ref position, ref direction, out float width, true))
+                        scale = pixelArc?.ScaleToFit(width, t) ?? 1;
                     note.visual.PresentFlight(position, direction, view.transform.rotation, scale,
                         note.accepted ? new Color(1, .85f, .25f, 1) : new Color(1, .2f, .12f, 1),
-                        t, chartLight ? chartLight.FloorHeight : 0, beat);
+                        t, chartLight ? chartLight.FloorHeight : 0, beat, note.rapid);
                 }
                 if (note.accepted && beat >= note.beat) Resolve(note, true);
                 // Delay only failure settlement through the same calibrated late-input window; visual arrival stays exact.

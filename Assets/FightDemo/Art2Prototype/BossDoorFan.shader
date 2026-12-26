@@ -26,6 +26,7 @@ Shader "RhythmHunter/Art2/BossDoorFan"
             float4 _DoorLightPosition, _DoorLightForward, _DoorCone, _FireMotion;
             // Start/end width, revealed length, edge feather. Zero keeps entrance lighting unchanged.
             float4 _ChartGeometry, _LaneEdges, _LanePulse, _LaneGold;
+            float4 _BeatGuides, _OccupiedGuides;
             CBUFFER_END
             struct A { float3 positionOS:POSITION; float2 uv:TEXCOORD0; };
             struct V { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float3 positionWS:TEXCOORD1; float2 chartPosition:TEXCOORD2; };
@@ -84,7 +85,27 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                 float2 split=lerp(_LaneEdges.xy,_LaneEdges.zw,uv.y);
                 float pulse=i.chartPosition.x<split.x ? _LanePulse.x :
                     (i.chartPosition.x<split.y ? _LanePulse.y : _LanePulse.z);
-                return half4((_Color.rgb*shadow+_LaneGold.rgb*pulse)*weight,0);
+                half3 color=(_Color.rgb*shadow+_LaneGold.rgb*pulse)*weight;
+                if (_BeatGuides.z>0)
+                {
+                    // Sample curvature once per dash for square, stepped pixel edges.
+                    float2 p=i.chartPosition;
+                    float dash=abs(p.x)/.24;
+                    float x=(floor(dash)+.5)*.24;
+                    float spacing=max(.001,_BeatGuides.x/_BeatGuides.w);
+                    float depth=p.y+_BeatGuides.y*x*x;
+                    float row=clamp(round(depth/spacing),1,_BeatGuides.w);
+                    float guard=step(_BeatGuides.w-.5,row);
+                    float aa=max(.001,fwidth(p.y)*.5);
+                    float thickness=lerp(.041,.064,guard);
+                    float stroke=1-smoothstep(thickness-aa,thickness+aa,abs(depth-row*spacing));
+                    float mask=step(abs(frac(dash)-.5),.32)*smoothstep(0,.045,min(uv.x,1-uv.x));
+                    int lane=p.x<split.x ? 0 : (p.x<split.y ? 1 : 2);
+                    float lit=((int)_OccupiedGuides[lane] & (1 << ((int)row-1))) != 0 ? 1 : 0;
+                    half3 guide=lerp(half3(.36,.29,.22),half3(.84,.73,.56),lit);
+                    color+=lerp(guide,half3(1,.52,.085),guard)*stroke*mask*_BeatGuides.z;
+                }
+                return half4(color,0);
             }
             ENDHLSL
         }

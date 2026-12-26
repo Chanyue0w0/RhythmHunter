@@ -35,6 +35,12 @@ namespace RhythmHunter.FightDemo
         [SerializeField,Range(0,1)] private float separatorOpacity=.58f;
         [SerializeField,Min(.001f)] private float separatorWidth=.105f;
         [SerializeField,Min(0)] private float separatorStartSpread=.15f;
+        [Header("Beat guides")]
+        [Tooltip("Projected guard height. 1 is the party's foot line, 0.93 is near waist level.")]
+        [SerializeField, Range(.6f,1.1f)] float guardDepth = .93f;
+        [SerializeField, Range(0,.15f)] float guideCurve = .015f;
+        float guardDistance;
+        Vector4 occupiedGuides;
         MeshRenderer separators;Mesh separatorMesh;Material separatorMaterial;
         readonly Vector3[] separatorVertices=new Vector3[8];
         readonly float[] heroOffsets=new float[3];
@@ -72,7 +78,7 @@ namespace RhythmHunter.FightDemo
         float fireTime;
         float extension;float weight;bool ended;
         void OnEnable(){if(fight){fight.BossPhaseTwoStarted+=Begin;fight.BossPhaseTwoMusicEnded+=End;}}
-        void Begin(){lanePulse=Vector4.zero;ended=false;weight=0;extension=0;fireTime=0;}
+        void Begin(){occupiedGuides=lanePulse=Vector4.zero;ended=false;weight=0;extension=0;fireTime=0;}
         void End(){lanePulse=Vector4.zero;ended=true;}
         void CreateVisuals()
         {
@@ -120,6 +126,7 @@ namespace RhythmHunter.FightDemo
             Vector3 direction=Vector3.ProjectOnPlane(target-from,Vector3.up).normalized;
             if(direction.sqrMagnitude<.01f)direction=Vector3.back;
             float furthest=Vector3.Dot(target-from,direction);
+            guardDistance=Mathf.Max(.1f,furthest*guardDepth);
             if(heroDestinations!=null)foreach(var t in heroDestinations)if(t)furthest=Mathf.Max(furthest,Vector3.Dot(t.position-from,direction));
             float length=Mathf.Max(minimumLength,furthest+extraLengthPastHeroes);
             float reveal=Mathf.SmoothStep(0,1,extension);
@@ -161,6 +168,11 @@ namespace RhythmHunter.FightDemo
                 material.SetVector("_ChartGeometry",new Vector4(startWidth,shownWidth,shownLength,Mathf.Clamp(edgeFeather,.001f,.5f)));
                 material.SetVector("_FireMotion",new Vector4(fireTime,fireFlickerEnabled?fireFlickerAmount:0,0,0));
                 material.SetVector("_LaneEdges", LaneEdges());
+                bool showGuides = fight.BossRhythm && !fight.BossRhythm.CounterActive;
+                material.SetVector("_BeatGuides", new Vector4(guardDistance, guideCurve,
+                    showGuides ? weight * reveal : 0, FightBossRhythmBattle.GuideCount));
+                material.SetVector("_OccupiedGuides", occupiedGuides);
+                occupiedGuides = Vector4.zero;
                 material.SetVector("_LanePulse", lanePulse * (weight * pulseStrength));
                 material.SetColor("_LaneGold", pulseColor);
                 for (int i = 0; i < 3; i++)
@@ -172,7 +184,7 @@ namespace RhythmHunter.FightDemo
         }
         // Sample both edges of the target lane at the note's screen height.
         internal bool TryFitLane(Camera view, Vector3 target, float progress, ref Vector3 position,
-            ref Vector3 direction, out float width)
+            ref Vector3 direction, out float width, bool followGuides = false)
         {
             width = 0;
             if (!fan || !separators || !separators.gameObject.activeInHierarchy || extension <= 0)
@@ -185,6 +197,34 @@ namespace RhythmHunter.FightDemo
             float ratio = view.orthographic ? 1 : Mathf.Clamp(start.z / Mathf.Max(goal.z, .01f), 1, 2);
             float projected = progress / Mathf.Lerp(ratio, 1, progress);
             point.y = Mathf.Lerp(start.y, goal.y, projected);
+            if (followGuides)
+            {
+                // Solve z + curve*x² = depth along the centre of this widening lane.
+                // Project the same ground point as BossDoorFan, keeping the blade above the floor.
+                Vector3 local = fan.transform.InverseTransformPoint(target);
+                Vector4 edges = LaneEdges();
+                float length = Mathf.Max(.01f, vertices[2].z);
+                float side = local.z / length;
+                int lane = local.x < Mathf.LerpUnclamped(edges.x, edges.z, side) ? 0 :
+                    local.x < Mathf.LerpUnclamped(edges.y, edges.w, side) ? 1 : 2;
+                // Multiple projectiles may be resting in the same lane on different rows.
+                float row = progress * FightBossRhythmBattle.GuideCount;
+                int resting = Mathf.RoundToInt(row);
+                if (resting > 0 && resting < FightBossRhythmBattle.GuideCount && Mathf.Abs(row - resting) < .01f)
+                    occupiedGuides[lane] = (int)occupiedGuides[lane] | (1 << (resting - 1));
+                float depth = progress * guardDistance;
+                float z = depth;
+                for (int i = 0; i < 3; i++)
+                {
+                    float f = z / length;
+                    float a = Mathf.LerpUnclamped(edges.x, edges.z, f);
+                    float b = Mathf.LerpUnclamped(edges.y, edges.w, f);
+                    float half = Mathf.LerpUnclamped(vertices[1].x, vertices[3].x, f);
+                    float x = .5f * (lane == 0 ? a - half : lane == 1 ? a + b : b + half);
+                    z = Mathf.Max(0, depth - guideCurve * x * x);
+                }
+                point.y = view.WorldToScreenPoint(fan.transform.TransformPoint(0, 0, z)).y;
+            }
             float left = float.NegativeInfinity, right = float.PositiveInfinity;
             float leftSlope = 0, rightSlope = 0;
             void Edge(Transform root, Vector3 from, Vector3 to)

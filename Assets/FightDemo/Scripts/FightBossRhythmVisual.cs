@@ -94,7 +94,7 @@ namespace RhythmHunter.FightDemo
             foreach(var p in particles)if(p&&p.gameObject.activeInHierarchy){if(value)p.Pause(false);else p.Play(false);}
         }
         public void PresentFlight(Vector3 position, Vector3 direction, Quaternion cameraFacing, float scale, Color color,
-            float progress, float floorHeight, double beat)
+            float progress, float floorHeight, double beat, bool rapid)
         {
             if (arcRenderer)
             {
@@ -105,7 +105,10 @@ namespace RhythmHunter.FightDemo
                 var roll = Quaternion.AngleAxis(angle, Vector3.forward);
                 var pitch = Quaternion.AngleAxis(Mathf.Lerp(14, -19, approach), Vector3.right);
                 transform.SetPositionAndRotation(position, cameraFacing * roll * pitch);
-                transform.localScale = baseScale * scale;
+                // Reset both transforms on every presentation since normal and rapid arcs share a pool.
+                transform.localScale = Vector3.Scale(baseScale * scale, rapid ? new Vector3(.86f,.57f,.65f) : Vector3.one);
+                arcFire.transform.localScale = rapid ? new Vector3(1,.55f,1) : Vector3.one;
+                arcShadow.gameObject.SetActive(!rapid);
                 Vector3 forward = Vector3.ProjectOnPlane(cameraFacing * Vector3.forward, Vector3.up).normalized;
                 Vector3 shadowPosition = position + forward * .45f;
                 shadowPosition.y = floorHeight + .025f;

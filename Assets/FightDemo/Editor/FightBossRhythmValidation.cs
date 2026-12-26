@@ -39,8 +39,20 @@ namespace RhythmHunter.FightDemoEditor
                 Check(EditorApplication.timeSinceStartup < deadline, "Timeout: " + progress);
                 var fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!fight) return;
-                if (mode == "arc")
+                if (mode == "arc" || mode == "volley")
                 {
+                    var planner = fight.GetComponent<FightLevelPlanner>();
+                    if (planner && planner.SelectedStage && !planner.SelectedStage.BossStage)
+                    {
+                        if (progress == "loading boss") return;
+                        var stage = AssetDatabase.LoadAssetAtPath<FightStageDefinition>("Assets/FightDemo/Levels/Chapter02_Stage03_Boss.asset");
+                        var chapter = planner.SelectableChapters.FirstOrDefault(c => c && c.Stages.Contains(stage));
+                        Check(stage && chapter, "Goblin King stage unavailable");
+                        progress = "loading boss";
+                        Check(fight.GetComponent<FightPauseController>().TryLoadStage(chapter,
+                            chapter.Stages.ToList().IndexOf(stage), out string error), error);
+                        return;
+                    }
                     if (fight.AwaitingBattleStart) { fight.TryBeginBattle(); return; }
                     ValidateArc(fight);
                     return;
@@ -170,6 +182,44 @@ namespace RhythmHunter.FightDemoEditor
                 return;
             }
             var beat = battle.CurrentBeat;
+            if (mode == "volley")
+            {
+                if (!battle.Running) return;
+                if (!chart) chart = (FightBossRhythmChart)typeof(FightBossRhythmBattle).GetField("chart", Flags).GetValue(battle);
+                fight.BeatClock.TryGetRawTimelinePositionMs(out int raw);
+                fight.BeatClock.TryGetMarkerPosition("Normal_End", out int start);
+                foreach (var n in chart.notes)
+                {
+                    double at = n.EffectiveBeat(fight.BeatClock.ChartBeatMilliseconds, beat, raw - start);
+                    if (!n.counter && beat >= at - .08 && submittedNotes.Add((n, 0)))
+                        fight.SubmitHeroCommand((FightInputRouter.HeroCommand)n.lane);
+                }
+                if (beat > 48 && beat < 55 && step < 4 && beat > 48.08 + step * 2)
+                {
+                    ScreenCapture.CaptureScreenshot($"Temp/BossVolley{step++}.png");
+                }
+                if (beat > 58.5)
+                {
+                    Check(step == 4 && battle.MissedNotes == 0 && battle.BadInputs == 0 &&
+                        battle.Hits == submittedNotes.Count, $"Volleys: {step} captures, {battle.Hits} hits, {battle.MissedNotes} misses, {battle.BadInputs} bad inputs");
+                    File.WriteAllText("Temp/BossRhythmValidation_volley.result", $"PASS: {battle.Hits} blocks including four half-beat volleys.");
+                    Finish();
+                }
+                return;
+            }
+            if (battle.LaunchedNotes > 0 && step == 0)
+            {
+                chart = (FightBossRhythmChart)typeof(FightBossRhythmBattle).GetField("chart", Flags).GetValue(battle);
+                fight.BeatClock.TryGetRawTimelinePositionMs(out int raw);
+                fight.BeatClock.TryGetMarkerPosition("Normal_End", out int start);
+                firstArrival = chart.notes.Select(n => n.EffectiveBeat(fight.BeatClock.ChartBeatMilliseconds, beat, raw - start))
+                    .OrderBy(at => at).ElementAt(battle.SkippedTransitionNotes);
+            }
+            if (!captured && step > 0 && beat >= firstArrival)
+            {
+                ScreenCapture.CaptureScreenshot("Temp/BossGuideArrival.png");
+                captured = true;
+            }
             var shards = battle.GetComponentsInChildren<MeshRenderer>().FirstOrDefault(r => r.name == "BossArcShards");
             Check(shards && shards.sortingOrder < 0, "Missing shard renderer behind heroes");
             if (battle.Hits == 0) Check(!shards.enabled, "Miss triggered block shards");
@@ -220,7 +270,16 @@ namespace RhythmHunter.FightDemoEditor
                 ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}.png");
                 return;
             }
-            if (beat - pausedBeat < .99) return;
+            if (beat - pausedBeat < 1.5) return;
+            if (beat - pausedBeat < 2.5)
+            {
+                if (progress != "middle" + index)
+                {
+                    progress = "middle" + index;
+                    ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}-middle.png");
+                }
+                return;
+            }
             Check(renderer.isVisible && renderer.sharedMaterial.shader.isSupported && renderer.sortingOrder < 0, "Arc visibility or sorting");
             var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
             if (index == 1) sharedArc = mesh;
@@ -228,9 +287,10 @@ namespace RhythmHunter.FightDemoEditor
             ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}-end.png");
             submitted.Add(index);
         }
+        static double firstArrival;
         static void Finish()
         {
-            File.Delete(Request); step = 0; deadline = pauseUntil = 0; captured = pauseChecked = false; submitted.Clear(); submittedNotes.Clear();
+            File.Delete(Request); progress = null; step = 0; deadline = pauseUntil = 0; captured = pauseChecked = false; submitted.Clear(); submittedNotes.Clear();
             EditorApplication.isPlaying = false;
         }
     }
