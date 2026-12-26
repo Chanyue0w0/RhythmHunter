@@ -41,7 +41,7 @@ namespace RhythmHunter.FightDemo
         }
 
         // A compact radial flash at the boss, with no particles travelling along the lanes.
-        public void CounterImpact(Vector3 center, Transform camera)
+        public void CounterImpact(Vector3 center, Transform camera, float strength = 1)
         {
             var root = renderer.transform;
             renderer.sortingOrder = 2;
@@ -53,8 +53,8 @@ namespace RhythmHunter.FightDemo
                     origin = root.InverseTransformPoint(center),
                     right = root.InverseTransformVector(camera.right),
                     up = root.InverseTransformVector(camera.up),
-                    velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (i % 2 == 0 ? 11 : 7),
-                    lifetime = .13f + .02f * (i % 3), size = .042f, spark = true, gold = true
+                    velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (i % 2 == 0 ? 11 : 7) * strength,
+                    lifetime = .13f + .02f * (i % 3), size = .042f * strength, spark = true, gold = true
                 };
                 cursor = (cursor + 1) % Capacity;
             }

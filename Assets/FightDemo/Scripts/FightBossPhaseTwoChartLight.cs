@@ -41,6 +41,9 @@ namespace RhythmHunter.FightDemo
         [SerializeField, Range(0,.15f)] float guideCurve = .015f;
         float guardDistance;
         Vector4 occupiedGuides;
+        [SerializeField,Range(0,1)] float beatLampIntensity = .75f;
+        double relayBeat = double.NegativeInfinity;
+        internal void RelayBurst() => relayBeat = fight.BossRhythm.CurrentBeat;
         MeshRenderer separators;Mesh separatorMesh;Material separatorMaterial;
         readonly Vector3[] separatorVertices=new Vector3[8];
         readonly float[] heroOffsets=new float[3];
@@ -78,7 +81,7 @@ namespace RhythmHunter.FightDemo
         float fireTime;
         float extension;float weight;bool ended;
         void OnEnable(){if(fight){fight.BossPhaseTwoStarted+=Begin;fight.BossPhaseTwoMusicEnded+=End;}}
-        void Begin(){occupiedGuides=lanePulse=Vector4.zero;ended=false;weight=0;extension=0;fireTime=0;}
+        void Begin(){relayBeat=double.NegativeInfinity;occupiedGuides=lanePulse=Vector4.zero;ended=false;weight=0;extension=0;fireTime=0;}
         void End(){lanePulse=Vector4.zero;ended=true;}
         void CreateVisuals()
         {
@@ -168,12 +171,19 @@ namespace RhythmHunter.FightDemo
                 material.SetVector("_ChartGeometry",new Vector4(startWidth,shownWidth,shownLength,Mathf.Clamp(edgeFeather,.001f,.5f)));
                 material.SetVector("_FireMotion",new Vector4(fireTime,fireFlickerEnabled?fireFlickerAmount:0,0,0));
                 material.SetVector("_LaneEdges", LaneEdges());
-                bool showGuides = fight.BossRhythm && !fight.BossRhythm.CounterActive;
+                var battle = fight.BossRhythm;
+                bool showGuides = battle && battle.Running;
+                double beat = battle ? battle.CurrentBeat : 0;
+                float beatPulse = Mathf.Pow(1 - Mathf.Repeat((float)beat, 1), 5);
+                float relay = beat < relayBeat ? 0 : Mathf.Clamp01(1 - (float)(beat - relayBeat) * 2);
+                material.SetVector("_BeatLamps",new Vector4(beatPulse, beatLampIntensity, relay,
+                    battle && battle.CounterActive ? 1 : 0));
                 material.SetVector("_BeatGuides", new Vector4(guardDistance, guideCurve,
                     showGuides ? weight * reveal : 0, FightBossRhythmBattle.GuideCount));
                 material.SetVector("_OccupiedGuides", occupiedGuides);
                 occupiedGuides = Vector4.zero;
-                material.SetVector("_LanePulse", lanePulse * (weight * pulseStrength));
+                float brightness = battle && battle.CounterActive ? .64f : 1;
+                material.SetVector("_LanePulse", lanePulse * (weight * pulseStrength * brightness));
                 material.SetColor("_LaneGold", pulseColor);
                 for (int i = 0; i < 3; i++)
                     lanePulse[i] = Mathf.Max(0, lanePulse[i] - Time.unscaledDeltaTime / pulseSeconds);

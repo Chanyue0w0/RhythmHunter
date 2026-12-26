@@ -26,7 +26,7 @@ Shader "RhythmHunter/Art2/BossDoorFan"
             float4 _DoorLightPosition, _DoorLightForward, _DoorCone, _FireMotion;
             // Start/end width, revealed length, edge feather. Zero keeps entrance lighting unchanged.
             float4 _ChartGeometry, _LaneEdges, _LanePulse, _LaneGold;
-            float4 _BeatGuides, _OccupiedGuides;
+            float4 _BeatGuides, _OccupiedGuides, _BeatLamps;
             CBUFFER_END
             struct A { float3 positionOS:POSITION; float2 uv:TEXCOORD0; };
             struct V { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float3 positionWS:TEXCOORD1; float2 chartPosition:TEXCOORD2; };
@@ -104,6 +104,15 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                     float lit=((int)_OccupiedGuides[lane] & (1 << ((int)row-1))) != 0 ? 1 : 0;
                     half3 guide=lerp(half3(.36,.29,.22),half3(.84,.73,.56),lit);
                     color+=lerp(guide,half3(1,.52,.085),guard)*stroke*mask*_BeatGuides.z;
+                    // Small stepped lamps sit at the two ends of each guide, outside the falling notes.
+                    float edgeDistance=min(uv.x,1-uv.x)*lerp(_ChartGeometry.x,_ChartGeometry.y,uv.y);
+                    float2 cell=floor(abs(float2(edgeDistance-.12,depth-row*spacing))/float2(.037,.059));
+                    float lamp=cell.x+cell.y;
+                    float radius=1+floor(_BeatLamps.x*1.99);
+                    float3 lampColor=lerp(float3(.98,.53,.13),float3(.32,.85,1),_BeatLamps.z);
+                    color+=lampColor*step(lamp,radius)*(.27+.95*_BeatLamps.x+.22*_BeatLamps.w)
+                        *_BeatLamps.y*_BeatGuides.z;
+                    color+=half3(.045,.19,.24)*_BeatLamps.z*weight;
                 }
                 return half4(color,0);
             }

@@ -35,7 +35,7 @@ namespace RhythmHunter.FightDemo
             float amount = Mathf.Clamp01(fight.BossPhaseTwoSecondsRemaining / Mathf.Max(.01f, fight.BossPhaseTwoDurationSeconds));
             var fill = bossSurvivalFill.rectTransform; fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(amount, 1); fill.offsetMin = fill.offsetMax = Vector2.zero;
             var battle = fight.BossRhythm;
-            bool counter = battle && battle.CounterActive;
+            bool counter = battle && battle.CounterApproaching;
             bossSurvivalLabel.color = counter && !battle.HoldingCounter ? new Color(1, .83f, .36f) : Color.white;
             bossSurvivalLabel.text = counter && battle.CounterFinished ? $"COUNTER {battle.CounterHits}" :
                 counter ? $"HOLD  ·  COUNTER {battle.CounterHits}" :

@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using RhythmHunter.FightDemo;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace RhythmHunter.FightDemoEditor
 {
@@ -39,7 +41,7 @@ namespace RhythmHunter.FightDemoEditor
                 Check(EditorApplication.timeSinceStartup < deadline, "Timeout: " + progress);
                 var fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!fight) return;
-                if (mode == "arc" || mode == "volley")
+                if (mode == "arc" || mode == "volley" || mode == "relay" || mode == "relay-miss")
                 {
                     var planner = fight.GetComponent<FightLevelPlanner>();
                     if (planner && planner.SelectedStage && !planner.SelectedStage.BossStage)
@@ -182,6 +184,11 @@ namespace RhythmHunter.FightDemoEditor
                 return;
             }
             var beat = battle.CurrentBeat;
+            if (mode == "relay" || mode == "relay-miss")
+            {
+                ValidateRelay(fight, battle, beat);
+                return;
+            }
             if (mode == "volley")
             {
                 if (!battle.Running) return;
@@ -287,9 +294,61 @@ namespace RhythmHunter.FightDemoEditor
             ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}-end.png");
             submitted.Add(index);
         }
+        static Keyboard relayKeyboard;
         static double firstArrival;
+        static void ValidateRelay(FightCombatController fight, FightBossRhythmBattle battle, double beat)
+        {
+            if (step == 0)
+            {
+                typeof(FightBossRhythmBattle).GetProperty("CounterPreviewRequested", Flags).SetValue(battle,true);
+                relayKeyboard = InputSystem.AddDevice<Keyboard>();
+                initialHp = fight.PartyHp;
+                step = 1;
+                return;
+            }
+            if (step == 1 && beat >= 96.2)
+            {
+                ScreenCapture.CaptureScreenshot("Temp/BossGoldApproach.png");
+                step++;
+            }
+            // Chapter 2's three holds start at 99/103/107. Release each old key
+            // immediately after the handoff, well before its remaining six pulses.
+            if (mode == "relay")
+            {
+                void Press(double when, int index, params Key[] keys)
+                {
+                    if (step != index || beat < when) return;
+                    InputSystem.QueueStateEvent(relayKeyboard, new KeyboardState(keys));
+                    step++;
+                }
+                Press(98.91,2,Key.Q);
+                Press(102.91,3,Key.Q,Key.W);
+                Press(103.09,4,Key.W);
+                Press(106.91,5,Key.W,Key.E);
+                Press(107.09,6,Key.E);
+                if (!captured && beat >= 103.16)
+                {
+                    ScreenCapture.CaptureScreenshot("Temp/BossRelay.png");
+                    captured = true;
+                }
+                if (step == 7 && beat >= 112.1)
+                {
+                    ScreenCapture.CaptureScreenshot("Temp/BossTeamFinish.png");
+                    step++;
+                }
+            }
+            if (!fight.BattleEnded) return;
+            int hits = mode == "relay" ? 72 : 0;
+            string report = $"hits={battle.CounterHits}, misses={battle.CounterMisses}, relays={battle.CounterRelays}, HP={fight.PartyHp}/{initialHp}, step={step}";
+            Check(fight.BattleWon && battle.CounterHits == hits && battle.CounterMisses == 72-hits &&
+                battle.CounterRelays == (hits > 0 ? 2 : 0) && fight.PartyHp == initialHp, report);
+            File.WriteAllText("Temp/BossRhythmValidation_" + mode + ".result", "PASS: " + report);
+            Finish();
+        }
         static void Finish()
         {
+            if (relayKeyboard != null && relayKeyboard.added) InputSystem.RemoveDevice(relayKeyboard);
+            relayKeyboard = null;
             File.Delete(Request); progress = null; step = 0; deadline = pauseUntil = 0; captured = pauseChecked = false; submitted.Clear(); submittedNotes.Clear();
             EditorApplication.isPlaying = false;
         }
