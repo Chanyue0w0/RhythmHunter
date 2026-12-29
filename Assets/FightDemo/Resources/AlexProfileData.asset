@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d1646cd3bf6674a9010d33e68e82f3, type: 3}
+  m_Name: AlexProfile
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.HeroProfileData
+  hero: {fileID: 1698642025307986667, guid: bd3b0004258f3ef40ac6017ec0694d53, type: 3}
+  idle:
+  - {fileID: -4753702385071775785, guid: 0bf61d77b2a16e946bb24d04504aa65f, type: 3}
+  - {fileID: -4357705645274307756, guid: 241a0e8fe37899e489d4023c22c99b30, type: 3}
+  - {fileID: 2244847242733787956, guid: cdbbed3de40539242b800c1f4f96f423, type: 3}
+  heroName: "\u827E\u529B\u514B\u65AF"
+  identity: "\u6230\u58EB   \xB7   \u6B66\u6280   \xB7   \u8F38\u51FA"
+  tags: "\u5145\u80FD    \xB7    \u9023\u64CA    \xB7    \u7206\u767C"
+  notes: 
+  callTitle: "\u65AC\u64CA"
+  feverTitle: "\u75BE\u98A8\u9023\u65AC"
+  callText: "\u65AC\u64CA\u9996\u4F4D\u6575\u4EBA\uFF0C\u9020\u6210 {hit} \u9EDE\u50B7\u5BB3\u3002\n<color=#71CAFF>\u5145\u80FD</color>\uFF5C\u6BCF\u6B21\u547D\u4E2D\u7372\u5F97
+    1 \u9EDE\uFF0C\u6700\u591A {limit} \u9EDE\u3002"
+  feverText: "\u7206\u767C\u671F\u9593\u5FEB\u901F\u65AC\u64CA 20 \u6B21\uFF0C\u6BCF\u6B21\u65AC\u64CA\u518D\u8FFD\u52A0
+    1 \u6B21\u653B\u64CA\u3002"
+  equipped: 0
+  stones:
+  - title: "\u9023\u65AC\u8B5C"
+    skill: "\u9023\u65AC"
+    availability: 2
+    lit: {fileID: 21300000, guid: 52491480a67170547a397b27e6a32527, type: 3}
+    dim: {fileID: 21300000, guid: 865e9f7a65eb7f24896537affa52a8be, type: 3}
+    condition: "<color=#71CAFF>\u5145\u80FD</color>\u6EFF {limit} \u9EDE\u6642\u555F\u52D5"
+    description: "\u5F37\u5316\u6301\u7E8C <color=#8CDBD6>{beats} \u62CD</color>\uFF0C\u6BCF\u6B21\u65AC\u64CA\u9020\u6210
+      {slash} \u9EDE\u50B7\u5BB3\uFF0C<color=#8CDBD6>{delay}</color>\u5F8C\u8FFD\u52A0
+      {extra} \u9EDE\u50B7\u5BB3\u3002"
+  - title: "\u63A5\u529B\u8B5C"
+    skill: "\u63A5\u529B"
+    availability: 2
+    lit: {fileID: 21300000, guid: 08ba37e722e7d2c47a19e8e04cc9353e, type: 3}
+    dim: {fileID: 21300000, guid: 94800ad4825ccaf458e162bb8897857c, type: 3}
+    condition: "<color=#71CAFF>\u5145\u80FD</color>\u6EFF {limit} \u9EDE\u6642\u4FDD\u7559"
+    description: "\u518D\u547C\u53EB\u6230\u58EB\u6216\u968A\u53CB\u767C\u52D5\u6307\u5B9A\u653B\u64CA\u6642\uFF0C\u6D88\u8017\u5145\u80FD\u65BD\u653E
+      1 \u6B21\u9023\u65AC\u3002"
+  - title: "\u5EF6\u594F\u8B5C"
+    skill: "\u5EF6\u594F"
+    availability: 2
+    lit: {fileID: 21300000, guid: f8d2f5d582bcc6b4cad6c02f1eabd32a, type: 3}
+    dim: {fileID: 21300000, guid: 55b9beee4b2f9724cb869b6bc6ca72e5, type: 3}
+    condition: "<color=#71CAFF>\u5145\u80FD</color>\u6EFF {limit} \u9EDE\u6642\u555F\u52D5"
+    description: "\u5F37\u5316\u6301\u7E8C <color=#8CDBD6>{beats} \u62CD</color>\uFF0C\u6BCF\u6B21\u65AC\u64CA\u9020\u6210
+      2 \u9EDE\u50B7\u5BB3\uFF0C<color=#8CDBD6>2 \u62CD</color>\u5F8C\u8FFD\u52A0
+      4 \u9EDE\u50B7\u5BB3\u3002"

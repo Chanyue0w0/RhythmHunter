@@ -201,7 +201,7 @@ namespace RhythmHunter.FightDemo
                     Label(page,Entry(hero).characterName,x,366,320,38,24,Cream);
                     Label(page,hero.PreviewOnly ? "僅待機" : Entry(hero).profession,x+48,404,88,40,19,Muted);
                     FightMenuUi.RoleBadge(page,Entry(hero),new Vector2(x+144,-404),font);
-                    actions[2*i] = Key("角色詳情",x+20,460,fixedTeam ? 280 : 130,48,() => Profile(hero,Formation));
+                    actions[2*i] = Key("角色詳情",x+20,460,fixedTeam ? 280 : 130,48,() => Profile(hero,Formation,false,"Details "+slot));
                     actions[2*i].name = "Details "+i;
                 }
                 else Label(page,fixedTeam ? "未出戰" : "空位",x,250,320,140,25,Muted);
@@ -272,7 +272,9 @@ namespace RhythmHunter.FightDemo
                 choose.name = "Choose " + i;
                 choose.interactable = old != slot;
                 if (old < 0 && !navigation.InitialFocus) navigation.InitialFocus = choose;
-                details[col] = Key("角色詳情",x+12,480,168,44,() => Profile(hero,() => Picker(slot,first)));
+                string focusName = "PickerDetails "+i;
+                details[col] = Key("角色詳情",x+12,480,168,44,() => Profile(hero,() => Picker(slot,first),false,focusName));
+                details[col].name = focusName;
                 if (!choose.interactable) continue;
                 navigation.Line(Vector2.down,choose,details[col]);
                 if (previousChoice) navigation.Line(Vector2.right,previousChoice,choose);
@@ -303,8 +305,26 @@ namespace RhythmHunter.FightDemo
             }
         }
 
-        void Profile(Hero hero,Action previous,bool guest = false)
+        void Profile(Hero hero,Action previous,bool guest = false,string focusName = null)
         {
+            var template = Resources.Load<HeroProfilePanel>("AlexProfile");
+            if (!guest && template && template.data && template.data.hero == hero.prefab)
+            {
+                Close();
+                Hint(null);
+                player.Interacting = true;
+                back = () =>
+                {
+                    previous();
+                    if (!page || focusName == null) return;
+                    var target = page.Find(focusName);
+                    if (target) page.GetComponent<FightMenuNavigation>().InitialFocus = target.GetComponent<Button>();
+                };
+                var panel = Instantiate(template,viewport,false);
+                page = (RectTransform)panel.transform;
+                panel.Open(font,clock,back);
+                return;
+            }
             var entry = Entry(hero);
             Page(guest ? hero.prefab.DisplayName : entry.characterName,"",previous);
             Label(page,guest ? "酒館訪客" : entry.profession,890,87,124,40,20,Muted).alignment = TextAnchor.MiddleRight;
