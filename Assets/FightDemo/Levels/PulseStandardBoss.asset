@@ -96,8 +96,8 @@ MonoBehaviour:
   waves:
   - name: Wave 1
     kind: 0
-    front: {fileID: 0}
-    middle: {fileID: 1049329208925010419, guid: 8351f5d2496dbd8419c121123d7f676d, type: 3}
+    front: {fileID: 1049329208925010419, guid: 8351f5d2496dbd8419c121123d7f676d, type: 3}
+    middle: {fileID: 0}
     back: {fileID: 0}
     pressure:
       enablePressurePhase: 1

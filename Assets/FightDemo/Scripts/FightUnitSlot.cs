@@ -843,7 +843,13 @@ namespace RhythmHunter.FightDemo
             Transform actor = actorInstance.transform;
             Transform foot = actor.Find("FootAnchor");
             if (foot != null)
-                actor.position += transform.position - foot.position;
+            {
+                Vector3 landing = transform.position;
+                // Leave clearance for the King's extended blade in the enemy front slot.
+                if (team == UnitTeam.Enemy && slotIndex == 2 && characterId == "Goblin_King")
+                    landing.x -= 0.7f;
+                actor.position += landing - foot.position;
+            }
 
             // Keep the weapon and body together even when Art2 normalizes child orders.
             var group = actor.GetComponent<UnityEngine.Rendering.SortingGroup>();

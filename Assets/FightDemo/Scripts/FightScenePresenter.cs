@@ -60,6 +60,7 @@ namespace RhythmHunter.FightDemo
 
         private RectTransform timelineRoot;
         private Image timelineCenter, timelineFrame;
+        private FightMissPopup missPopup;
         private Image[] approachingPoints;
         private bool EqualBeats => fight != null && fight.UsesEqualBeats;
 
@@ -202,6 +203,7 @@ namespace RhythmHunter.FightDemo
 
         private void OnDisable()
         {
+            if (missPopup) missPopup.gameObject.SetActive(false);
             spectrumHitPending = false;
             if (comboSpectrum) comboSpectrum.enabled = false;
             Unsubscribe();
@@ -253,6 +255,8 @@ namespace RhythmHunter.FightDemo
             UpdatePressureBar();
             UpdateStageCountdownLine();
             if (fight != null && fight.IsPaused) return;
+            if (missPopup && missPopup.gameObject.activeSelf)
+                missPopup.Advance(Time.unscaledDeltaTime);
             UpdatePlaybackReadout();
             UpdateBeatProgress();
             UpdateEqualBeatTimeline();
@@ -349,6 +353,9 @@ namespace RhythmHunter.FightDemo
 
         private void OnHeroCalled(FightCombatController.HeroCallResult call)
         {
+            if (call.RhythmResult.Judgement == FmodRhythmJudge.Grade.Miss &&
+                missPopup && timelineRoot.gameObject.activeInHierarchy)
+                missPopup.Show(timelineCenter.rectTransform);
             if (call.RhythmResult.Judgement == FmodRhythmJudge.Grade.Perfect && !call.RhythmResult.DuplicateBeat)
             {
                 OnSuccessfulStoneBeat();
@@ -636,6 +643,11 @@ namespace RhythmHunter.FightDemo
                 warningText.alignment = TextAnchor.MiddleCenter;
                 warningText.text = "WAITING FOR MUSIC";
             }
+            var popup = new GameObject("StoneMiss", typeof(RectTransform), typeof(FightMissPopup));
+            popup.transform.SetParent(timelineRoot, false);
+            missPopup = popup.GetComponent<FightMissPopup>();
+            missPopup.raycastTarget = false;
+            popup.SetActive(false);
         }
 
         private Image CreateTimelineImage(string objectName, Vector2 size, Color color)
