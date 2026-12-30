@@ -810,10 +810,46 @@ namespace RhythmHunter.FightDemo
             FightCharacterDefinition spawnedDefinition = actorInstance.GetComponent<FightCharacterDefinition>();
             if (spawnedDefinition != null)
                 characterDefinition = spawnedDefinition;
+            if (spawnedDefinition != null)
+                ApplyFormationPlacement(spawnedDefinition.CharacterId);
             CacheOrCreateRuntimeEffectAnchors();
 
             if (placeholderVisual != null)
                 placeholderVisual.SetActive(false);
+        }
+
+        private void ApplyFormationPlacement(string characterId)
+        {
+            switch (characterId)
+            {
+                case "LongswordWarrior":
+                case "Mage":
+                case "SkeletonGunner":
+                case "Dwarf":
+                case "Alchemist":
+                case "Minotaur":
+                case "Goblin_Normal":
+                case "Goblin_Killer":
+                case "Goblin_Giant":
+                case "Goblin_King":
+                case "training_dummy":
+                    break;
+                default:
+                    return;
+            }
+
+            // Card tilt converts local height into depth. Align in world space before
+            // Art2 projects the foot vertically onto the floor. Leave animation free.
+            Transform actor = actorInstance.transform;
+            Transform foot = actor.Find("FootAnchor");
+            if (foot != null)
+                actor.position += transform.position - foot.position;
+
+            // Keep the weapon and body together even when Art2 normalizes child orders.
+            var group = actor.GetComponent<UnityEngine.Rendering.SortingGroup>();
+            if (group == null) group = actor.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
+            // Enemy slots count from the rear, hero slots from the front.
+            group.sortingOrder = team == UnitTeam.Hero ? 3 - slotIndex : 1 + slotIndex;
         }
 
         private void CacheOrCreateRuntimeEffectAnchors()
