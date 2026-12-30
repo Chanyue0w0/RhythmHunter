@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 
 namespace RhythmHunter.FightDemo
@@ -29,6 +31,9 @@ namespace RhythmHunter.FightDemo
         FightMenuNavigation navigation;
         Font runtimeFont;
         Text actionHint;
+        const string RevealHint = "按任意鍵立即顯示結算";
+        const string ConfirmHint = "方向鍵／搖桿選擇　空白 / A 確認";
+        int shownFrame;
         float presentationDelay, presentationFadeElapsed, revealElapsed;
         bool slowMotionPresentation, presentationComplete;
         readonly List<Text> values = new();
@@ -61,8 +66,33 @@ namespace RhythmHunter.FightDemo
                 else AdvancePresentation(Time.unscaledDeltaTime);
                 return;
             }
-            AdvanceReveal(Time.unscaledDeltaTime);
+            if (!navigation.Ready)
+            {
+                // Ignore the blow that ended the battle. Navigation still requires confirm release.
+                if (Time.frameCount > shownFrame && SkipPressed()) FinishReveal();
+                else AdvanceReveal(Time.unscaledDeltaTime);
+            }
             if (developerInfo) developerInfo.SetActive(showDeveloperInfo);
+        }
+        static bool SkipPressed()
+        {
+            if (Keyboard.current is Keyboard keyboard)
+                foreach (var key in keyboard.allKeys)
+                    if (key.wasPressedThisFrame) return true;
+            foreach (var device in InputSystem.devices)
+            {
+                if (device is not Gamepad && device is not Joystick && device is not Mouse) continue;
+                foreach (var control in device.allControls)
+                    if (control is ButtonControl button && !button.synthetic && button.wasPressedThisFrame)
+                        return true;
+            }
+            return false;
+        }
+        void FinishReveal()
+        {
+            for (int i = 0; i < values.Count; i++) values[i].text = finalValues[i];
+            navigation.Ready = true;
+            actionHint.text = ConfirmHint;
         }
         static void Center(RectTransform r) => r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f,.5f);
         Text Label(Transform parent, string text, Vector2 position, Vector2 size, int fontSize, Font labelFont)
@@ -129,7 +159,8 @@ namespace RhythmHunter.FightDemo
                 if (hasNext) AddButton(buttons,"下一場戰鬥",new Vector2(-210,-245),labelFont,Next);
                 AddButton(buttons,"再來一場",new Vector2(hasNext ? 210 : 0,-245),labelFont,Restart);
             }
-            actionHint = Label(panel,"結算中…",new Vector2(0,-335),new Vector2(880,55),22,labelFont);
+            shownFrame = Time.frameCount;
+            actionHint = Label(panel,RevealHint,new Vector2(0,-335),new Vector2(880,55),22,labelFont);
             if (results.Won) CompletePresentation();
         }
         void AddButton(Transform parent,string caption,Vector2 position,Font labelFont,UnityEngine.Events.UnityAction action)
@@ -183,8 +214,8 @@ namespace RhythmHunter.FightDemo
                 values[i].text = content.Substring(0,length);
                 cursor += content.Length / Mathf.Max(1,charactersPerSecond) + (i == values.Count-1 ? ratingHoldSeconds : itemDelaySeconds);
             }
-            navigation.Ready = revealElapsed >= Mathf.Max(3,minimumResultSeconds) && revealElapsed >= cursor;
-            actionHint.text = navigation.Ready ? "方向鍵／搖桿選擇　空白 / A 確認" : "結算中…";
+            if (revealElapsed >= Mathf.Max(3,minimumResultSeconds) && revealElapsed >= cursor)
+                FinishReveal();
         }
     }
 }

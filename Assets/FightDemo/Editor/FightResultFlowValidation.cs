@@ -26,7 +26,7 @@ namespace RhythmHunter.FightDemo.Editor
             const string path = "Temp/ResultFlowValidation.request";
             if (!File.Exists(path) || EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             File.Delete(path);
-            try { Run(); File.WriteAllText("Temp/ResultFlowValidation.result","PASS: rating thresholds, armor damage latch, healing cannot restore S, overtime latch/cap, tutorial no rank; next stage skips holes/opt-outs/empty chapters and crosses chapters, no wrap; results reveal in order and stay locked >=3s, wait for submit release; scoped navigation and disabled entries; title/value layout."); }
+            try { Run(); File.WriteAllText("Temp/ResultFlowValidation.result","PASS: rating thresholds, armor damage latch, healing cannot restore S, overtime latch/cap, tutorial no rank; next stage skips holes/opt-outs/empty chapters and crosses chapters, no wrap; timed reveal or instant skip, wait for submit release; scoped navigation and disabled entries; title/value layout."); }
             catch(Exception e) { File.WriteAllText("Temp/ResultFlowValidation.result","FAIL: "+e); Debug.LogException(e); }
         }
         [MenuItem("Rhythm Hunter/Validate Result Flow")]
@@ -90,6 +90,16 @@ namespace RhythmHunter.FightDemo.Editor
             Call(nav,"AdvanceConfirmation",false,201);Check(!nav.Armed,"Release frame cannot submit");
             Call(nav,"AdvanceConfirmation",false,202);Check(nav.Armed,"Release arms on following frame");
             nav.Ready=false;Call(nav,"AdvanceConfirmation",false,203);Check(!nav.Armed,"Lock resets arming");
+            Set(panel,"revealElapsed",0f);
+            Call(panel,"AdvanceReveal",.04f);
+            Call(panel,"FinishReveal");
+            var expected=(List<string>)typeof(FightVictoryPanel).GetField("finalValues",Private).GetValue(panel);
+            Check(nav.Ready && values.Select(v=>v.text).SequenceEqual(expected),"Skip reveals every result immediately");
+            Call(nav,"AdvanceConfirmation",true,204);
+            Check(!panel.ActionsReady,"Skip cannot submit while held");
+            Call(nav,"AdvanceConfirmation",false,205);
+            Call(nav,"AdvanceConfirmation",false,206);
+            Check(panel.ActionsReady,"New confirmation allowed after skip release");
             // Independent scope proves nearest buttons, excluding disabled targets and external UI.
             var scope=cleanup.Root("Navigation scope");
             var menu=scope.AddComponent<FightMenuNavigation>();
@@ -107,6 +117,8 @@ namespace RhythmHunter.FightDemo.Editor
             Check(lossRoot.GetComponentsInChildren<Button>(true).Length==1,"Defeat has only retry");
             Check(!lossPanel.ActionsReady,"Defeat fade locked");Call(lossPanel,"AdvancePresentation",20f);
             Check(!lossPanel.ActionsReady,"Fade completion alone does not unlock");
+            Call(lossPanel,"FinishReveal");
+            Check(lossRoot.GetComponentInChildren<FightMenuNavigation>(true).Ready && !lossPanel.ActionsReady,"Skip defeat reveal without auto-retry");
         }
         static Button MakeButton(Transform parent,string name,Vector2 position)
         {
