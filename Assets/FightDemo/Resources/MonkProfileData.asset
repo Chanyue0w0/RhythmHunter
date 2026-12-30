@@ -17,8 +17,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 359cedfc030b8c047ab67353459e9f4a, type: 3}
   - {fileID: 21300000, guid: 40cef819a90b1e84ba115da9ba3d2691, type: 3}
   - {fileID: 21300000, guid: f370b1efa3c9aec43b186d7ed5b99f7b, type: 3}
-  portraitSize: {x: 390, y: 390}
-  portraitOffset: {x: -9, y: 158}
+  portraitSize: {x: 384, y: 315}
+  portraitOffset: {x: 29, y: 157.5}
   heroName: "\u725B\u982D\u4EBA"
   identity: "\u6B66\u50E7 \xB7 \u6B66\u6280 \xB7 \u8F38\u51FA"
   tags:

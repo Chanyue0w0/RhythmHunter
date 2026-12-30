@@ -127,10 +127,10 @@ MonoBehaviour:
     animationName: 
     customSourceId: 0
     frames:
-    - {fileID: 21300000, guid: b83bf7f1d94fcaa40b2710e0c355ae97, type: 3}
-    - {fileID: 21300000, guid: 4afdc65863d30db4e9bfee8724fa376e, type: 3}
-    - {fileID: 21300000, guid: ff72410b392088c4984f311d0ea87c80, type: 3}
-    - {fileID: 21300000, guid: db5393ee77254d549a5318b8f741ecda, type: 3}
+    - {fileID: 21300000, guid: f370b1efa3c9aec43b186d7ed5b99f7b, type: 3}
+    - {fileID: 21300000, guid: 359cedfc030b8c047ab67353459e9f4a, type: 3}
+    - {fileID: 21300000, guid: 40cef819a90b1e84ba115da9ba3d2691, type: 3}
+    - {fileID: 21300000, guid: 359cedfc030b8c047ab67353459e9f4a, type: 3}
     attachmentFrameIds: []
     frameEffects: []
     warningEffect:
@@ -147,10 +147,10 @@ MonoBehaviour:
     framesPerSecond: 8
     useFrameBeatDurations: 1
     frameBeatDurations:
+    - 0.1
     - 0.15
-    - 0.23
-    - 0.22
-    - 0.4
+    - 0.1
+    - 0.15
     warningFrame: -1
     attackEffectFrame: -1
     damageFrame: -1
@@ -158,10 +158,10 @@ MonoBehaviour:
     animationName: 
     customSourceId: 0
     frames:
-    - {fileID: 21300000, guid: 902ef5b294f1d844aba7b52ffdd352cf, type: 3}
-    - {fileID: 21300000, guid: 51d79985c86a50445a0aa36431b12e9d, type: 3}
-    - {fileID: 21300000, guid: 30c7599851598dc4fa4cd9ca30795951, type: 3}
-    - {fileID: 21300000, guid: 6aea1a8e51f79954ebc44eb0a15cd29c, type: 3}
+    - {fileID: 21300000, guid: f370b1efa3c9aec43b186d7ed5b99f7b, type: 3}
+    - {fileID: 21300000, guid: 359cedfc030b8c047ab67353459e9f4a, type: 3}
+    - {fileID: 21300000, guid: f370b1efa3c9aec43b186d7ed5b99f7b, type: 3}
+    - {fileID: 21300000, guid: 40cef819a90b1e84ba115da9ba3d2691, type: 3}
     attachmentFrameIds: []
     frameEffects: []
     warningEffect:
@@ -178,10 +178,10 @@ MonoBehaviour:
     framesPerSecond: 8
     useFrameBeatDurations: 1
     frameBeatDurations:
-    - 0.15
+    - 0.12
     - 0.23
-    - 0.22
-    - 0.4
+    - 0.12
+    - 0.18
     warningFrame: -1
     attackEffectFrame: -1
     damageFrame: -1

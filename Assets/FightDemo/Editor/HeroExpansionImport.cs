@@ -80,12 +80,14 @@ namespace RhythmHunter.FightDemoEditor
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.mipmapEnabled = false;
                 importer.alphaIsTransparency = true;
-                importer.spritePixelsPerUnit = vfx ? 32 : 24;
+                bool monkIdle = hero.id == "Minotaur" && type == "idle";
+                // Match warrior pixel pitch (100 PPU / 0.627 scale). Feet center at (248, 0).
+                importer.spritePixelsPerUnit = monkIdle ? 160 : vfx ? 32 : 24;
                 var settings = new TextureImporterSettings();
                 importer.ReadTextureSettings(settings);
                 settings.spriteMeshType = SpriteMeshType.FullRect;
                 settings.spriteAlignment = (int)SpriteAlignment.Custom;
-                settings.spritePivot = new Vector2(.5f,vfx ? .5f : .125f);
+                settings.spritePivot = monkIdle ? new Vector2(248f / 536f, 0) : new Vector2(.5f,vfx ? .5f : .125f);
                 importer.SetTextureSettings(settings);
                 importer.SaveAndReimport();
                 frames[i] = Load<Sprite>(path);
@@ -127,8 +129,9 @@ namespace RhythmHunter.FightDemoEditor
             var badge = Array.Find(guide.heroes,h=>h.role==hero.role && h.roleIcon);
             if (badge==null) throw new InvalidOperationException("Role " + hero.role);
             var idle=Frames(hero,"idle",3);
-            var attack=Frames(hero,"attack",4);
-            var skill=Frames(hero,"skill",4);
+            bool monk = hero.id == "Minotaur";
+            var attack=monk ? new[] {idle[2], idle[0], idle[1], idle[0]} : Frames(hero,"attack",4);
+            var skill=monk ? new[] {idle[2], idle[0], idle[2], idle[1]} : Frames(hero,"skill",4);
             var effects=Frames(hero,"vfx",4);
             string visual = Battle+"VisualPrefab/"+hero.id+"_Visual.prefab";
             EditPrefab(visual,Battle+"VisualPrefab/Dwarf_Visual.prefab",root=>
@@ -138,8 +141,14 @@ namespace RhythmHunter.FightDemoEditor
                 renderer.transform.localPosition = new Vector3(0,0,-.2f);
                 renderer.transform.localScale = Vector3.one;
                 animator.ConfigureIdle(null,renderer,idle,1,true);
-                animator.Configure(renderer,new[]{ Action(Animator.CombatAnimation.NormalAttack,attack),
-                    Action(Animator.CombatAnimation.HeavyAttack,skill) });
+                var normal = Action(Animator.CombatAnimation.NormalAttack, attack);
+                var heavy = Action(Animator.CombatAnimation.HeavyAttack, skill);
+                if (monk)
+                {
+                    normal.ConfigureFrameBeats(new[] {.10f,.15f,.10f,.15f});
+                    heavy.ConfigureFrameBeats(new[] {.12f,.23f,.12f,.18f});
+                }
+                animator.Configure(renderer,new[]{ normal, heavy });
                 var serial = new SerializedObject(animator);
                 serial.FindProperty("useIdleFrameBeatDurations").boolValue=true;
                 var beats=serial.FindProperty("idleFrameBeatDurations");
@@ -163,7 +172,7 @@ namespace RhythmHunter.FightDemoEditor
                     old.transform.SetAsFirstSibling();
                 }
                 old.name = model.name;
-                root.transform.Find("HeadAnchor").localPosition = new Vector3(0,1.5f,-.2f);
+                root.transform.Find("HeadAnchor").localPosition = new Vector3(0,monk ? 2.4f : 1.5f,-.2f);
                 root.transform.Find("FootAnchor").localPosition = new Vector3(0,0,-.2f);
                 var serial = new SerializedObject(root.GetComponent<FightCharacterDefinition>());
                 serial.FindProperty("characterId").stringValue=hero.id;

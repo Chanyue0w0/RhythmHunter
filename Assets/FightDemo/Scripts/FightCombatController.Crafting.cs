@@ -112,6 +112,7 @@ namespace RhythmHunter.FightDemo
 
         string Brew(FightUnitSlot actor, long beat)
         {
+            HeroMotion(actor, false);
             long turn = NormalBattleBeatCount + Math.Max(0, beat - latestCombatBeat);
             if (!brewer)
             {

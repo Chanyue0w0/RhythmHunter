@@ -110,16 +110,16 @@ MonoBehaviour:
     rotation: 90
     visible: 1
   - frameId: 133789e6ec8740b68f5df4c9d4d5bc0c
-    position: {x: 1.26, y: 0.09}
-    rotation: 57.1
+    position: {x: 1.31, y: -0.79}
+    rotation: 22.543062
     visible: 1
   - frameId: 76072b9ed7d04ebfb543664a202e4d57
-    position: {x: 1.37, y: -0.03}
-    rotation: 57.1
+    position: {x: 1.22, y: -0.53}
+    rotation: 33.690067
     visible: 1
   - frameId: 84b54a6f2fe543deaf413a9191e7919d
-    position: {x: 1.5, y: -0.29}
-    rotation: 47.4
+    position: {x: 1.27, y: -0.74}
+    rotation: 28.83097
     visible: 1
   - frameId: bbb31bafeb9f4748b5a8f72be7903f0b
     position: {x: 0.35, y: 0.25}
