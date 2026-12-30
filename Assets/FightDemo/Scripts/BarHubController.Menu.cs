@@ -308,7 +308,8 @@ namespace RhythmHunter.FightDemo
         void Profile(Hero hero,Action previous,bool guest = false,string focusName = null)
         {
             var template = Resources.Load<HeroProfilePanel>("AlexProfile");
-            if (!guest && template && template.data && template.data.hero == hero.prefab)
+            var profile = !guest && template ? template.FindProfile(hero.prefab) : null;
+            if (profile)
             {
                 Close();
                 Hint(null);
@@ -321,6 +322,7 @@ namespace RhythmHunter.FightDemo
                     if (target) page.GetComponent<FightMenuNavigation>().InitialFocus = target.GetComponent<Button>();
                 };
                 var panel = Instantiate(template,viewport,false);
+                panel.data = profile;
                 page = (RectTransform)panel.transform;
                 panel.Open(font,clock,back);
                 return;

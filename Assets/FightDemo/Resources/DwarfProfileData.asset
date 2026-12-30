@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d1646cd3bf6674a9010d33e68e82f3, type: 3}
+  m_Name: DwarfProfileData
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.HeroProfileData
+  hero: {fileID: 5101759564044618693, guid: 9e06583e449c435c97c532695833d3a6, type: 3}
+  idle:
+  - {fileID: 21300000, guid: 24f1b8afb3a0e954e8cc808f04c6e278, type: 3}
+  - {fileID: 21300000, guid: 6a5ed58a72fb6674ea69c1062426eda4, type: 3}
+  - {fileID: 21300000, guid: 664f30c6a6b0b9c4e806dddd0c9fa111, type: 3}
+  portraitSize: {x: 444, y: 444}
+  portraitOffset: {x: 0, y: 82}
+  heroName: "\u77EE\u4EBA\u5DE5\u5320"
+  identity: "\u935B\u9020\u5E2B \xB7 \u5DE5\u85DD \xB7 \u5766\u514B"
+  tags:
+  - "\u935B\u9020"
+  - "\u5145\u80FD"
+  - "\u589E\u50B7"
+  notes: 
+  callTitle: "\u935B\u9020"
+  feverTitle: "\u2014"
+  callText: "\u524D\u885B\u7372\u5F97 1 \u5C64\u935B\u9020\uFF0C\u82E5\u53EF\u5145\u80FD\u5247\u53E6\u7372
+    1 \u9EDE\u5145\u80FD\u3002\n\u935B\u9020\uFF5C\u524D\u885B\u4E0B\u6B21\u653B\u64CA\u6D88\u8017\u5168\u90E8\u5C64\u6578\uFF0C\u6BCF\u5C64\u50B7\u5BB3\uFF0B2\u3002"
+  feverText: 
+  equipped: 0
+  stones:
+  - title: "\u8056\u9318\u77F3"
+    skill: "\u8056\u9318"
+    availability: 2
+    lit: {fileID: 21300000, guid: 52491480a67170547a397b27e6a32527, type: 3}
+    dim: {fileID: 21300000, guid: 865e9f7a65eb7f24896537affa52a8be, type: 3}
+    callNode: 0
+    trigger: 1
+    callHint: 
+    tags: []
+    callTitle: 
+    callText: 
+    feverTitle: 
+    feverText: 
+    condition: "\u935B\u9020\u6EFF 3 \u5C64\u5F8C\uFF0C\u518D\u547C\u53EB 1 \u6B21"
+    description: "\u4E0D\u5FC5\u9023\u62CD\u3002\u6D88\u8017 3 \u5C64\u935B\u9020\uFF0C\u5C0D\u9996\u4F4D\u6575\u4EBA\u9020\u6210\u300C\u968A\u4F0D\u7576\u524D
+      HP\uFF0B6\u300D\u9EDE\u50B7\u5BB3\u3002"
+  - title: "\u6D41\u8F49\u77F3"
+    skill: "\u6D41\u8F49"
+    availability: 2
+    lit: {fileID: 21300000, guid: 08ba37e722e7d2c47a19e8e04cc9353e, type: 3}
+    dim: {fileID: 21300000, guid: 94800ad4825ccaf458e162bb8897857c, type: 3}
+    callNode: 0
+    trigger: 0
+    callHint: 
+    tags:
+    - "\u935B\u9020"
+    - "\u63A5\u529B"
+    - "\u589E\u50B7"
+    callTitle: 
+    callText: "\u5F37\u5316\u4E0B\u4E00\u540D\u767C\u52D5\u653B\u64CA\u7684\u5176\u4ED6\u968A\u53CB\uFF0C\u4E0D\u9650\u7AD9\u4F4D\u3002"
+    feverTitle: 
+    feverText: 
+    condition: "\u5176\u4ED6\u968A\u53CB\u4E0B\u6B21\u653B\u64CA\u6642"
+    description: "\u8A72\u6B21\u50B7\u5BB3\uFF0B2\u3002\u6548\u679C\u4E0D\u758A\u52A0\uFF0C\u4E0D\u63D0\u4F9B\u5145\u80FD\u3002"
+  - title: "\u5C0E\u80FD\u77F3"
+    skill: "\u5C0E\u80FD"
+    availability: 2
+    lit: {fileID: 21300000, guid: f8d2f5d582bcc6b4cad6c02f1eabd32a, type: 3}
+    dim: {fileID: 21300000, guid: 55b9beee4b2f9724cb869b6bc6ca72e5, type: 3}
+    callNode: 0
+    trigger: 0
+    callHint: 
+    tags:
+    - "\u935B\u9020"
+    - "\u5C0E\u80FD"
+    - "\u5145\u80FD"
+    callTitle: 
+    callText: "\u70BA\u53EF\u5145\u80FD\u7684\u524D\u885B\u4F9B\u80FD\uFF0C\u7121\u6CD5\u8DF3\u904E\u7279\u6B8A\u7BC0\u9EDE\u3002"
+    feverTitle: 
+    feverText: 
+    condition: "\u6BCF\u6B21\u935B\u9020\u6642"
+    description: "\u7D66\u4E88\u524D\u885B 2 \u9EDE\u5145\u80FD\uFF0C\u4E0D\u9644\u52A0\u653B\u64CA\u5F37\u5316\u3002"

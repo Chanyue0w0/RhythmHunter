@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d1646cd3bf6674a9010d33e68e82f3, type: 3}
+  m_Name: RangerProfileData
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.HeroProfileData
+  hero: {fileID: 4415416321156734532, guid: 81c1367b5bbb4f45ab9a7039e857c330, type: 3}
+  idle:
+  - {fileID: 21300000, guid: 5d1f531a40cd8274fb1f907658adfc9c, type: 3}
+  - {fileID: 21300000, guid: 9fabf38bc5c172e458f3bf2981ca567d, type: 3}
+  - {fileID: 21300000, guid: 0696a4751759f0a4c953a9de9d04cf65, type: 3}
+  portraitSize: {x: 708, y: 345}
+  portraitOffset: {x: -77, y: 172}
+  heroName: "\u6B7B\u4EA1\u6BD4\u5229"
+  identity: "\u904A\u4FE0 \xB7 \u9B54\u5C0E \xB7 \u8F14\u52A9"
+  tags:
+  - "\u7784\u6E96"
+  - "\u6A19\u8A18"
+  - "\u8FFD\u64CA"
+  notes: 
+  callTitle: "\u7784\u6E96\u3001\u5C04\u64CA"
+  feverTitle: "\u7A7A\u4E2D\u5F15\u7206"
+  callText: "\u7B2C 1 \u62CD\u7784\u6E96\uFF0C\u7B2C 2 \u62CD\u5C04\u64CA\uFF0C\u9020\u6210
+    2 \u9EDE\u50B7\u5BB3\u3002\n\u6A19\u8A18\uFF5C\u5C04\u64CA\u547D\u4E2D\u6642\u65BD\u52A0\uFF0C\u6301\u7E8C
+    8 \u62CD\u3002"
+  feverText: "\u64CA\u98DB\u6700\u591A 3 \u540D\u6575\u4EBA\uFF0C\u518D\u540C\u6642\u5C04\u64CA\uFF0C\u5F15\u767C\u7206\u70B8\u3002"
+  equipped: 0
+  stones:
+  - title: "\u72E9\u7375\u77F3"
+    skill: "\u8FFD\u64CA"
+    availability: 2
+    lit: {fileID: 21300000, guid: 52491480a67170547a397b27e6a32527, type: 3}
+    dim: {fileID: 21300000, guid: 865e9f7a65eb7f24896537affa52a8be, type: 3}
+    callNode: 1
+    trigger: 0
+    callHint: "\u9023\u7E8C 2 \u62CD"
+    tags: []
+    callTitle: 
+    callText: "\u7B2C 1 \u62CD\u7784\u6E96\uFF0C\u7B2C 2 \u62CD\u518D\u547C\u53EB\u5C04\u64CA\uFF0C\u9020\u6210
+      2 \u9EDE\u50B7\u5BB3\u3002\n\u6A19\u8A18\uFF5C\u7B2C 2 \u62CD\u5C04\u64CA\u547D\u4E2D\u6642\u65BD\u52A0\uFF0C\u6301\u7E8C
+      8 \u62CD\u3002"
+    feverTitle: 
+    feverText: 
+    condition: "\u5176\u4ED6\u968A\u53CB\u4E3B\u52D5\u653B\u64CA\u5E36\u6709\u6A19\u8A18\u7684\u6575\u4EBA\u6642"
+    description: "\u81EA\u52D5\u8FFD\u64CA\u8A72\u6575\u4EBA\uFF0C\u9020\u6210 2
+      \u9EDE\u50B7\u5BB3\u3002"
+  - title: "\u6E38\u64CA\u77F3"
+    skill: "\u6E38\u64CA"
+    availability: 2
+    lit: {fileID: 21300000, guid: 08ba37e722e7d2c47a19e8e04cc9353e, type: 3}
+    dim: {fileID: 21300000, guid: 94800ad4825ccaf458e162bb8897857c, type: 3}
+    callNode: 2
+    trigger: 0
+    callHint: "\u53EF\u8DE8\u62CD"
+    tags:
+    - "\u7784\u6E96"
+    - "\u6A19\u8A18"
+    - "\u8FFD\u64CA"
+    callTitle: 
+    callText: "\u9996\u6B21\u547C\u53EB\u7784\u6E96\uFF0C\u53EF\u8DE8\u62CD\u4FDD\u7559\u3002\u4E0B\u6B21\u547C\u53EB\u5C04\u64CA\uFF0C\u9020\u6210
+      2 \u9EDE\u50B7\u5BB3\u3002\n\u6A19\u8A18\uFF5C\u547D\u4E2D\u6642\u65BD\u52A0\uFF0C\u8FFD\u64CA
+      1 \u6B21\u5F8C\u6D88\u8017\u3002"
+    feverTitle: 
+    feverText: 
+    condition: "\u5176\u4ED6\u968A\u53CB\u4E3B\u52D5\u653B\u64CA\u6A19\u8A18\u76EE\u6A19\u6642"
+    description: "\u8FFD\u64CA\u9020\u6210 2 \u9EDE\u50B7\u5BB3\uFF0C\u96A8\u5F8C\u79FB\u9664\u6A19\u8A18\u3002"
+  - title: "\u8B66\u6212\u77F3"
+    skill: "\u8B66\u6212"
+    availability: 2
+    lit: {fileID: 21300000, guid: f8d2f5d582bcc6b4cad6c02f1eabd32a, type: 3}
+    dim: {fileID: 21300000, guid: 55b9beee4b2f9724cb869b6bc6ca72e5, type: 3}
+    callNode: 1
+    trigger: 0
+    callHint: "\u9023\u7E8C 2 \u62CD"
+    tags:
+    - "\u7784\u6E96"
+    - "\u6A19\u8A18"
+    - "\u8B66\u6212"
+    callTitle: 
+    callText: "\u7B2C 1 \u62CD\u7784\u6E96\uFF0C\u7B2C 2 \u62CD\u518D\u547C\u53EB\u5C04\u64CA\uFF0C\u9020\u6210
+      2 \u9EDE\u50B7\u5BB3\u3002\n\u6A19\u8A18\uFF5C\u7B2C 2 \u62CD\u5C04\u64CA\u547D\u4E2D\u6642\u65BD\u52A0\uFF0C\u6301\u7E8C
+      8 \u62CD\u3002"
+    feverTitle: 
+    feverText: 
+    condition: "\u5176\u4ED6\u968A\u53CB\u6210\u529F\u683C\u64CB\u6642"
+    description: "\u81EA\u52D5\u8FFD\u64CA\u6A19\u8A18\u76EE\u6A19\uFF0C\u9020\u6210
+      2 \u9EDE\u50B7\u5BB3\u3002\u968A\u53CB\u653B\u64CA\u4E0D\u89F8\u767C\u8FFD\u64CA\u3002"

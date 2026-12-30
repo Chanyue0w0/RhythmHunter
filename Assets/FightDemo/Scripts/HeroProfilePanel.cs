@@ -18,9 +18,23 @@ namespace RhythmHunter.FightDemo
             [NonSerialized] public Vector3 size;
         }
         public HeroProfileData data;
-        public Text heroName, identity, tags, notes, hp, cost;
+        public HeroProfileData[] additionalProfiles = Array.Empty<HeroProfileData>();
+        public Text context, callHint;
+        public Image callIcon, triggerIcon;
+        public Sprite single, consecutive, separated, automatic, callToRelease;
+
+        public HeroProfileData FindProfile(FightCharacterDefinition hero)
+        {
+            if (data && data.hero == hero) return data;
+            foreach (var profile in additionalProfiles)
+                if (profile && profile.hero == hero) return profile;
+            return null;
+        }
+        public Text heroName, identity, notes, cost;
+        public Text[] tags;
+        public Image heartTemplate;
         public Text callTitle, callText, feverTitle, feverText;
-        public Text skill, condition, description, state;
+        public Text skill, condition, description;
         public Image idle, wheel;
         public Button close;
         public Slot[] slots;
@@ -43,15 +57,21 @@ namespace RhythmHunter.FightDemo
             close.onClick.AddListener(() => onBack());
             heroName.text = data.heroName;
             identity.text = data.identity;
-            tags.text = data.tags;
+            context.text = data.identity.Split('·')[0].Trim() + "   /   音能石預覽";
+            idle.sprite = data.idle.Length > 0 ? data.idle[0] : null;
+            idle.enabled = idle.sprite != null;
+            idle.rectTransform.sizeDelta = data.portraitSize;
+            idle.rectTransform.anchoredPosition = data.portraitOffset;
             notes.text = data.notes;
-            hp.text = data.hero.MaxHp.ToString("0.#");
+            int countHearts = Mathf.CeilToInt(data.hero.MaxHp / FightCombatUnits.PointsPerIcon);
+            var heart = heartTemplate.transform.parent;
+            heart.gameObject.SetActive(countHearts > 0);
+            for (int i = 0; i < countHearts; i++)
+            {
+                var fill = i == 0 ? heartTemplate : Instantiate(heart, heart.parent).Find(heartTemplate.name).GetComponent<Image>();
+                fill.fillAmount = FightPartyResourceHud.UnitFill(data.hero.MaxHp, i);
+            }
             cost.text = data.hero.TeamSkillManaCost.ToString();
-            callTitle.text = data.callTitle;
-            callText.text = data.Format(data.callText);
-            feverTitle.text = data.feverTitle;
-            feverText.text = data.feverText;
-
             var nav = GetComponent<FightMenuNavigation>();
             nav.SingleStepLinks = true;
             Button first = null, last = null;
@@ -81,12 +101,41 @@ namespace RhythmHunter.FightDemo
             if (!nav.InitialFocus) nav.InitialFocus = first ? first : close;
             if (!first)
             {
-                state.text = "尚未持有";
-                skill.text = condition.text = description.text = "";
+                ShowAbilities(null);
                 return;
             }
             foreach (var slot in slots)
                 if (slot.button == nav.InitialFocus) Preview(slot.index);
+        }
+
+        void ShowAbilities(HeroProfileData.Stone stone)
+        {
+            string Pick(string value, string fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value;
+            var labels = stone?.tags != null && stone.tags.Length > 0 ? stone.tags : data.tags;
+            for (int i = 0; i < tags.Length; i++)
+            {
+                bool visible = i < labels.Length && !string.IsNullOrWhiteSpace(labels[i]);
+                tags[i].transform.parent.gameObject.SetActive(visible);
+                if (visible) tags[i].text = labels[i];
+            }
+
+            callIcon.sprite = stone?.callNode switch
+            {
+                HeroProfileData.CallNode.Consecutive => consecutive,
+                HeroProfileData.CallNode.Separated => separated,
+                _ => single
+            };
+
+            triggerIcon.enabled = stone != null;
+            triggerIcon.sprite = stone?.trigger == HeroProfileData.Trigger.CallToRelease ? callToRelease : automatic;
+            callHint.text = stone?.callHint ?? "";
+            callTitle.text = Pick(stone?.callTitle, data.callTitle);
+            callText.text = data.Format(Pick(stone?.callText, data.callText));
+            feverTitle.text = Pick(stone?.feverTitle, data.feverTitle);
+            feverText.text = data.Format(Pick(stone?.feverText, data.feverText));
+            skill.text = stone?.skill ?? "";
+            condition.text = data.Format(stone?.condition);
+            description.text = data.Format(stone?.description);
         }
 
         void Preview(int index)
@@ -94,10 +143,7 @@ namespace RhythmHunter.FightDemo
             if (index == displayed) return;
             displayed = index;
             var stone = data.stones[index];
-            skill.text = stone.skill;
-            condition.text = data.Format(stone.condition);
-            description.text = data.Format(stone.description);
-            state.text = index == data.equipped ? "已裝備" : "僅供預覽";
+            ShowAbilities(stone);
             foreach (var slot in slots)
             {
                 if (!slot.button.gameObject.activeSelf || !slot.button.interactable) continue;

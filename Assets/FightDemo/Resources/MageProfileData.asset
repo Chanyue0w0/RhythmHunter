@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d1646cd3bf6674a9010d33e68e82f3, type: 3}
+  m_Name: MageProfileData
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.HeroProfileData
+  hero: {fileID: 5101759564044618693, guid: 36f448331cb44310bc10b52d1c294d8b, type: 3}
+  idle:
+  - {fileID: 21300000, guid: afd70e71bd42f0b4f91f434f1e2ebf0d, type: 3}
+  - {fileID: 21300000, guid: 0265af33de2606d4db5e01d04a492d75, type: 3}
+  - {fileID: 21300000, guid: a556db45e22c1ac45a6a08421373cf86, type: 3}
+  portraitSize: {x: 318, y: 324}
+  portraitOffset: {x: -9, y: 162}
+  heroName: "\u745E\u7DF9\u7D72\u8207\u8DEF\u514B"
+  identity: "\u6CD5\u5E2B \xB7 \u9B54\u5C0E \xB7 \u5766\u514B"
+  tags:
+  - "\u8B77\u76FE"
+  - "\u683C\u64CB"
+  - "\u5F31\u5316"
+  notes: 
+  callTitle: "\u8B77\u76FE"
+  feverTitle: "\u9B54\u529B\u9023\u5F48"
+  callText: "\u5C55\u958B\u6301\u7E8C 1 \u62CD\u7684\u8B77\u76FE\uFF0C\u62B5\u64CB
+    1 \u6B21\u6575\u4EBA\u653B\u64CA\u3002"
+  feverText: "\u63A5\u9023\u767C\u5C04 4 \u679A\u5927\u578B\u9B54\u6CD5\u5F48\u3002"
+  equipped: 0
+  stones:
+  - title: "\u9ECF\u6DB2\u77F3"
+    skill: "\u9ECF\u6DB2"
+    availability: 2
+    lit: {fileID: 21300000, guid: 52491480a67170547a397b27e6a32527, type: 3}
+    dim: {fileID: 21300000, guid: 865e9f7a65eb7f24896537affa52a8be, type: 3}
+    callNode: 0
+    trigger: 0
+    callHint: 
+    tags: []
+    callTitle: 
+    callText: 
+    feverTitle: 
+    feverText: 
+    condition: "\u6210\u529F\u683C\u64CB\u6642\u65BD\u52A0"
+    description: "\u5C0D\u9996\u4F4D\u6575\u4EBA\u65BD\u52A0\u9ECF\u6DB2\uFF0C\u6301\u7E8C
+      8 \u62CD\u3002\n\u9ECF\u6DB2\uFF5C\u653B\u64CA\u50B7\u5BB3\u964D\u4F4E 1 \u9EDE\uFF0C\u6700\u4F4E\u70BA
+      0\u3002"
+  - title: "\u53CD\u9707\u77F3"
+    skill: "\u53CD\u9707"
+    availability: 2
+    lit: {fileID: 21300000, guid: 08ba37e722e7d2c47a19e8e04cc9353e, type: 3}
+    dim: {fileID: 21300000, guid: 94800ad4825ccaf458e162bb8897857c, type: 3}
+    callNode: 0
+    trigger: 0
+    callHint: 
+    tags:
+    - "\u8B77\u76FE"
+    - "\u683C\u64CB"
+    - "\u53CD\u9707"
+    callTitle: 
+    callText: 
+    feverTitle: 
+    feverText: 
+    condition: "\u6210\u529F\u683C\u64CB\u6642"
+    description: "\u53CD\u5C04\u90E8\u5206\u64CB\u4E0B\u7684\u50B7\u5BB3\uFF0C\u6700\u591A
+      2 \u9EDE\u3002"
+  - title: "\u5C0E\u9B54\u77F3"
+    skill: "\u5C0E\u9B54"
+    availability: 2
+    lit: {fileID: 21300000, guid: f8d2f5d582bcc6b4cad6c02f1eabd32a, type: 3}
+    dim: {fileID: 21300000, guid: 55b9beee4b2f9724cb869b6bc6ca72e5, type: 3}
+    callNode: 0
+    trigger: 0
+    callHint: 
+    tags:
+    - "\u8B77\u76FE"
+    - "\u683C\u64CB"
+    - "\u5145\u80FD"
+    callTitle: 
+    callText: 
+    feverTitle: 
+    feverText: 
+    condition: "\u6210\u529F\u683C\u64CB\u6642"
+    description: "\u82E5\u524D\u885B\u53EF\u5145\u80FD\uFF0C\u70BA\u5176\u88DC\u5145
+      1 \u9EDE\u5145\u80FD\u3002"

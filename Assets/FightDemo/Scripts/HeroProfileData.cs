@@ -8,10 +8,14 @@ namespace RhythmHunter.FightDemo
     {
         public FightCharacterDefinition hero;
         public Sprite[] idle;
-        public string heroName, identity, tags;
+        public Vector2 portraitSize, portraitOffset;
+        public string heroName, identity;
+        public string[] tags;
         [TextArea] public string notes;
         public string callTitle, feverTitle;
         [TextArea] public string callText, feverText;
+        public enum CallNode { Single, Consecutive, Separated }
+        public enum Trigger { Automatic, CallToRelease }
         public enum Availability { NotDeveloped, Missing, Owned }
 
         [Serializable]
@@ -20,6 +24,16 @@ namespace RhythmHunter.FightDemo
             public string title, skill;
             public Availability availability;
             public Sprite lit, dim;
+            public CallNode callNode;
+            public Trigger trigger;
+            public string callHint;
+            public string[] tags;
+            [Header("啟奏與爆發（留空沿用角色設定）")]
+            public string callTitle;
+            [TextArea] public string callText;
+            public string feverTitle;
+            [TextArea] public string feverText;
+            [Header("共鳴")]
             public string condition;
             [TextArea] public string description;
         }
