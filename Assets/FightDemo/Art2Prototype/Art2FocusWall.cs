@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace RhythmHunter.FightDemo.Art2
 {
-    [ExecuteAlways, DisallowMultipleComponent]
+    // Seed the source property block before scrolling layers clone it in Awake.
+    [DefaultExecutionOrder(-50), ExecuteAlways, DisallowMultipleComponent]
     public sealed class Art2FocusWall : MonoBehaviour
     {
         [Tooltip("Only these environment renderers are affected. Actors and UI are excluded.")]

@@ -109,6 +109,8 @@ namespace RhythmHunter.FightDemo
         }
         private Vector3 MageSlimeFloorPosition(SlimeReduction state)
         {
+            if (state.target.VisualGroundPoint != state.target.transform)
+                return state.target.VisualGroundPoint.position + state.offset;
             var position = state.foot != null ? state.foot.position : state.target.transform.position;
             // Ground decal: do not ride the animated sprite bounds or the enemy's hit-hop.
             position.y = state.target.transform.position.y;

@@ -17,7 +17,7 @@ namespace RhythmHunter.FightDemo
             "#...# .#. ....# ....#",
             "#...# ### ####. ####."
         };
-        const float Pixel = 5f;
+        const float Pixel = 10f / 3f;
         const float Duration = .38f;
         private float elapsed;
         private Vector2 origin;

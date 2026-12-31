@@ -54,6 +54,8 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private GameObject normalAttackEffectPrefab;
         [SerializeField] private GameObject skillEffectPrefab;
         [SerializeField] private Transform actorRoot;
+        [Tooltip("Visual landing point for the Goblin King only. Target selection still uses this slot.")]
+        [SerializeField] private Transform goblinKingVisualPoint;
         [SerializeField] private Transform normalAttackEffectSpawnPoint;
         [SerializeField] private Vector3 actorLocalOffset;
         [SerializeField] private Vector3 attackEffectLocalOffset;
@@ -155,6 +157,10 @@ namespace RhythmHunter.FightDemo
             ? characterDefinition.SkillEffectPrefab
             : skillEffectPrefab;
         public Transform ActorRoot => actorRoot;
+        internal Transform VisualGroundPoint =>
+            goblinKingVisualPoint && team == UnitTeam.Enemy && slotIndex == 2 &&
+            characterDefinition && characterDefinition.CharacterId == "Goblin_King"
+                ? goblinKingVisualPoint : transform;
         public Transform NormalAttackEffectSpawnPoint => normalAttackEffectSpawnPoint;
         public Transform HeadAnchor => characterDefinition != null ? characterDefinition.HeadAnchor : null;
         public Transform CastEffectAnchor => runtimeCastEffectAnchor != null
@@ -843,13 +849,7 @@ namespace RhythmHunter.FightDemo
             Transform actor = actorInstance.transform;
             Transform foot = actor.Find("FootAnchor");
             if (foot != null)
-            {
-                Vector3 landing = transform.position;
-                // Leave clearance for the King's extended blade in the enemy front slot.
-                if (team == UnitTeam.Enemy && slotIndex == 2 && characterId == "Goblin_King")
-                    landing.x -= 0.7f;
-                actor.position += landing - foot.position;
-            }
+                actor.position += VisualGroundPoint.position - foot.position;
 
             // Keep the weapon and body together even when Art2 normalizes child orders.
             var group = actor.GetComponent<UnityEngine.Rendering.SortingGroup>();

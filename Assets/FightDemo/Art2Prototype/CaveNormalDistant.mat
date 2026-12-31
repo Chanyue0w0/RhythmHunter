@@ -35,7 +35,7 @@ Material:
     m_Floats:
     - _AmbientStrength: 1
     - _AtmosphereMix: 0
-    - _BlurRadius: 1.35
+    - _BlurRadius: 0.85
     - _CinematicBlur: 0
     - _DiffuseFloor: 0.3
     - _EmissionStrength: 0

@@ -95,6 +95,8 @@ namespace RhythmHunter.FightDemo
 
         internal Vector3 SlimeFloorPosition(FightUnitSlot target, Vector3 offset)
         {
+            if (target.VisualGroundPoint != target.transform)
+                return target.VisualGroundPoint.position + offset;
             var renderer = target.CombatAnimator != null ? target.CombatAnimator.TargetRenderer : null;
             var position = renderer != null ? new Vector3(renderer.bounds.center.x, renderer.bounds.min.y, renderer.bounds.center.z) : target.transform.position;
             return position + offset;

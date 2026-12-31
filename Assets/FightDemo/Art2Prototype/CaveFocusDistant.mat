@@ -26,7 +26,7 @@ Material:
     - _AmbientStrength: 0.8
     - _LightInfluence: 0.65
     - _EmissionStrength: 0
-    - _BlurRadius: 0
+    - _BlurRadius: 1.25
     - _AtmosphereMix: 0
     - _FocusSaturation: 1
     - _FocusContrast: 1
