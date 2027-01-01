@@ -224,11 +224,6 @@ namespace RhythmHunter.FightDemo
                 float width=Mathf.Abs(Vector3.Dot(r-l,x))+(lw+rw)*.48f;
                 float height=width*.115f;
                 pixels.Stamp(pixels.halo,Center,4+1.2f*pulse,3.4f,Fade(Red,.55f+.27f*pulse),1);
-                for(int i=0;i<2;i++)
-                {
-                    float side=i==0?-1:1;
-                    pixels.Stamp(pixels.slash,Center+x*1.2f*side-y*.35f,1.3f,.22f+.18f*pulse,Fade(Red,.86f),4,-21*side);
-                }
                 m+=y*(height*.23f); // The low centre sits on the guard line.
                 float goldT=GuideProgress(GoldBeat-elapsed,slideBeats);
                 bool onGold=elapsed>=GoldBeat;
