@@ -50,7 +50,7 @@ namespace RhythmHunter.FightDemo
         public int FinishGrade => finishGrade;
         public int GoblinCounters {get;private set;}
         int finishGrade,chargeTicks;
-        bool redReleased;
+        bool resistanceStarted;
         double killedAt, strikeAt;
         Vector3 deadAt, impact, strikeFrom;
         int strikeKind;
@@ -85,7 +85,7 @@ namespace RhythmHunter.FightDemo
             teamAt=double.NegativeInfinity;
             teamLane=3;
             chargeTicks=ChargePulses=finishGrade=GoblinCounters=0;
-            redReleased=false;
+            resistanceStarted=false;
             padInput=Gamepad.current!=null && Gamepad.current.lastUpdateTime>(Keyboard.current?.lastUpdateTime??0);
             joyInput=false;
         }
@@ -93,9 +93,9 @@ namespace RhythmHunter.FightDemo
         {
             if((guardShake || teamShake) && rig)rig.SetGemFinaleShake(Vector2.zero);
             teamShake=false;
-            if((guardShake || redReleased) && resistanceMotor)resistanceMotor.Stop();
+            if((guardShake || resistanceStarted) && resistanceMotor)resistanceMotor.Stop();
             guardShake=false;
-            if(!rig||!redReleased)return;
+            if(!rig||!resistanceStarted)return;
             rig.SetGemFinaleShake(Vector2.zero);
             rig.SetFeverFocus(Vector3.zero,0,0);
         }
@@ -288,9 +288,9 @@ namespace RhythmHunter.FightDemo
             if(elapsed<ResistBeats)
             {
                 bool held=heldThisFrame=ChargeHeld;
-                if(!redReleased)
+                if(!resistanceStarted)
                 {
-                    redReleased=true;
+                    resistanceStarted=true;
                     boss.CombatAnimator.Play(chopAnimations[1]);
                 }
                 // Six distinct half-beat slots. Never replay a missed slot on resume.
@@ -308,6 +308,8 @@ namespace RhythmHunter.FightDemo
                     if(PadHeld(Gamepad.current))resistanceMotor.Pulse(resistanceRumble*(strong?1:.8f),.075f);
                     foreach(var hero in heroes)hero?.CombatAnimator?.Play("Defence_back");
                 }
+                bool finalBeat=elapsed>=FinalGuardBeat;
+                Color accent=finalBeat?Gold:Lilac;
                 float hitAge=elapsed-lastImpact;
                 float hit=1-Mathf.Clamp01(hitAge/.32f);
                 float t=GuideProgress(-elapsed,slideBeats);
@@ -316,7 +318,7 @@ namespace RhythmHunter.FightDemo
                 var r=LanePosition(2,t,out float rw);
                 float width=Mathf.Abs(Vector3.Dot(r-l,x))+(lw+rw)*.48f;
                 float height=width*.115f;
-                pixels.Stamp(pixels.halo,Center,4+1.2f*pulse,3.4f,Fade(Red,.55f+.27f*pulse),1);
+                pixels.Stamp(pixels.halo,Center,4+1.2f*pulse,3.4f,Fade(Violet,.55f+.27f*pulse),1);
                 m+=y*(height*.23f); // The low centre sits on the guard line.
                 // The gold cap follows the ribbon tail, independently of the final beat input window.
                 float tailT=ChargeRibbon.y;
@@ -330,28 +332,33 @@ namespace RhythmHunter.FightDemo
                     pixels.Stamp(pixels.goldWave,tail,span,h,Color.white,4);
                 }
                 pixels.Stamp(pixels.wave,m,width,height,Color.white,-2);
-                pixels.Stamp(pixels.wave,m+y*(.19f+.1f*pulse),width*.97f,height,Fade(Red,.32f),-3);
+                pixels.Stamp(pixels.wave,m+y*(.19f+.1f*pulse),width*.97f,height,Fade(Violet,.32f),-3);
                 for(int i=0;i<22;i++)
                 {
                     float u=Mathf.Repeat(i*.618f+elapsed*1.35f,1);
                     float side=(i%2==0?1:-1)*(i/2+.4f)/22;
-                    pixels.Stamp(pixels.chip,m+x*width*side+y*(height*(-.09f+side*side*1.24f)+u*.67f),.075f,.23f*(1-u),Fade(i%3==0?Gold:Red,1-u),3);
+                    pixels.Stamp(pixels.chip,m+x*width*side+y*(height*(-.09f+side*side*1.24f)+u*.67f),.075f,.23f*(1-u),Fade(i%3==0?Lilac:Violet,1-u),3);
                 }
                 if(hit>0)
                 {
-                    pixels.Stamp(pixels.wave,m+y*((1-hit)*.29f),width,height,Fade(Gold,hit*.9f),3);
+                    pixels.Stamp(pixels.wave,m+y*((1-hit)*.29f),width,height,Fade(accent,hit*.9f),3);
                     for(int i=0;i<3;i++)
                     {
                         var point=GuardTarget(i)+y*.52f;
                         pixels.Stamp(pixels.star,point,.96f*hit,.96f*hit,Fade(Color.white,hit),9);
-                        pixels.Stamp(pixels.ring,point,2.15f-hit,1.4f-hit*.7f,Fade(Gold,hit),8);
+                        pixels.Stamp(pixels.ring,point,2.15f-hit,1.4f-hit*.7f,Fade(accent,hit),8);
                     }
                 }
                 float key=1.08f+.12f*pulse+.32f*hit;
                 // Keep the prompt above the mage and leave the timing line visible.
                 var button=m+y*(height*.26f+Mathf.Lerp(.32f,1.98f,t));
-                pixels.Stamp(pixels.halo,button,key*1.9f,key*1.9f,Fade(held?Gold:Red,.85f),15);
-                pixels.Stamp(Prompt(held),button,key,key,held && !padInput && !joyInput ? new Color(1,.8f,.35f):Color.white,16);
+                var prompt=Prompt(held);
+                if(prompt==promptA || prompt==promptHeldA)prompt=pixels.holdA;
+                pixels.Stamp(pixels.halo,button,key*1.9f,key*1.9f,Fade(finalBeat?Gold:Violet,held?.96f:.65f),15);
+                pixels.Stamp(prompt,button,key,key,finalBeat?new Color32(255,205,76,255):new Color32(227,219,255,255),16);
+                for(int i=0;i<2;i++)
+                    pixels.Stamp(pixels.chevron,button-y*(key*.5f+.13f+i*.18f+.055f*(1-pulse)),
+                        .36f,.22f,accent,17);
                 if(rig && elapsed>=0)rig.SetGemFinaleShake(hit>0 ? new Vector2(Mathf.Sin(hitAge*51),Mathf.Cos(hitAge*43))*(.1f*hit*hit) : Vector2.zero);
             }
             else
@@ -363,7 +370,7 @@ namespace RhythmHunter.FightDemo
                 float left=ResistBeats+i-elapsed;
                 if(left<0 || (elapsed>=ResistBeats && !FinalGuardHit))continue;
                 float power=.12f+.17f*Mathf.Clamp01(elapsed/ResistBeats)+ChargePulses*(.256f/ResistBeats)+.12f*pulse;
-                var c=left<=2?Gold:Hue(Kind(heroes[i]));
+                var c=elapsed>=FinalGuardBeat?Gold:Lilac;
                 var p=GuardTarget(i);
                 pixels.Stamp(pixels.halo,p,3.1f,3.1f,Fade(c,power*.82f),1);
                 pixels.Stamp(pixels.ring,p-y*.63f,1.25f+.2f*pulse,.35f,Fade(c,power),2);

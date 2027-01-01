@@ -15,11 +15,12 @@ namespace RhythmHunter.FightDemo
         readonly Dictionary<Sprite,Bounds> bounds = new();
         int used;
         public readonly Material Material = new(Shader.Find("Sprites/Default"));
-        public readonly Sprite chip, star, halo, ring, slash, wave, goldWave, keyR, gem, bottle, fist, smoke;
+        public readonly Sprite chip, star, halo, ring, slash, wave, goldWave, chevron, holdA, keyR, gem, bottle, fist, smoke;
         readonly Sprite[] icons = new Sprite[6];
         public Vector3 X => camera.right;
         public Vector3 Y => camera.up;
         public static readonly Color Gold = new Color32(255,184,37,255), Red = new Color32(255,43,43,255),
+            Violet = new Color32(167,74,255,255), Lilac = new Color32(221,202,255,255),
             Ice = new Color32(66,210,255,255), Green = new Color32(83,255,149,255), Ink = new Color32(43,16,33,255);
         public static Color Fade(Color c,float alpha) { c.a = Mathf.Clamp01(alpha); return c; }
         public static Color Hue(int k) => k switch { 1=>Ice, 2=>Green, 3=>Gold, 4=>new Color32(219,108,255,255),5=>Red,_=>new Color32(255,116,33,255) };
@@ -47,13 +48,30 @@ namespace RhythmHunter.FightDemo
                     if(h < -2 || h >= 2) return new Color32(255,221,36,255);
                     return new Color32(255,139,5,248);
                 }
-                if(h == -5 || h == -4) return new Color32(255,185,110,255);
-                if(h < -5 || h>3+flame/2) return new Color32(49,8,27,240);
-                if(h < -2 || h >= 2) return new Color32(255,35,23,241);
-                return new Color32(154,0,35,189);
+                // Silver bevel and violet flame tips match the ordinary sword wave.
+                if(h < -5 || h>3+flame/2) return new Color32(26,11,44,255);
+                if(h == -5) return new Color32(251,245,255,255);
+                if(h < -2) return Lilac;
+                if(h == -2) return new Color32(124,94,168,255);
+                if(h < 1) return new Color32(42,14,70,255);
+                return h<3 ? new Color32(102,34,163,255) : Violet;
             });
             wave=MakeWave(false);
             goldWave=MakeWave(true);
+            chevron=Make(13,9,(x,y)=>{
+                int d=y+3-Mathf.Abs(x);
+                if(d < -1 || d>3)return Color.clear;
+                return d<0 || d>2 || Mathf.Abs(x)==6 ? Ink : Color.white;
+            });
+            // Neutral version of the round A prompt so both hold phases can tint it.
+            holdA=Make(21,21,(x,y)=>{
+                int r=x*x+y*y;
+                if(r>108)return Color.clear;
+                if(r>=82)return Ink;
+                if(Mathf.Abs(x)<=4 && y>=-5 && y<=5 &&
+                    (Mathf.Abs(x)>=3 || y>=4 || y==0 || y==-1))return Ink;
+                return r>58 && y<0 ? new Color32(170,155,191,255) : Color.white;
+            });
             string[] letter={"######.","##...##","##...##","######.","####...","##.##..","##..##.","##...##","##...##"};
             keyR=Make(17,17,(x,y)=>{
                 int edge=Mathf.Max(Mathf.Abs(x),Mathf.Abs(y));

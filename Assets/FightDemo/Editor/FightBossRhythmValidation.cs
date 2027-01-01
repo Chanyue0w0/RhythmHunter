@@ -435,6 +435,15 @@ namespace RhythmHunter.FightDemoEditor
                 return;
             }
             Check(!GameObject.Find("BossPhaseTwoHealth"),"Top survival bar still visible");
+            if(beat>=103.4 && beat<104.8 && submitted.Add(-800))
+            {
+                foreach(var slot in fight.RosterManager.ActiveHeroes)
+                {
+                    var foot=slot.ActorInstance.transform.Find("FootAnchor");
+                    Check(foot && foot.position.y>=.065f, "Phase two foot clearance: "+slot.name);
+                }
+                ScreenCapture.CaptureScreenshot("Temp/BossFeet-"+mode+".png");
+            }
             if(beat>=107 && beat<111)MeasureParry();
             if(beat<110)Check(battle.CounterHits==0,"Early automatic strike");
             if (step==1 && beat>=107.6 && beat<109)
@@ -456,6 +465,8 @@ namespace RhythmHunter.FightDemoEditor
             // Never press lane keys. Test sustained resistance, one tap and a wrong key.
             if(beat>=106.6)
             {
+                if(beat<110 && EditorWindow.focusedWindow?.GetType().Name!="GameView")
+                    Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(w=>w.GetType().Name=="GameView")?.Focus();
                 bool tap=mode=="relay-alt" && beat>=109.15 && !pauseChecked;
                 if(tap)pauseChecked=true;
                 var state=mode=="relay-miss" ? new KeyboardState(Key.A) :

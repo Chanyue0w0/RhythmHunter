@@ -12,6 +12,8 @@ Shader "RhythmHunter/Art2/BossDoorFan"
             ZTest LEqual
             Cull Off
             HLSLPROGRAM
+            // Avoid Unity's cyan placeholder on the first phase-two frame after a shader import.
+            #pragma editor_sync_compilation
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
@@ -96,7 +98,7 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                     float x=(floor(dash)+.5)*.24;
                     float spacing=max(.001,_BeatGuides.x/_BeatGuides.w);
                     float depth=p.y+_BeatGuides.y*x*x;
-                    // Clip the red field to the same curved guides as the impact.
+                    // Clip the violet hold to the same curved guides as the impact.
                     if (_ChargeRibbon.w > 0)
                     {
                         float travel = depth / max(.001, _BeatGuides.x);
@@ -104,9 +106,9 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                         float side = min(uv.x,1-uv.x);
                         float rail = 1-step(.016,side);
                         float intensity = 1 + _ChargeRibbon.z*.35*_BeatLamps.x;
-                        half3 redField = color*half3(.83,.32,.39)+half3(.26,.008,.02)*weight;
-                        color = lerp(color,redField,inside);
-                        color += half3(.78,.045,.025)*rail*inside*intensity;
+                        half3 holdField = color*half3(.49,.30,.72)+half3(.115,.026,.24)*weight;
+                        color = lerp(color,holdField,inside);
+                        color += half3(.47,.19,.79)*rail*inside*intensity;
                     }
                     float row=clamp(round(depth/spacing),1,_BeatGuides.w);
                     float guard=step(_BeatGuides.w-.5,row);

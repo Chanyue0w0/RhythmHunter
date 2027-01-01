@@ -8165,7 +8165,7 @@ Transform:
   m_GameObject: {fileID: 526461799}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.3280082, y: 0.000000026908197, z: -4.6272855}
+  m_LocalPosition: {x: -2.3280082, y: 0.1, z: -4.6272855}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11956,7 +11956,7 @@ Transform:
   m_GameObject: {fileID: 1166879275}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.328008, y: 0.000000026908197, z: -4.6272855}
+  m_LocalPosition: {x: 2.328008, y: 0.1, z: -4.6272855}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14804,7 +14804,7 @@ Transform:
   m_GameObject: {fileID: 1751426621}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.00000002125853, z: -4.6272855}
+  m_LocalPosition: {x: 0, y: 0.1, z: -4.6272855}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21688,6 +21688,7 @@ MonoBehaviour:
   chopIdle: Chop_Idle
   slashPrefab: {fileID: 8462109766123456702, guid: 6f8ae3104d60d1c4caf474de6ebd1946, type: 3}
   usePixelArc: 1
+  throwChance: 0
   throwFrames:
   - {fileID: 21300000, guid: 20b884669a8bd924fb1fc26bbd6e4166, type: 3}
   - {fileID: 21300000, guid: 238b49c0824a5044482c2bb559a6c709, type: 3}
