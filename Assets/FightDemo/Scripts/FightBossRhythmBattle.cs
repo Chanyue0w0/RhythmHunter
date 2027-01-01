@@ -333,6 +333,16 @@ namespace RhythmHunter.FightDemo
         {
             double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.ChartBeatMilliseconds;
             pixels.Begin();
+            SettleResistance(beat);
+            if(fight.DefeatSlowMotionActive || fight.BattleEnded){pixels.End();return;}
+            if(chart.unitedFinish && hasCounters && beat>=chargeEnd && !FinalGuardHit)
+            {
+                foreach(var n in notes)
+                    if(n.source.counter && !n.resolved)ResolveFinisher(n);
+                pixels.End();
+                StartOutro();
+                return;
+            }
             DrawFinale(beat);
             if(BreakthroughActive)PositionDivers(beat);
             foreach (var note in notes)
@@ -388,7 +398,7 @@ namespace RhythmHunter.FightDemo
             if (BreakthroughActive) DrawUnited(beat);
             pixels.End();
             // Let the music run through Boss_End while the original death sequence plays.
-            if(chart.unitedFinish && unitedHit && (beat-UnitedTarget)*fight.BeatClock.ChartBeatMilliseconds>=430)
+            if(chart.unitedFinish && (unitedMiss || (unitedHit && (beat-impactBeat)*fight.BeatClock.ChartBeatMilliseconds>=430)))
                 StartOutro();
         }
 
@@ -504,7 +514,7 @@ namespace RhythmHunter.FightDemo
             Vector3 center = renderer ? renderer.bounds.center : boss.ImpactEffectAnchor.position;
             counterSparks.CounterImpact(center, view.transform, note.perfect ? 2.2f : 1.45f);
             chartLight?.RelayBurst();
-            // HP follows the music until Boss_End, even when every gold note is hit.
+            // Dive hits are visual only. Only a successful final press unlocks the death sequence.
             if (counterDamage > 0) fight.ShowCounterNumber(boss, counterDamage);
             Vector3 away = Vector3.ProjectOnPlane(center - Target(1), Vector3.up).normalized;
             float duration=chart.unitedFinish?StopSeconds(note.lane):counterFlashSeconds;
@@ -564,6 +574,7 @@ namespace RhythmHunter.FightDemo
         {
             if (!started || outro || fight.BattleEnded || fight.DefeatSlowMotionActive) return;
             if (ReadBeat(out double beat)) { CurrentBeat = beat; if(!finale || !finale.Advance(beat))AdvanceNotes(beat); }
+            if (outro || fight.DefeatSlowMotionActive || fight.BattleEnded)return;
             if (hasCounters)
                 foreach (var note in notes)
                     if (note.source.counter && !note.resolved) ResolveFinisher(note);

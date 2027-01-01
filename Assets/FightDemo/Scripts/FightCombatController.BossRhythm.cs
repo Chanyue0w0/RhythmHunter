@@ -15,6 +15,11 @@ namespace RhythmHunter.FightDemo
         public float BossHitSoundVolume => enableSuccessfulInputSound ? successfulInputSoundVolume : 0;
         public float BossPhaseTwoDurationSeconds => beatClock != null && beatClock.TryGetMarkerPosition("Normal_End", out int start) &&
             beatClock.TryGetMarkerPosition("Boss_End", out int end) ? Mathf.Max(0, (end-start)/1000f) : 0;
+        internal void HealBossTeamParry()
+        {
+            if(BossPhaseTwoActive && !battleEnded && partyHp>0)
+                HealPartyHealth(frontHero.UnitSlot,2);
+        }
         public void ReportBossGuard(FightUnitSlot hero)
         {
             blockedAttackCount++;

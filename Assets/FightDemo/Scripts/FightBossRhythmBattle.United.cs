@@ -6,12 +6,12 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightBossRhythmBattle
     {
-        [Header("United finish - optional second press")]
+        [Header("United finish - required second press")]
         [SerializeField, Range(100,220)] float unitedWindowMs=180;
         [SerializeField, Range(30,95)] float unitedPerfectMs=65;
         int bonusGrade;
         public double UnitedErrorMs { get; private set; }
-        bool unitedHit;
+        bool unitedHit,unitedMiss;
         double impactBeat;
         internal bool BreakthroughActive => chart && chart.unitedFinish && hasCounters && FinalGuardHit &&
             (outro || (CounterActive && CurrentBeat>=chargeEnd));
@@ -25,6 +25,7 @@ namespace RhythmHunter.FightDemo
         Vector3 landingFocus;
         void ResetDivers()
         {
+            unitedMiss=false;
             frontIdle=false;
             Array.Clear(diving,0,3);
             Array.Clear(attackLengths,0,3);
@@ -109,17 +110,21 @@ namespace RhythmHunter.FightDemo
             double target=UnitedTarget;
             double ms=fight.BeatClock.ChartBeatMilliseconds;
             double error=(beat-target)*ms+fight.BossRhythmJudge.JudgementOffsetMs;
-            // The guard already won the encounter. Only a fresh press can upgrade the impact.
+            // The guard unlocks the dives. The final prompt requires a fresh press.
             if(bonusGrade==0 && Math.Abs(error)<=unitedWindowMs && fight.TeamCounterPressed &&
                 fight.GetComponent<FightPauseController>()?.ConsumedMenuInputThisFrame!=true)
             {
                 UnitedErrorMs=error;
                 bonusGrade=Math.Abs(error)<=unitedPerfectMs?3:2;
-                if(unitedHit)Empower(beat);
             }
 
             var focus=landingFocus;
-            if(beat<target)
+            if(bonusGrade==0 && error>unitedWindowMs)
+            {
+                unitedMiss=true;
+                return;
+            }
+            if(beat<target || bonusGrade==0)
             {
                 if(rig)
                 {
@@ -144,17 +149,16 @@ namespace RhythmHunter.FightDemo
                     pixels.Stamp(pixels.slash,p,2.1f,.14f,Fade(Gold,glow),41,90+(i-1)*42);
                 }
                 if(t<.55f)DrawBreak(t);
-                if(t>=4)DrawConvergence((float)(2*(beat-chargeEnd-4*unit)/(target-chargeEnd-4*unit)));
+                if(t>=4)DrawConvergence(Mathf.Min(2,(float)(2*(beat-chargeEnd-4*unit)/(target-chargeEnd-4*unit))));
                 return;
             }
             if(!unitedHit)
             {
                 unitedHit=true;
-                impactBeat=target;
+                Empower(beat);
                 Prompt(false);
                 if(bossFlash)bossFlash.CounterHit(counterFlash,counterFlashSeconds,Vector3.zero);
                 fight.AudioPlayer.Play("event:/SoundEffects/InCombat/Ranger_FeverBlast_M02",.86f,Center);
-                if(bonusGrade>0)Empower(target);
             }
             float seconds=(float)((beat-impactBeat)*ms*.001);
             bool perfect=finishGrade==3;

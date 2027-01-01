@@ -368,6 +368,7 @@ namespace RhythmHunter.FightDemoEditor
             }
         }
         static Gamepad teamPad;
+        static string parryTrace;
         static void ValidateTeamCounters(FightCombatController fight,FightBossRhythmBattle battle,double beat)
         {
             if(mode=="team-film" && step>0 && beat>=96)
@@ -381,6 +382,8 @@ namespace RhythmHunter.FightDemoEditor
                 Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(w=>w.GetType().Name=="GameView")?.Focus();
                 chart=(FightBossRhythmChart)typeof(FightBossRhythmBattle).GetField("chart",Flags).GetValue(battle);
                 Check(chart.notes.Count(n=>n.teamCounter)==4,"Expected four team parries");
+                parryTrace="";
+                if(mode=="team-hit")fight.ApplyPartyDamage(3,0);
                 relayKeyboard=InputSystem.AddDevice<Keyboard>();
                 teamPad=InputSystem.AddDevice<Gamepad>();
                 initialHp=fight.PartyHp;
@@ -395,8 +398,16 @@ namespace RhythmHunter.FightDemoEditor
                 double at=n.EffectiveBeat(fight.BeatClock.ChartBeatMilliseconds,beat,raw-start);
                 if(n.teamCounter)
                 {
+                    // Editor keyboard events are routed to the focused tab. Refocus before injection,
+                    // as for ValidateRelay. Never resubmit a missed press.
+                    if(beat>=at-1.5 && beat<at+.35 && EditorWindow.focusedWindow?.GetType().Name!="GameView")
+                        Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(w=>w.GetType().Name=="GameView")?.Focus();
+                    if(beat>=at+.6 && submitted.Add(-1000-(int)n.arrivalBeat))
+                        parryTrace+=$" {n.arrivalBeat}:{battle.TeamParries}/{battle.TeamParryMisses}@{fight.PartyHp}";
                     if(skip) { key|=beat>=at-1 && beat<at+.5; continue; }
-                    if(beat>=at+(n.arrivalBeat==62?.12:-.12) && beat<at+.35 && submittedNotes.Add((n,0)))
+                    // Simulate one physical tap (~100 ms), not a one-editor-tick pulse.
+                    double pressAt=at+(n.arrivalBeat==62?.12:-.12);
+                    if(beat>=pressAt && beat<pressAt+.22)
                     {
                         if(n.arrivalBeat==62 || n.arrivalBeat==80)pad=true;
                         else key=true;
@@ -407,6 +418,8 @@ namespace RhythmHunter.FightDemoEditor
             }
             InputSystem.QueueStateEvent(relayKeyboard,key?new KeyboardState(Key.R):new KeyboardState());
             InputSystem.QueueStateEvent(teamPad,pad?new GamepadState().WithButton(GamepadButton.South):new GamepadState());
+            if(mode=="team-hit")
+                Check(fight.PartyHp==Mathf.Min(fight.MaxPartyHp,initialHp+2*battle.TeamParries),"Incorrect team healing "+fight.PartyHp);
             Check(battle.TeamStrikes==3*battle.TeamParries,"Team strikes were not simultaneous");
             if(!skip && mode!="team-film")
             {
@@ -415,13 +428,14 @@ namespace RhythmHunter.FightDemoEditor
                     if(beat>=at && beat<at+.35 && submitted.Add((int)(at*10)))
                         ScreenCapture.CaptureScreenshot("Temp/BossTeam"+name+".png");
                 }
-                Shot(24.5,"Wave"); Shot(79.25,"Approach"); Shot(80.24,"Together");
+                // Disk captures just before an injected press can delay the editor input update.
+                Shot(80.24,"Together");
             }
             if(beat<96)return;
-            string report=$"parries={battle.TeamParries} skipped={battle.TeamParryMisses} strikes={battle.TeamStrikes} hits={battle.Hits} normalMiss={battle.MissedNotes} bad={battle.BadInputs} HP={fight.PartyHp}/{initialHp}";
+            string report=$"parries={battle.TeamParries} skipped={battle.TeamParryMisses} strikes={battle.TeamStrikes} hits={battle.Hits} normalMiss={battle.MissedNotes} bad={battle.BadInputs} HP={fight.PartyHp}/{initialHp} trace={parryTrace}";
             Check(battle.TeamParries==(skip?0:4) && battle.TeamParryMisses==(skip?4:0) &&
                 battle.TeamStrikes==(skip?0:12) && battle.Hits==(skip?58:62) && battle.BadInputs==0 &&
-                battle.MissedNotes==0 && fight.PartyHp==initialHp && battle.CounterHits==0 && battle.ChargePulses==0,report);
+                battle.MissedNotes==0 && fight.PartyHp==(skip?initialHp:fight.MaxPartyHp) && battle.CounterHits==0 && battle.ChargePulses==0,report);
             File.WriteAllText("Temp/BossRhythmValidation_"+mode+".result","PASS: "+report);
             Finish();
         }
@@ -461,7 +475,8 @@ namespace RhythmHunter.FightDemoEditor
                 if(mode!="relay-pad")ScreenCapture.CaptureScreenshot("Temp/BossRedCharge.png");
                 step++;
             }
-            bool escape=mode=="relay-miss" || mode=="relay-early";
+            bool failedGuard=mode=="relay-miss" || mode=="relay-early";
+            bool escape=failedGuard || mode=="relay" || mode=="relay-alt";
             if (escape && !battle.Running && !captured && (float)typeof(FightBossRhythmBattle).GetField("outroElapsed",Flags).GetValue(battle)>.46f)
             {
                 var king=(FightUnitSlot)typeof(FightBossRhythmBattle).GetField("boss",Flags).GetValue(battle);
@@ -486,7 +501,7 @@ namespace RhythmHunter.FightDemoEditor
                     InputSystem.QueueStateEvent(teamPad,beat<101 || beat>=107.31?
                         new GamepadState().WithButton(GamepadButton.South):new GamepadState());
             }
-            if (!escape && mode!="team-film")
+            if (!failedGuard && mode!="team-film")
             {
                 if(step==2 && beat>=100.58){ScreenCapture.CaptureScreenshot("Temp/BossChargeTail.png");step++;}
                 if(beat>=101.22 && submitted.Add(-801))ScreenCapture.CaptureScreenshot("Temp/BossLeap-"+mode+".png");
@@ -511,16 +526,17 @@ namespace RhythmHunter.FightDemoEditor
                 if(step==7 && !battle.Running && (float)typeof(FightBossRhythmBattle).GetField("outroElapsed",Flags).GetValue(battle)>.67f){ScreenCapture.CaptureScreenshot("Temp/BossBurst.png");step++;}
             }
             if (!fight.BattleEnded) return;
-            if(mode!="team-film" && !escape)
+            if(mode!="team-film" && !failedGuard)
                 Check(Mathf.Sign(fight.ThirdHero.UnitSlot.ActorRoot.localScale.x)==rearSign,"Rear stayed mirrored after finale");
             if(mode=="team-film")Check(battle.TeamParries==4 && battle.TeamStrikes==12 && battle.MissedNotes==0,
                 $"Team counters {battle.TeamParries}/4, strikes {battle.TeamStrikes}/12, misses {battle.MissedNotes}");
-            int hits = escape ? 0 : 3;
+            int hits = failedGuard ? 0 : 3;
+            int damage=mode=="relay-miss"?3:mode=="relay-early"?1:mode=="relay-alt"?2:0;
             int pulses = mode=="relay-alt" ? 1 : mode=="relay-early" ? 4 : mode=="relay-miss" ? 0 : 6;
             string report = $"hits={battle.CounterHits}, misses={battle.CounterMisses}, charge={battle.ChargePulses}, parrySfx={battle.ChargeSounds}, peakRms={parryPeak:F5}, strikeSfx={battle.StrikeSounds}, grade={battle.FinishGrade}, deltaMs={battle.UnitedErrorMs:F1}, HP={fight.PartyHp}/{initialHp}, step={step}";
             Check(fight.BattleWon && battle.CounterHits == hits && battle.CounterMisses == 3-hits &&
                 battle.ChargePulses==pulses && battle.ChargeSounds==pulses && battle.StrikeSounds==hits &&
-                (hits==0 ? captured && battle.FinishGrade==0 : (int)typeof(FightBossRhythmBattle).GetField("smallBlasts",Flags).GetValue(battle)==3 && parryPeak>.00001f && battle.FinishGrade==((mode=="relay-perfect" || mode=="team-film")?3:mode=="relay-pad"?2:1) ) && fight.PartyHp == initialHp, report);
+                (escape ? captured && battle.FinishGrade==0 && double.IsNaN(battle.UnitedErrorMs) : (int)typeof(FightBossRhythmBattle).GetField("smallBlasts",Flags).GetValue(battle)==3 && parryPeak>.00001f && battle.FinishGrade==((mode=="relay-perfect" || mode=="team-film")?3:2) ) && fight.PartyHp == initialHp-damage, report);
             File.WriteAllText("Temp/BossRhythmValidation_" + mode + ".result", "PASS: " + report);
             Finish();
         }

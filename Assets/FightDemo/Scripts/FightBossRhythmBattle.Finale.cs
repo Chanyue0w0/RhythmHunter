@@ -49,7 +49,7 @@ namespace RhythmHunter.FightDemo
         public int ChargePulses {get;private set;}
         public int FinishGrade => finishGrade;
         public int GoblinCounters {get;private set;}
-        int finishGrade,chargeTicks;
+        int finishGrade,chargeTicks,settledGuardBeats;
         bool resistanceStarted;
         double killedAt, strikeAt;
         Vector3 deadAt, impact, strikeFrom;
@@ -85,7 +85,7 @@ namespace RhythmHunter.FightDemo
             TeamParries=TeamParryMisses=TeamStrikes=0;
             teamAt=double.NegativeInfinity;
             ResetDivers();
-            chargeTicks=ChargePulses=finishGrade=GoblinCounters=0;
+            settledGuardBeats=chargeTicks=ChargePulses=finishGrade=GoblinCounters=0;
             resistanceStarted=false;
             padInput=Gamepad.current!=null && Gamepad.current.lastUpdateTime>(Keyboard.current?.lastUpdateTime??0);
             joyInput=false;
@@ -182,6 +182,7 @@ namespace RhythmHunter.FightDemo
                 n.resolved=true;
                 Hits++;
                 TeamParries++;
+                fight.HealBossTeamParry();
                 LastJudgement="TEAM COUNTER";
                 teamAt=beat;
                 for(int i=0;i<3;i++)
@@ -219,12 +220,33 @@ namespace RhythmHunter.FightDemo
             pixels.Stamp(Prompt(n.accepted),button,key,key,n.accepted?Gold:Color.white,15);
         }
 
+        // Craft effects are cleared in phase two. Use the existing chart sprite pool instead.
+        void DrawTeamHeal(Vector3 torso,float t)
+        {
+            float a=Mathf.Clamp01((1-t)*2.2f);
+            pixels.Stamp(pixels.halo,torso,2.6f,2.6f,Fade(Green,a*.62f),23);
+            pixels.Stamp(pixels.ring,torso+pixels.Y*(t*.65f-.58f),1.65f+t*.42f,.46f,Fade(Green,a*.86f),24);
+            for(int i=-1;i<=1;i++)
+            {
+                float size=i==0?.42f:.26f;
+                var p=torso+pixels.X*(i*.72f)+pixels.Y*(1.14f*t+(i==0?.69f:i<0?.08f:-.22f));
+                for(int pass=0;pass<2;pass++)
+                {
+                    float extra=pass==0?.075f:0;
+                    var tint=Fade(pass==0?Ink:Green,a);
+                    pixels.Stamp(pixels.chip,p,size+extra,size*.34f+extra,tint,32+pass);
+                    pixels.Stamp(pixels.chip,p,size*.34f+extra,size+extra,tint,32+pass);
+                }
+            }
+        }
         void AdvanceTeamStrikes(double beat)
         {
             double age=(beat-teamAt)/unit;
             if(teamShake && rig)rig.SetGemFinaleShake(Vector2.zero);
             teamShake=false;
-            if(age<0 || age>=.72)return;
+            if(age<0 || age>=1.2)return;
+            for(int lane=0;lane<3;lane++)DrawTeamHeal(GuardTarget(lane),(float)age/1.2f);
+            if(age>=.72)return;
             float t=(float)age/.72f;
             for(int lane=0;lane<3;lane++)
             {
@@ -265,6 +287,19 @@ namespace RhythmHunter.FightDemo
             if(rig && (strongest>0 || guardShake))
                 rig.SetGemFinaleShake(Vector2.up*(.1f*guardFeedback*strongest*strongest*Mathf.Cos((1-strongest)*10)));
             guardShake=strongest>0;
+        }
+        // Settle before reading the new slot so late input cannot cover a previous beat.
+        void SettleResistance(double beat)
+        {
+            if(!hasCounters || !chart.unitedFinish)return;
+            while(settledGuardBeats<ResistBeats && beat>=counterStart+(settledGuardBeats+1)*unit)
+            {
+                int index=settledGuardBeats++;
+                if(chargeTicks>index*2)continue;
+                long global=(long)Math.Round(originBeat+counterStart/unit+index);
+                fight.ApplyPartyDamage(1,global);
+                if(fight.DefeatSlowMotionActive || fight.BattleEnded)return;
+            }
         }
         void DrawFinale(double beat)
         {
@@ -384,7 +419,7 @@ namespace RhythmHunter.FightDemo
             if(!chart.unitedFinish)PlayCounterPose(n.lane);
             strikeAt=n.beat;
             SelectStrike(n.lane);
-            if(n==notes[notes.Count-1])finishGrade=n.perfect?2:1;
+            if(!chart.unitedFinish && n==notes[notes.Count-1])finishGrade=n.perfect?2:1;
             if(fight.AudioPlayer.Play("event:/SoundEffects/InCombat/"+sounds[strikeKind],1,impact))StrikeSounds++;
         }
         void SelectStrike(int lane)
