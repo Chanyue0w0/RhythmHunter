@@ -59,6 +59,10 @@ namespace RhythmHunter.FightDemo
             pressureFill = CreatePressureImage("PressureRemaining");
             pressureLeftEdge = CreatePressureImage("PressureLeftEdge");
             pressureRightEdge = CreatePressureImage("PressureRightEdge");
+            pressureTrack.gameObject.AddComponent<FightPressurePixels>().part = FightPressurePixels.Part.Track;
+            pressureFill.gameObject.AddComponent<FightPressurePixels>().part = FightPressurePixels.Part.Fill;
+            pressureLeftEdge.gameObject.AddComponent<FightPressurePixels>().part = FightPressurePixels.Part.End;
+            pressureRightEdge.gameObject.AddComponent<FightPressurePixels>().part = FightPressurePixels.Part.End;
             pressureBarIcon = new GameObject("PressuredEffectIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<Image>();
             pressureBarIcon.transform.SetParent(pressureBarRoot, false);
             pressureIconGroup = pressureBarIcon.gameObject.AddComponent<CanvasGroup>();
