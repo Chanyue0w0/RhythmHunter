@@ -41,7 +41,7 @@ namespace RhythmHunter.FightDemoEditor
                 Check(EditorApplication.timeSinceStartup < deadline, "Timeout: " + progress);
                 var fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!fight) return;
-                if (mode == "arc" || mode=="throw" || mode == "volley" || mode.StartsWith("relay"))
+                if (mode == "arc" || mode=="throw" || mode == "volley" || mode.StartsWith("relay") || mode.StartsWith("team-"))
                 {
                     var planner = fight.GetComponent<FightLevelPlanner>();
                     if (planner && planner.SelectedStage && !planner.SelectedStage.BossStage)
@@ -197,6 +197,7 @@ namespace RhythmHunter.FightDemoEditor
             catch (Exception e) { File.WriteAllText("Temp/BossRhythmValidation_" + mode + ".result", "FAIL: " + e); Finish(); }
         }
         static Mesh sharedArc;
+        static MeshRenderer trackedArc;
         static void ValidateArc(FightCombatController fight)
         {
             var battle = fight.BossRhythm;
@@ -219,6 +220,11 @@ namespace RhythmHunter.FightDemoEditor
                 ValidateRelay(fight, battle, beat);
                 return;
             }
+            if (mode.StartsWith("team-"))
+            {
+                ValidateTeamCounters(fight,battle,beat);
+                return;
+            }
             if (mode == "volley" || mode=="throw")
             {
                 if (!battle.Running) return;
@@ -228,7 +234,7 @@ namespace RhythmHunter.FightDemoEditor
                 foreach (var n in chart.notes)
                 {
                     double at = n.EffectiveBeat(fight.BeatClock.ChartBeatMilliseconds, beat, raw - start);
-                    if (!n.counter && beat >= at - .08 && submittedNotes.Add((n, 0)))
+                    if (!n.counter && !n.teamCounter && beat >= at - .08 && submittedNotes.Add((n, 0)))
                         fight.SubmitHeroCommand((FightInputRouter.HeroCommand)n.lane);
                 }
                 if(mode=="throw")
@@ -282,7 +288,7 @@ namespace RhythmHunter.FightDemoEditor
                 chart = (FightBossRhythmChart)typeof(FightBossRhythmBattle).GetField("chart", Flags).GetValue(battle);
                 fight.BeatClock.TryGetRawTimelinePositionMs(out int raw);
                 fight.BeatClock.TryGetMarkerPosition("Normal_End", out int start);
-                var ordered = chart.notes.Select(n => (n.lane, at: n.EffectiveBeat(fight.BeatClock.MillisecondsPerBeat, beat, raw - start)))
+                var ordered = chart.notes.Where(n=>!n.teamCounter).Select(n => (n.lane, at: n.EffectiveBeat(fight.BeatClock.MillisecondsPerBeat, beat, raw - start)))
                     .OrderBy(n => n.at).Skip(battle.SkippedTransitionNotes).ToArray();
                 if (battle.Hits < 4)
                 {
@@ -308,13 +314,18 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 return;
             }
-            int index = (int)battle.LaunchedNotes;
-            Check(index <= 3 || submitted.Count == 6, "Missing arc previews");
-            if (index < 1 || index > 3 || submitted.Contains(index)) return;
-            var renderer = battle.GetComponentsInChildren<MeshRenderer>().FirstOrDefault(r => r.name == "BossPixelArc");
-            if (!renderer) return;
+            // Full-width parries have no BossPixelArc mesh to photograph.
+            int index = chart ? chart.notes.OrderBy(n=>n.useFreeTime ? n.timeSeconds*1000 :
+                    n.arrivalBeat*fight.BeatClock.ChartBeatMilliseconds+n.offsetMs)
+                .Skip(battle.SkippedTransitionNotes).Take(battle.LaunchedNotes)
+                .Count(n=>!n.teamCounter && !n.counter) : 0;
+            // The third arc is now in a dense phrase. Track the same object until impact.
+            index=Math.Min(3,index);
+            if (index < 1 || submitted.Contains(index)) return;
             if (step != index)
             {
+                trackedArc=battle.GetComponentsInChildren<MeshRenderer>().FirstOrDefault(r => r.name=="BossPixelArc" && r.enabled);
+                if(!trackedArc)return;
                 step = index; pausedBeat = beat;
                 ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}-start.png");
             }
@@ -334,7 +345,8 @@ namespace RhythmHunter.FightDemoEditor
                 }
                 return;
             }
-            Check(renderer.isVisible && renderer.sharedMaterial.shader.isSupported && renderer.sortingOrder < 0, "Arc visibility or sorting");
+            var renderer=trackedArc;
+            Check(renderer && renderer.isVisible && renderer.sharedMaterial.shader.isSupported && renderer.sortingOrder < 0, "Arc visibility or sorting");
             var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
             if (index == 1) sharedArc = mesh;
             Check(mesh && mesh == sharedArc && mesh.bounds.size.z > 0, "Missing shared arc geometry");
@@ -354,6 +366,58 @@ namespace RhythmHunter.FightDemoEditor
                 if(dsp.getMeteringInfo(IntPtr.Zero,out var meter)==FMOD.RESULT.OK)
                     for(int c=0;c<meter.numchannels;c++)parryPeak=Mathf.Max(parryPeak,meter.rmslevel[c]);
             }
+        }
+        static Gamepad teamPad;
+        static void ValidateTeamCounters(FightCombatController fight,FightBossRhythmBattle battle,double beat)
+        {
+            if(!battle.Running)return;
+            if(step==0)
+            {
+                Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(w=>w.GetType().Name=="GameView")?.Focus();
+                chart=(FightBossRhythmChart)typeof(FightBossRhythmBattle).GetField("chart",Flags).GetValue(battle);
+                Check(chart.notes.Count(n=>n.teamCounter)==4,"Expected four team parries");
+                relayKeyboard=InputSystem.AddDevice<Keyboard>();
+                teamPad=InputSystem.AddDevice<Gamepad>();
+                initialHp=fight.PartyHp;
+                step=1;
+            }
+            fight.BeatClock.TryGetRawTimelinePositionMs(out int raw);
+            fight.BeatClock.TryGetMarkerPosition("Normal_End",out int start);
+            bool skip=mode=="team-miss",key=false,pad=false;
+            foreach(var n in chart.notes)
+            {
+                if(n.counter)continue;
+                double at=n.EffectiveBeat(fight.BeatClock.ChartBeatMilliseconds,beat,raw-start);
+                if(n.teamCounter)
+                {
+                    if(skip) { key|=beat>=at-1 && beat<at+.5; continue; }
+                    if(beat>=at+(n.arrivalBeat==62?.12:-.12) && beat<at+.35 && submittedNotes.Add((n,0)))
+                    {
+                        if(n.arrivalBeat==62 || n.arrivalBeat==80)pad=true;
+                        else key=true;
+                    }
+                }
+                else if(beat>=at-.1 && submittedNotes.Add((n,0)))
+                    fight.SubmitHeroCommand((FightInputRouter.HeroCommand)n.lane);
+            }
+            InputSystem.QueueStateEvent(relayKeyboard,key?new KeyboardState(Key.R):new KeyboardState());
+            InputSystem.QueueStateEvent(teamPad,pad?new GamepadState().WithButton(GamepadButton.South):new GamepadState());
+            if(!skip)
+            {
+                void Shot(double at,string name)
+                {
+                    if(beat>=at && beat<at+.35 && submitted.Add((int)(at*10)))
+                        ScreenCapture.CaptureScreenshot("Temp/BossTeam"+name+".png");
+                }
+                Shot(24.5,"Wave"); Shot(79.25,"Approach"); Shot(81.07,"Front"); Shot(82.07,"Middle"); Shot(83.07,"Back");
+            }
+            if(beat<98)return;
+            string report=$"parries={battle.TeamParries} skipped={battle.TeamParryMisses} strikes={battle.TeamStrikes} hits={battle.Hits} normalMiss={battle.MissedNotes} bad={battle.BadInputs} HP={fight.PartyHp}/{initialHp}";
+            Check(battle.TeamParries==(skip?0:4) && battle.TeamParryMisses==(skip?4:0) &&
+                battle.TeamStrikes==(skip?0:12) && battle.Hits==(skip?58:62) && battle.BadInputs==0 &&
+                battle.MissedNotes==0 && fight.PartyHp==initialHp && battle.CounterHits==0 && battle.ChargePulses==0,report);
+            File.WriteAllText("Temp/BossRhythmValidation_"+mode+".result","PASS: "+report);
+            Finish();
         }
         static Keyboard relayKeyboard;
         static double firstArrival;
@@ -421,6 +485,8 @@ namespace RhythmHunter.FightDemoEditor
         {
             if (relayKeyboard != null && relayKeyboard.added) InputSystem.RemoveDevice(relayKeyboard);
             relayKeyboard = null;
+            if(teamPad!=null && teamPad.added)InputSystem.RemoveDevice(teamPad);
+            teamPad=null;
             File.Delete(Request); progress = null; step = 0; deadline = pauseUntil = 0; captured = pauseChecked = false; submitted.Clear(); submittedNotes.Clear();
             EditorApplication.isPlaying = false;
         }

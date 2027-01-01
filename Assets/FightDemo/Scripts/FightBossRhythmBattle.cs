@@ -169,7 +169,7 @@ namespace RhythmHunter.FightDemo
             Prewarm(false); Prewarm(true);
             if (pixelArc != null) shards ??= pixelArc.CreateShards(transform);
             pixels ??= new FightBossFinalePixels(transform, view);
-            if (hasCounters)
+            if (hasCounters || chart.notes.Exists(n => n.teamCounter))
             {
                 counterSparks ??= new FightBossArcShards(transform, pixels.Material);
                 bossFlash = boss.GetComponentInChildren<FightHitFlashController>(true);
@@ -213,9 +213,9 @@ namespace RhythmHunter.FightDemo
                 {
                     var current = notes[i];
                     current.rapid = false;
-                    if (current.source.counter) continue;
+                    if (current.source.counter || current.source.teamCounter) continue;
                     for (int j = i - 1; j >= 0 && current.beat - notes[j].beat < .75; j--)
-                        if (!notes[j].source.counter && notes[j].lane == current.lane)
+                        if (!notes[j].source.counter && !notes[j].source.teamCounter && notes[j].lane == current.lane)
                             current.rapid = notes[j].rapid = true;
                 }
             }
@@ -350,6 +350,11 @@ namespace RhythmHunter.FightDemo
                     if (beat < launch + .01)
                     { boss.CombatAnimator.PlayVisualSequence(boss.CombatAnimator.TargetRenderer, animations[note.lane], false, true); displayedAttack = note; animationPlaying = true; }
                 }
+                if (note.source.teamCounter)
+                {
+                    if (beat >= launch) AdvanceTeamCounter(note, beat);
+                    continue;
+                }
                 if (beat >= launch && !note.launched)
                 {
                     if (!note.goblin) note.visual = Rent(false);
@@ -377,7 +382,11 @@ namespace RhythmHunter.FightDemo
                     Resolve(note, false);
                 if (fight.DefeatSlowMotionActive || fight.BattleEnded) break;
             }
-            if(!CounterApproaching)DrawGuardImpacts(beat);
+            if(!CounterApproaching)
+            {
+                DrawGuardImpacts(beat);
+                AdvanceTeamStrikes(beat);
+            }
             pixels.End();
         }
 
@@ -438,7 +447,7 @@ namespace RhythmHunter.FightDemo
             double bestDistance = double.PositiveInfinity;
             foreach (var candidate in notes)
             {
-                if (candidate.source.counter || candidate.resolved || candidate.accepted || candidate.lane != lane || (finale && finale.WillReplaceNote(candidate.beat))) continue;
+                if (candidate.source.counter || candidate.source.teamCounter || candidate.resolved || candidate.accepted || candidate.lane != lane || (finale && finale.WillReplaceNote(candidate.beat))) continue;
                 double distance = Math.Abs(candidate.NextBeat - beat);
                 if (distance > window + 1e-6) continue;
                 if (best == null || distance < bestDistance - 1e-9 ||

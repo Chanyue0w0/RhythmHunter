@@ -58,7 +58,7 @@ namespace RhythmHunter.FightDemo
         }
 
         public InputActionAsset FightControls => fightControls;
-        internal bool IsFinaleHeld()
+        internal bool IsFinaleHeld(bool pressOnly = false)
         {
             if (!isActiveAndEnabled || ultimateAction == null || !ultimateAction.enabled) return false;
             // Use FeverUlt's actual R / gamepad South bindings. Nintendo's labelled A is East.
@@ -66,9 +66,9 @@ namespace RhythmHunter.FightDemo
             {
                 if (control.device is Gamepad pad && FightBossRhythmBattle.Nintendo(pad))
                 {
-                    if (pad.buttonEast.isPressed || pad.buttonEast.wasPressedThisFrame) return true;
+                    if ((!pressOnly && pad.buttonEast.isPressed) || pad.buttonEast.wasPressedThisFrame) return true;
                 }
-                else if (control is UnityEngine.InputSystem.Controls.ButtonControl button && (button.isPressed || button.wasPressedThisFrame))
+                else if (control is UnityEngine.InputSystem.Controls.ButtonControl button && ((!pressOnly && button.isPressed) || button.wasPressedThisFrame))
                     return true;
             }
             return false;

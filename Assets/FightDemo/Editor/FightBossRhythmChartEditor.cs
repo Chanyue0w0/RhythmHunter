@@ -191,8 +191,9 @@ namespace RhythmHunter.FightDemoEditor
             for (int i = 0; i < chart.notes.Count; i++)
             {
                 var n = chart.notes[i]; float x = area.x + 50 + SecondsToPx(Seconds(n));
-                var rect = new Rect(x - 7, area.y + 124 + (int)n.lane * 36, 14, 26);
-                EditorGUI.DrawRect(rect, selection.Contains(i) || i == selected ? Color.yellow : n.counter ? new Color(1,.68f,.09f) : n.useFreeTime ? Color.cyan : new Color(.95f,.3f,.15f));
+                var rect = n.teamCounter ? new Rect(x - 7, area.y + 124, 14, 98)
+                    : new Rect(x - 7, area.y + 124 + (int)n.lane * 36, 14, 26);
+                EditorGUI.DrawRect(rect, selection.Contains(i) || i == selected ? Color.yellow : n.teamCounter ? new Color(1,.87f,.24f) : n.counter ? new Color(1,.68f,.09f) : n.useFreeTime ? Color.cyan : new Color(.95f,.3f,.15f));
                 GUI.Label(rect,new GUIContent("",$"#{i+1} · {Seconds(n):F3}s · {Seconds(n)*1000/MsPerBeat:F3}拍 · {n.offsetMs:+0.0;-0.0;0}ms"));
                 if (e.type == EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
                 {
@@ -235,7 +236,10 @@ namespace RhythmHunter.FightDemoEditor
             var n = chart.notes[selected]; EditorGUILayout.LabelField($"選取音符 #{selected + 1} · 抵達 {Seconds(n):F3}s");
             EditorGUI.BeginChangeCheck();
             n.lane = (FightBossRhythmChart.Lane)EditorGUILayout.EnumPopup("方向", n.lane);
-            n.counter = EditorGUILayout.Toggle("金色終結拍", n.counter);
+            int type = EditorGUILayout.Popup("音符", n.teamCounter ? 1 : n.counter ? 2 : 0,
+                new[] { "普通格擋", "全隊反擊 (A / R)", "金色終結拍" });
+            n.teamCounter = type == 1;
+            n.counter = type == 2;
             if (n.counter) n.holdTicks = 1;
             bool free = EditorGUILayout.Toggle("自由時間模式", n.useFreeTime);
             if (free != n.useFreeTime)

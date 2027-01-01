@@ -14,6 +14,8 @@ namespace RhythmHunter.FightDemo
             [Min(0)] public float arrivalBeat; // Heavy uses half a chart step per music beat.
             public Lane lane;
             public bool counter;
+            [Tooltip("Single full-width parry followed by three automatic attacks. Leave the next three beats clear.")]
+            public bool teamCounter;
             [HideInInspector] // Legacy chart data. Each gold gem now resolves exactly once.
             [Range(1, 32)] public int holdTicks;
             public int TickCount => 1;
@@ -35,7 +37,7 @@ namespace RhythmHunter.FightDemo
         {
             var occupied = new HashSet<string>();
             foreach (var note in notes)
-                if (float.IsNaN(note.arrivalBeat) || float.IsInfinity(note.arrivalBeat) || note.arrivalBeat < 0 || (int)note.lane < 0 || (int)note.lane > 2 ||
+                if ((note.counter && note.teamCounter) || float.IsNaN(note.arrivalBeat) || float.IsInfinity(note.arrivalBeat) || note.arrivalBeat < 0 || (int)note.lane < 0 || (int)note.lane > 2 ||
                     float.IsNaN(note.offsetMs) || float.IsInfinity(note.offsetMs) ||
                     double.IsNaN(note.timeSeconds) || double.IsInfinity(note.timeSeconds) || note.timeSeconds < 0 ||
                     !occupied.Add(note.useFreeTime ? $"time:{note.timeSeconds:R}:{note.offsetMs:R}" : $"beat:{note.arrivalBeat}:{note.offsetMs:R}"))

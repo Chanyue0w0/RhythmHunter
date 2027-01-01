@@ -9,6 +9,7 @@ namespace RhythmHunter.FightDemo
         public FightBossRhythmBattle BossRhythm => bossRhythm ? bossRhythm : bossRhythm = GetComponent<FightBossRhythmBattle>();
         public FmodRhythmJudge BossRhythmJudge => rhythmJudge;
         internal bool FinaleHeld => inputRouter && inputRouter.IsFinaleHeld();
+        internal bool TeamCounterPressed => (inputRouter && inputRouter.IsFinaleHeld(true)) || HubInput.Press(0);
         internal bool IsBossLaneHeld(int lane) => inputRouter && inputRouter.IsLaneHeld(lane);
         public string BossHitSoundPath => successfulInputSoundEventPath;
         public float BossHitSoundVolume => enableSuccessfulInputSound ? successfulInputSoundVolume : 0;

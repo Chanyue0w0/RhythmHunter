@@ -8,6 +8,14 @@ Throw Start Fraction 預設 0.5。從二階段起點到紅波充能起點，經�
 
 FightBossPhaseTwoTransition 的 Boss Pose Offset X 只補正正面姿勢，保留原本門口與第一階段站位。紅波前緣停在格擋線，全軌紅色長按帶的尾端逐拍收攏。
 
+## 普通段全隊反擊
+
+原版第 25、62、80、94 拍改為金色全軌短波，沿用各拍的毫秒偏移。按一次手把 A 或鍵盤 R，預設容許前後各 180 毫秒。長按不會重複觸發。錯過只失去這次反擊機會，不扣血。
+
+成功後的三拍依序由前、中、後衛各自反擊一次。第 81～83 拍已清空，84 拍恢復普通格擋。Boss 照原本音樂時間進入終曲，普通段表現不影響最後一拍的成敗。
+
+在譜面編輯器選取音符，將類型設為「全隊反擊 (A / R)」。方向只指定 Boss 出刀動畫。請預留接續三拍給反擊，避免同時安排普通格擋。判定寬度在 FightBossRhythmBattle 的 Team Window Ms 調整，至少與普通格擋一樣寬。
+
 ## 音樂與輸入
 
 紅波沿三拍、兩拍、一拍及格擋線移動，前衛落點前 3 拍開始全隊抵抗，持續 3 拍。按住鍵盤 R 或手把 A，每半拍一次格擋聲、閃光、短震與防禦動作，三拍共六次。放開再按可以續接，漏掉不扣血。普通手把使用下方按鍵，Switch 配置使用右側按鍵，獨立搖桿沿用 HubInput 的第 0 鍵。鍵盤預設為像素 R，手把預設使用 fever_a 和 fever_a1。
@@ -26,6 +34,7 @@ FightBossPhaseTwoTransition 的 Boss Pose Offset X 只補正正面姿勢，保�
 
 在 Unity 編輯模式開啟已儲存的戰鬥場景。每次寫入一種測試模式至 Temp/BossRhythmValidation.request，測試會進入 Play 模式並在結束時退出。結果在 Temp/BossRhythmValidation_模式名.result。
 
+- team-hit 和 team-miss 分別驗證全隊反擊成功及提前長按未觸發。
 - relay 驗證戰士、法師、遊俠的預設隊伍。
 - relay-alt 使用矮人、煉金術師、武僧，測試最後一拍短按一次後放開。
 - relay-early 驗證前兩拍格擋四次後提前放開，Boss 仍逃跑。

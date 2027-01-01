@@ -84,6 +84,7 @@ MonoBehaviour:
     useFreeTime: 0
     timeSeconds: 0
   - arrivalBeat: 62
+    teamCounter: 1
     lane: 2
     offsetMs: 0
     useFreeTime: 0
@@ -149,21 +150,7 @@ MonoBehaviour:
     useFreeTime: 0
     timeSeconds: 0
   - arrivalBeat: 80
-    lane: 1
-    offsetMs: -50
-    useFreeTime: 0
-    timeSeconds: 0
-  - arrivalBeat: 81
-    lane: 2
-    offsetMs: -50
-    useFreeTime: 0
-    timeSeconds: 0
-  - arrivalBeat: 82
-    lane: 0
-    offsetMs: -50
-    useFreeTime: 0
-    timeSeconds: 0
-  - arrivalBeat: 83
+    teamCounter: 1
     lane: 1
     offsetMs: -50
     useFreeTime: 0
@@ -219,6 +206,7 @@ MonoBehaviour:
     useFreeTime: 0
     timeSeconds: 0
   - arrivalBeat: 94
+    teamCounter: 1
     lane: 0
     offsetMs: -50
     useFreeTime: 0
@@ -234,6 +222,7 @@ MonoBehaviour:
     useFreeTime: 0
     timeSeconds: 10.815427165386104
   - arrivalBeat: 25
+    teamCounter: 1
     lane: 1
     offsetMs: -22.027548
     useFreeTime: 0
