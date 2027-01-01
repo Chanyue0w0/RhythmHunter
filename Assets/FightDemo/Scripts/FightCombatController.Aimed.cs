@@ -66,14 +66,23 @@ namespace RhythmHunter.FightDemo
             if (encore) HeroSound(actor, "Billy_Encore", .46f);
             else AudioPlayer.Play(followUp ? "event:/SoundEffects/InCombat/Ranger_Fire_S01"
                 : "event:/SoundEffects/InCombat/Ranger_Fire_S03", followUp ? 0.56234f : 1f, transform.position);
+            // Play sets the first shot sprite synchronously. Sample it before spawning, never the previous aim/idle.
+            bool firing = actor.PlayCombatAnimation(FightCharacterCombatAnimator.CombatAnimation.NormalAttack, null, null, null,
+                effect => { if (effect.location == FightCharacterCombatAnimator.EffectLocation.Self) actor.PlayFrameEffect(effect); });
             var prefab = data.AimedGoldProjectile != null ? data.AimedGoldProjectile : actor.NormalAttackEffectPrefab;
             GameObject visual = null;
             if (prefab != null)
             {
                 var anchor = actor.CastEffectAnchor;
-                var settings = prefab.GetComponent<FightEffectSettings>();
-                var position = anchor.position + (target.ImpactEffectAnchor.position - anchor.position).normalized *
-                    (settings != null ? settings.forwardSpawnDistance : .25f);
+                Vector3 position;
+                var animator = actor.CombatAnimator;
+                if (!firing || !animator || animator.PlaybackPaused ||
+                   !data.TryGetAimedMuzzle(animator.TargetRenderer, out position))
+                {
+                    var settings = prefab.GetComponent<FightEffectSettings>();
+                    position = anchor.position + (target.ImpactEffectAnchor.position - anchor.position).normalized *
+                        (settings != null ? settings.forwardSpawnDistance : .25f);
+                }
                 visual = Instantiate(prefab, position, anchor.rotation * Quaternion.Euler(0, 0, prefab.transform.eulerAngles.z));
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(visual, gameObject.scene);
                 (visual.GetComponent<FightBattleEffect>() ?? visual.AddComponent<FightBattleEffect>()).Configure(this, false, 0, suppressCameraShake: true);
@@ -101,9 +110,6 @@ namespace RhythmHunter.FightDemo
                 else if (encore) { PulseAimedIcon(target); EncoreHits++; }
                 else { PulseAimedIcon(target); AimedFollowUpHit?.Invoke(actor, target, issuedFrame); }
             }, visual);
-            // This is presentation only: no callback can recursively create a new attack call.
-            actor.PlayCombatAnimation(FightCharacterCombatAnimator.CombatAnimation.NormalAttack, null, null, null,
-                effect => { if (effect.location == FightCharacterCombatAnimator.EffectLocation.Self) actor.PlayFrameEffect(effect); });
         }
 
         private void ScheduleNormalImpact(FightUnitSlot actor, FightUnitSlot target, Action resolve, GameObject projectile = null,
