@@ -203,7 +203,7 @@ namespace RhythmHunter.FightDemo
             foreach (var note in notes)
             {
                 note.beat = note.source.EffectiveBeat(clock.ChartBeatMilliseconds, beat, raw - start);
-                if (note.source.counter) counterStart = Math.Min(counterStart, note.beat - ResistBeats * unit);
+                if (note.source.counter) counterStart = Math.Min(counterStart, note.beat - (ResistBeats + (chart.unitedFinish ? 1 : 0)) * unit);
             }
             notes.Sort((a, b) => a.beat.CompareTo(b.beat));
             // Free-time notes need their calibrated order, not the rounded beat in the asset.
@@ -334,6 +334,7 @@ namespace RhythmHunter.FightDemo
             double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.ChartBeatMilliseconds;
             pixels.Begin();
             DrawFinale(beat);
+            if(BreakthroughActive)PositionDivers(beat);
             foreach (var note in notes)
             {
                 if (note.resolved || (finale && finale.WillReplaceNote(note.beat))) continue;
@@ -382,12 +383,13 @@ namespace RhythmHunter.FightDemo
                     Resolve(note, false);
                 if (fight.DefeatSlowMotionActive || fight.BattleEnded) break;
             }
-            if(!CounterApproaching)
-            {
-                DrawGuardImpacts(beat);
-                AdvanceTeamStrikes(beat);
-            }
+            if(!CounterApproaching)DrawGuardImpacts(beat);
+            AdvanceTeamStrikes(beat);
+            if (BreakthroughActive) DrawUnited(beat);
             pixels.End();
+            // Let the music run through Boss_End while the original death sequence plays.
+            if(chart.unitedFinish && unitedHit && (beat-UnitedTarget)*fight.BeatClock.ChartBeatMilliseconds>=430)
+                StartOutro();
         }
 
         public void Submit(FightInputRouter.HeroCommand command, double inputAgeMs, string profile)
@@ -505,7 +507,9 @@ namespace RhythmHunter.FightDemo
             // HP follows the music until Boss_End, even when every gold note is hit.
             if (counterDamage > 0) fight.ShowCounterNumber(boss, counterDamage);
             Vector3 away = Vector3.ProjectOnPlane(center - Target(1), Vector3.up).normalized;
-            if (bossFlash) bossFlash.CounterHit(counterFlash, counterFlashSeconds, away * counterRecoil * (note.perfect ? 1.45f : .8f));
+            float duration=chart.unitedFinish?StopSeconds(note.lane):counterFlashSeconds;
+            if (bossFlash) bossFlash.CounterHit(counterFlash,duration,away*counterRecoil*(note.perfect?1.45f:.8f));
+            if(chart.unitedFinish && (padInput||joyInput))resistanceMotor?.Pulse(.44f+.12f*note.lane,duration);
         }
 
         private Vector3 Target(int lane)
@@ -564,6 +568,10 @@ namespace RhythmHunter.FightDemo
                 foreach (var note in notes)
                     if (note.source.counter && !note.resolved) ResolveFinisher(note);
             if (fight.DefeatSlowMotionActive || fight.BattleEnded) return;
+            StartOutro();
+        }
+        void StartOutro()
+        {
             outro = true; outroElapsed = 0; ClearVisuals();
             if (boss) BeginVictory();
         }
@@ -596,6 +604,7 @@ namespace RhythmHunter.FightDemo
         }
         private void ClearVisuals()
         {
+            RestoreDivers();
             shards?.Clear();
             counterSparks?.Clear();
             pixels?.Begin();

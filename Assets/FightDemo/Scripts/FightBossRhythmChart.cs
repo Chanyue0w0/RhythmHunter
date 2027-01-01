@@ -14,7 +14,7 @@ namespace RhythmHunter.FightDemo
             [Min(0)] public float arrivalBeat; // Heavy uses half a chart step per music beat.
             public Lane lane;
             public bool counter;
-            [Tooltip("Single full-width parry followed by three automatic attacks. Leave the next three beats clear.")]
+            [Tooltip("Single full-width parry. All three heroes strike together.")]
             public bool teamCounter;
             [HideInInspector] // Legacy chart data. Each gold gem now resolves exactly once.
             [Range(1, 32)] public int holdTicks;
@@ -29,6 +29,8 @@ namespace RhythmHunter.FightDemo
                 useFreeTime ? currentBeat + (timeSeconds * 1000 + offsetMs - sectionTimeMs) / msPerBeat
                     : arrivalBeat + offsetMs / msPerBeat;
         }
+        [Tooltip("First dive hits one beat after resistance. Space the three dive hits one beat apart.")]
+        public bool unitedFinish;
         [Tooltip("Arrivals relative to Normal_End, including the transition. Overlapping windows are allowed; one press selects the nearest unjudged note in its lane.")]
         public List<Note> notes = new();
         [Min(.25f)] public float travelBeats = 2;

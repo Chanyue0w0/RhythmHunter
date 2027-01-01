@@ -157,7 +157,7 @@ namespace RhythmHunter.FightDemo
                 foreach (var actor in bosses) Idle(actor, bossIdleAnimation);
                 Phase = TransitionPhase.Ready; Completed?.Invoke();
             }
-            if (Ready) { if (!escaping) Move(bosses, 1, 0); if(!fight.BossRhythm || !fight.BossRhythm.FinaleActive)Move(heroes, 1, 0); }
+            if (Ready) { if (!escaping) Move(bosses, 1, 0); if(!fight.BossRhythm || (!fight.BossRhythm.FinaleActive && !fight.BossRhythm.BreakthroughActive))Move(heroes, 1, 0); }
         }
         private static void Idle(Actor actor, string name)
         {
@@ -191,6 +191,30 @@ namespace RhythmHunter.FightDemo
         }
         private static void SetPaused(List<Actor> actors, bool paused)
         { foreach (var actor in actors) if (actor.slot) actor.slot.CombatAnimator?.SetPlaybackPaused(paused); }
+        internal void SetPartyFacing(bool front)
+        {
+            foreach(var actor in heroes)
+                if(actor.slot)Idle(actor,front?null:heroIdleAnimation);
+        }
+        internal void LeapTogether(float t,bool mirrorRear=false)
+        {
+            foreach(var actor in heroes)
+            {
+                if(!actor.root || !actor.target)continue;
+                var delta=Vector3.ProjectOnPlane(bossDestination.position-actor.target.position,Vector3.up);
+                delta.x*=.42f;
+                float depth=actor.target==heroDestinations[1]?.23f:.32f;
+                // Mirror the whole rear rig (weapon included) around its foot, never around the slot.
+                bool flipped=mirrorRear && actor.target==heroDestinations[2];
+                var scale=actor.originalScale*actor.scale;
+                var foot=actor.footOffset*actor.scale;
+                if(flipped){scale.x=-scale.x;foot.x=-foot.x;}
+                actor.root.localScale=scale;
+                actor.root.position=actor.target.position-foot+
+                    delta*(depth*Mathf.SmoothStep(0,1,t))+Vector3.up*(2.3f*t*(1-t));
+            }
+        }
+
         private static void Move(List<Actor> actors, float t, float height)
         {
             foreach (var actor in actors)

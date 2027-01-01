@@ -7,13 +7,13 @@ namespace RhythmHunter.FightDemo
 {
     public sealed partial class FightBossRhythmBattle
     {
-        [Header("Boss throws · occasional normal goblin")]
+        [Header("Boss throws 繚 occasional normal goblin")]
         [SerializeField, Range(0,1)] float throwChance=.065f;
         [SerializeField, Min(0)] int maxThrows=2;
         [SerializeField, Range(0,1)] float throwStartFraction=.5f;
         bool deadFacingLeft;
         [SerializeField] Sprite[] throwFrames, shatterFrames;
-        [Header("Final charge · keyboard R / controller A")]
+        [Header("Final charge 繚 keyboard R / controller A")]
         [SerializeField] Sprite promptA, promptHeldA, keyboardPrompt, padPrompt, switchPrompt, joystickPrompt;
         [SerializeField, Range(.5f,2)] float finishScale=1;
         [SerializeField,Range(0,1)] float resistanceVolume=.95f;
@@ -78,12 +78,13 @@ namespace RhythmHunter.FightDemo
             resistanceMotor=fight.GetComponent<FightGamepadRumble>() ?? fight.gameObject.AddComponent<FightGamepadRumble>();
             Array.Fill(guardAt,double.NegativeInfinity);
             guardShake=false;
+            bonusGrade=0; unitedHit=false; UnitedErrorMs=double.NaN;
             heldThisFrame=false;
             lastImpact=float.NegativeInfinity;
             ChargeSounds=StrikeSounds=0;
             TeamParries=TeamParryMisses=TeamStrikes=0;
             teamAt=double.NegativeInfinity;
-            teamLane=3;
+            ResetDivers();
             chargeTicks=ChargePulses=finishGrade=GoblinCounters=0;
             resistanceStarted=false;
             padInput=Gamepad.current!=null && Gamepad.current.lastUpdateTime>(Keyboard.current?.lastUpdateTime??0);
@@ -153,7 +154,7 @@ namespace RhythmHunter.FightDemo
         void ResolveFinisher(Note n)
         {
             if(!n.launched){n.launched=true;LaunchedNotes++;}
-            n.perfect=ChargePulses==ResistBeats*2;
+            n.perfect=!chart.unitedFinish && ChargePulses==ResistBeats*2;
             Resolve(n,FinalGuardHit);
         }
         [Header("Single full-width parry")]
@@ -162,7 +163,7 @@ namespace RhythmHunter.FightDemo
         public int TeamParryMisses {get;private set;}
         public int TeamStrikes {get;private set;}
         double teamAt;
-        int teamLane;
+
         bool teamShake;
 
         void AdvanceTeamCounter(Note n,double beat)
@@ -182,14 +183,16 @@ namespace RhythmHunter.FightDemo
                 Hits++;
                 TeamParries++;
                 LastJudgement="TEAM COUNTER";
-                teamAt=n.beat;
-                teamLane=0;
+                teamAt=beat;
                 for(int i=0;i<3;i++)
                 {
-                    heroes[i]?.CombatAnimator?.Play("Defence_back");
+                    PlayCounterPose(i);
+                    TeamStrikes++;
+                    fight.AudioPlayer.Play("event:/SoundEffects/InCombat/"+sounds[Kind(heroes[i])],.42f,Center);
                     chartLight?.PulseLane(Target(i),.65f);
                 }
-                fight.AudioPlayer.PlayBeatSound(fight.BossHitSoundPath,fight.BossHitSoundVolume,0,false,0);
+                var away=Vector3.ProjectOnPlane(Center-Target(1),Vector3.up).normalized;
+                if(bossFlash)bossFlash.CounterHit(counterFlash*.72f,counterFlashSeconds,away*counterRecoil*.65f);
                 if(padInput||joyInput)resistanceMotor?.Pulse(.32f,.055f);
                 NoteResolved?.Invoke(n.lane,true,n.beat);
                 return;
@@ -221,28 +224,19 @@ namespace RhythmHunter.FightDemo
             double age=(beat-teamAt)/unit;
             if(teamShake && rig)rig.SetGemFinaleShake(Vector2.zero);
             teamShake=false;
-            if(age<0 || age>=4)return;
-            if(age<.55)
-                for(int i=0;i<3;i++)pixels.Burst(GuardTarget(i),(float)age/.55f,Gold,1.55f);
-            // Schedule against the chart, even for a late parry or after a pause.
-            while(teamLane<3 && age>=teamLane+1)
+            if(age<0 || age>=.72)return;
+            float t=(float)age/.72f;
+            for(int lane=0;lane<3;lane++)
             {
-                int lane=teamLane++;
-                TeamStrikes++;
-                PlayCounterPose(lane);
-                strikeKind=Kind(heroes[lane]);
-                strikeFrom=GuardTarget(lane);
-                impact=Center;
-                hammer=heroes[lane]?.CharacterDefinition?.ExpansionEffects;
-                chartLight?.PulseLane(Target(lane),.5f);
-                fight.AudioPlayer.Play("event:/SoundEffects/InCombat/"+sounds[strikeKind],.72f,impact);
-                var away=Vector3.ProjectOnPlane(impact-Target(1),Vector3.up).normalized;
-                if(bossFlash)bossFlash.CounterHit(counterFlash*.68f,counterFlashSeconds,away*counterRecoil*.62f);
+                SelectStrike(lane);
+                impact+=pixels.X*((lane-1)*.58f);
+                pixels.Stamp(pixels.star,strikeFrom,1.2f*(1-t),1.2f*(1-t),Fade(Gold,1-t),25);
+                DrawStrike(t*1.65f,true);
             }
-            if(teamLane>0 && age-teamLane<.65)
+            if(rig)
             {
-                DrawStrike((float)(age-teamLane)*2.65f,true);
                 teamShake=true;
+                rig.SetGemFinaleShake(new Vector2(Mathf.Sin(t*33),Mathf.Cos(t*27))*.074f*Mathf.Clamp01(1-4*t));
             }
         }
 
@@ -363,6 +357,7 @@ namespace RhythmHunter.FightDemo
             }
             else
             {
+                if(chart.unitedFinish && FinalGuardHit)return;
                 if(rig)rig.SetGemFinaleShake(Vector2.zero);
             }
             for(int i=0;i<3;i++)
@@ -386,14 +381,18 @@ namespace RhythmHunter.FightDemo
         static readonly string[] sounds = {"Warrior_SlashHit","Mage_Guard_M11","Ranger_Fire_S03","Dwarf_HolyHammer_SH03","Alchemist_Potion_PU01","Monk_Break"};
         void Strike(Note n)
         {
-            PlayCounterPose(n.lane);
-            strikeAt=CurrentBeat;
-            strikeKind=Kind(heroes[n.lane]);
-            strikeFrom=GuardTarget(n.lane);
-            impact=Center;
-            hammer=heroes[n.lane]?.CharacterDefinition?.ExpansionEffects;
+            if(!chart.unitedFinish)PlayCounterPose(n.lane);
+            strikeAt=n.beat;
+            SelectStrike(n.lane);
             if(n==notes[notes.Count-1])finishGrade=n.perfect?2:1;
             if(fight.AudioPlayer.Play("event:/SoundEffects/InCombat/"+sounds[strikeKind],1,impact))StrikeSounds++;
+        }
+        void SelectStrike(int lane)
+        {
+            strikeKind=Kind(heroes[lane]);
+            strikeFrom=GuardTarget(lane);
+            impact=Center;
+            hammer=heroes[lane]?.CharacterDefinition?.ExpansionEffects;
         }
         void DrawStrike(float age,bool team=false)
         {
@@ -460,11 +459,12 @@ namespace RhythmHunter.FightDemo
                     break;
             }
             if(strikeKind!=4)pixels.Burst(p,t,color,3.7f*s);
+            if(team || chart.unitedFinish)return;
             float weight=Mathf.Clamp01(1-age*2.5f);
             if(rig)
             {
-                rig.SetGemFinaleShake(new Vector2(Mathf.Sin(age*66),Mathf.Cos(age*48))*(team?.045f:.105f)*weight);
-                if(!team && finishGrade==2)
+                rig.SetGemFinaleShake(new Vector2(Mathf.Sin(age*66),Mathf.Cos(age*48))*.105f*weight);
+                if(finishGrade>=2)
                 {
                     float zoom=Mathf.SmoothStep(0,1,age*3);
                     rig.SetFeverFocus(p,.28f*zoom,.15f*zoom);
@@ -508,7 +508,7 @@ namespace RhythmHunter.FightDemo
                 return;
             }
             const string blast="event:/SoundEffects/InCombat/Ranger_FeverBlast_M02";
-            // Music has already stopped. Run on the same pause-aware outro clock as death.
+            // Death can overlap the musical tail. Its local clock pauses with combat.
             for(int i=0;i<3;i++)
             {
                 float age=(outroElapsed-i*BlastStep)/.31f;
@@ -529,7 +529,7 @@ namespace RhythmHunter.FightDemo
                 StartOriginalDeath();
             }
             float t=Mathf.Clamp01((outroElapsed-BlastLead)/Mathf.Min(victoryWaitSeconds,1.05f));
-            float size=finishGrade==2?8.4f:5.6f;
+            float size=finishGrade>=2?8.4f:5.6f;
             if(t<1)
             {
                 for(int i=0;i<10;i++)
@@ -541,12 +541,12 @@ namespace RhythmHunter.FightDemo
                     pixels.Stamp(pixels.smoke,p,d*.87f,d*.87f,Fade(i%2==0?Red:Gold,1-u),27);
                 }
                 pixels.Burst(impact,t,Gold,size);
-                if(finishGrade==2)pixels.Burst(impact,t*1.8f,Color.white,size*.72f);
+                if(finishGrade>=2)pixels.Burst(impact,t*1.8f,Color.white,size*.72f);
             }
             if(rig)
             {
-                rig.SetGemFinaleShake(new Vector2(Mathf.Sin(t*83),Mathf.Cos(t*64))*(finishGrade==2?.18f:.1f)*Mathf.Clamp01(1-3*t));
-                float weight=finishGrade==2?1-Mathf.SmoothStep(0,1,t*1.5f):0;
+                rig.SetGemFinaleShake(new Vector2(Mathf.Sin(t*83),Mathf.Cos(t*64))*(finishGrade>=2?.18f:.1f)*Mathf.Clamp01(1-3*t));
+                float weight=finishGrade>=2?1-Mathf.SmoothStep(0,1,t*1.5f):0;
                 rig.SetFeverFocus(impact,.28f*weight,.15f*weight);
             }
             pixels.End();

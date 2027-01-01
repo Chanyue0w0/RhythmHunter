@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ef22078439a3d43458351827fda70d3e, type: 3}
   m_Name: GoblinKing_PhaseTwo_Chart
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightBossRhythmChart
+  unitedFinish: 1
   notes:
   - arrivalBeat: 32
     lane: 1
@@ -327,21 +328,21 @@ MonoBehaviour:
     offsetMs: 0
     useFreeTime: 1
     timeSeconds: 30.25895384060778
-  - arrivalBeat: 110
+  - arrivalBeat: 102
     lane: 0
     counter: 1
     holdTicks: 1
     offsetMs: 0
     useFreeTime: 0
     timeSeconds: 0
-  - arrivalBeat: 111
+  - arrivalBeat: 103
     lane: 1
     counter: 1
     holdTicks: 1
     offsetMs: 0
     useFreeTime: 0
     timeSeconds: 0
-  - arrivalBeat: 112
+  - arrivalBeat: 104
     lane: 2
     counter: 1
     holdTicks: 1

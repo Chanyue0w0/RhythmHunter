@@ -29,7 +29,7 @@ namespace RhythmHunter.FightDemo
         public FightBossFinalePixels(Transform owner,Camera cam)
         {
             camera=cam.transform;orthographic=cam.orthographic;
-            root=new GameObject("Boss · Pixel Finale").transform;
+            root=new GameObject("Boss 繚 Pixel Finale").transform;
             root.SetParent(owner,false);
             chip=Make(1,1,(x,y)=>Color.white);
             star=Make(19,19,(x,y)=>Mathf.Abs(x*y)<=3 ? Color.white : Color.clear);
@@ -113,6 +113,25 @@ namespace RhythmHunter.FightDemo
         }
         public void Begin()=>used=0;
         public void End(){for(int i=used;i<pool.Count;i++)pool[i].enabled=false;}
+        Material flatMask;
+        Material FlatMask => flatMask ? flatMask :
+            (flatMask=new Material(Resources.Load<Shader>("BossImpactMask")));
+        public void Blackout(Vector3 center,float w,float h,int order)
+        {
+            Stamp(chip,center,w,h,Color.black,order);
+            pool[used-1].sharedMaterial=FlatMask;
+        }
+        public void Mask(SpriteRenderer source,Vector3 offset,Color tint,int order)
+        {
+            if(!source || !source.sprite || tint.a<=0)return;
+            Stamp(chip,source.transform.position,1,1,tint,order);
+            var r=pool[used-1];
+            r.sprite=source.sprite;
+            r.sharedMaterial=FlatMask;
+            r.flipX=source.flipX;
+            r.transform.localScale=source.transform.lossyScale;
+            r.transform.SetPositionAndRotation(source.transform.position+offset,source.transform.rotation);
+        }
         public void Stamp(Sprite s,Vector3 p,float w,float h,Color c,int order=30,float angle=0,bool flipX=false)
         {
             if(!s||c.a<=0||w<=0||h<=0)return;
@@ -122,7 +141,7 @@ namespace RhythmHunter.FightDemo
                 obj.transform.SetParent(root,false);
                 var sr=obj.AddComponent<SpriteRenderer>();sr.sharedMaterial=Material;pool.Add(sr);
             }
-            var r=pool[used++];r.enabled=true;r.flipX=flipX;r.sprite=s;r.color=c;r.sortingOrder=order;
+            var r=pool[used++];r.enabled=true;if(r.sharedMaterial!=Material)r.sharedMaterial=Material;r.flipX=flipX;r.sprite=s;r.color=c;r.sortingOrder=order;
             if(!bounds.TryGetValue(s,out var b))
             {
                 var v=s.vertices;b=new Bounds(v[0],Vector3.zero);
@@ -166,6 +185,7 @@ namespace RhythmHunter.FightDemo
         public void Dispose()
         {
             foreach(var s in generated){Object.Destroy(s.texture);Object.Destroy(s);}
+            if(flatMask)Object.Destroy(flatMask);
             Object.Destroy(Material);Object.Destroy(root.gameObject);
         }
     }
