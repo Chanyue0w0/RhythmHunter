@@ -173,6 +173,14 @@ namespace RhythmHunter.FightDemo.Art2
             shadows[index].SetActive(visible);
             if (!visible) return;
             Vector3 position = feet[index] != null ? feet[index].position : actor.transform.position;
+            // Use the doorway's centered light while the smaller silhouette is on screen.
+            if (custom && settings.DoorAnchor)
+            {
+                position = settings.DoorAnchor.position;
+                size *= settings.DoorScale;
+                offset = Vector2.zero;
+                followsLight = false;
+            }
             Vector3 lightOffset = Vector3.zero;
             if (followsLight && contactShadowLight != null && contactShadowLight.isActiveAndEnabled && contactShadowLight.intensity > 0)
             {

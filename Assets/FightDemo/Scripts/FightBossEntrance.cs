@@ -28,10 +28,41 @@ namespace RhythmHunter.FightDemo
         {
             public FightUnitSlot slot;
             public Transform root;
+            public Transform doorSprite;
+            public Vector3 spriteRestLocal;
+            public Art2.Art2CharacterShadowSettings doorShadow;
             public Vector3 restLocal, restScale, destination, origin, footOffset;
             public float topY; public bool jumpPlaying, landingStarted, hasLanding, exitedView;
         }
         private readonly List<Entry> entries = new();
+        private void PrepareDoorPose(Entry entry, float scale)
+        {
+            // The King's front-facing silhouette is centered on the sprite pivot.
+            // His side-facing combat stance uses a different horizontal foot anchor.
+            var actor = entry.slot.ActorInstance;
+            var sprite = entry.slot.CombatAnimator?.TargetRenderer;
+            var foot = actor.transform.Find("FootAnchor");
+            if (!doorSpawnAnchor || entry.slot.CharacterDefinition?.CharacterId != "Goblin_King" ||
+                !sprite || !foot || foot.IsChildOf(sprite.transform)) return;
+
+            entry.doorSprite = sprite.transform;
+            entry.spriteRestLocal = entry.doorSprite.localPosition;
+            entry.doorSprite.position += Vector3.right * (foot.position.x - entry.doorSprite.position.x);
+            entry.doorShadow = actor.GetComponent<Art2.Art2CharacterShadowSettings>();
+            if (entry.doorShadow)
+            {
+                entry.doorShadow.DoorAnchor = doorSpawnAnchor;
+                entry.doorShadow.DoorScale = scale;
+            }
+        }
+
+        private static void RestoreDoorPose(Entry entry)
+        {
+            if (entry.doorSprite) entry.doorSprite.localPosition = entry.spriteRestLocal;
+            if (entry.doorShadow) entry.doorShadow.DoorAnchor = null;
+            entry.doorSprite = null;
+            entry.doorShadow = null;
+        }
         public bool TryBegin()
         {
             if (!BlocksBattle) return false;
@@ -76,7 +107,9 @@ namespace RhythmHunter.FightDemo
                     var animator=slot.CombatAnimator;
                     var sequence=animator?.FindSequence(s.openingAnimationName);
                     if(sequence!=null) animator.PlayVisualSequence(animator.TargetRenderer,sequence,true);
-                    entries.Add(new Entry { slot=slot,root=slot.ActorRoot,restLocal=slot.ActorRoot.localPosition,restScale=slot.ActorRoot.localScale });
+                    var entry = new Entry { slot=slot,root=slot.ActorRoot,restLocal=slot.ActorRoot.localPosition,restScale=slot.ActorRoot.localScale };
+                    entries.Add(entry);
+                    PrepareDoorPose(entry, Mathf.Clamp(s.doorBossScale,.05f,1f));
                     // Hide just this first frame until Art2 has grounded the new actor.
                     foreach(var renderer in slot.ActorInstance.GetComponentsInChildren<Renderer>()) renderer.forceRenderingOff=true;
                 }
@@ -116,7 +149,11 @@ namespace RhythmHunter.FightDemo
                     if(entry.jumpPlaying && !entry.slot.CombatAnimator.VisualSequenceComplete) ready=false;
                 if(ready)
                 {
-                    foreach(var entry in entries) PlayEntrance(entry,s.flyingAnimationName,true);
+                    foreach(var entry in entries)
+                    {
+                        RestoreDoorPose(entry);
+                        PlayEntrance(entry,s.flyingAnimationName,true);
+                    }
                     descentAt=time+Math.Max(0,s.flyingHoldBeats);
                 }
             }
@@ -206,6 +243,7 @@ namespace RhythmHunter.FightDemo
             foreach(var entry in entries)
             {
                 if(entry == null) continue;
+                RestoreDoorPose(entry);
                 if(entry.root) { entry.root.localPosition=entry.restLocal; entry.root.localScale=entry.restScale; }
                 if(entry.slot && entry.slot.ActorInstance)
                     foreach(var renderer in entry.slot.ActorInstance.GetComponentsInChildren<Renderer>()) renderer.forceRenderingOff=false;
