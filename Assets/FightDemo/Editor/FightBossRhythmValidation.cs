@@ -41,7 +41,7 @@ namespace RhythmHunter.FightDemoEditor
                 Check(EditorApplication.timeSinceStartup < deadline, "Timeout: " + progress);
                 var fight = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!fight) return;
-                if (mode == "arc" || mode == "volley" || mode == "relay" || mode == "relay-miss")
+                if (mode == "arc" || mode=="throw" || mode == "volley" || mode.StartsWith("relay"))
                 {
                     var planner = fight.GetComponent<FightLevelPlanner>();
                     if (planner && planner.SelectedStage && !planner.SelectedStage.BossStage)
@@ -50,11 +50,33 @@ namespace RhythmHunter.FightDemoEditor
                         var stage = AssetDatabase.LoadAssetAtPath<FightStageDefinition>("Assets/FightDemo/Levels/Chapter02_Stage03_Boss.asset");
                         var chapter = planner.SelectableChapters.FirstOrDefault(c => c && c.Stages.Contains(stage));
                         Check(stage && chapter, "Goblin King stage unavailable");
+                        if(mode=="relay-alt")
+                        {
+                            var team = new[]{"Dwarf","Alchemist","Minotaur"}.Select(id =>
+                                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FightDemo/Prefabs/ArtBattle/"+id+".prefab")
+                                .GetComponent<FightCharacterDefinition>()).ToArray();
+                            typeof(BarParty).GetField("confirmed",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,team);
+                        }
                         progress = "loading boss";
                         Check(fight.GetComponent<FightPauseController>().TryLoadStage(chapter,
                             chapter.Stages.ToList().IndexOf(stage), out string error), error);
                         return;
                     }
+                    if (mode=="relay" && !fight.BossPhaseTwoActive && planner && planner.ActiveStage && planner.ActiveStage.BossStage)
+                    {
+                        if(progress!="ESC preview")
+                        {
+                            var menu=fight.GetComponent<FightPauseController>();
+                            menu.SetPaused(true);
+                            var button=(UnityEngine.UI.Button)typeof(FightPauseController).GetField("bossAction",Flags).GetValue(menu);
+                            Check(button && button.interactable,"Phase two shortcut not available");
+                            button.onClick.Invoke();
+                            progress="ESC preview";
+                        }
+                        return;
+                    }
+                    if(mode=="relay" && fight.BossPhaseTwoActive)
+                        Check(!fight.BattleEntranceRunning && fight.GetComponent<FightBossPhaseTwoTransition>().Ready,"Opening animation not skipped");
                     if (fight.AwaitingBattleStart) { fight.TryBeginBattle(); return; }
                     ValidateArc(fight);
                     return;
@@ -178,18 +200,26 @@ namespace RhythmHunter.FightDemoEditor
         static void ValidateArc(FightCombatController fight)
         {
             var battle = fight.BossRhythm;
+            if (battle && mode=="throw" && step==0)
+            {
+                Set(battle,"throwChance",1f);
+                // First eligible launch targets the front lane at beat 60.
+                Set(battle,"throwStartFraction",.55f);
+            }
             if (!battle || !fight.GetComponent<FightBossPhaseTwoTransition>().Ready)
             {
                 fight.GetComponent<FightBossStageDebug>().RequestPhaseTwoSkip();
                 return;
             }
             var beat = battle.CurrentBeat;
-            if (mode == "relay" || mode == "relay-miss")
+            if(mode=="relay-alt" && step==0)
+                Check(fight.RosterManager.ActiveHeroes.Any(h => h.CharacterDefinition.CharacterId=="Dwarf"),"Alternate party not configured");
+            if (mode.StartsWith("relay"))
             {
                 ValidateRelay(fight, battle, beat);
                 return;
             }
-            if (mode == "volley")
+            if (mode == "volley" || mode=="throw")
             {
                 if (!battle.Running) return;
                 if (!chart) chart = (FightBossRhythmChart)typeof(FightBossRhythmBattle).GetField("chart", Flags).GetValue(battle);
@@ -200,6 +230,23 @@ namespace RhythmHunter.FightDemoEditor
                     double at = n.EffectiveBeat(fight.BeatClock.ChartBeatMilliseconds, beat, raw - start);
                     if (!n.counter && beat >= at - .08 && submittedNotes.Add((n, 0)))
                         fight.SubmitHeroCommand((FightInputRouter.HeroCommand)n.lane);
+                }
+                if(mode=="throw")
+                {
+                    if(beat<51)Check(battle.GoblinCounters==0,"Goblin before midpoint");
+                    if(step<4 && beat>57+step*.75 && beat<60)
+                        ScreenCapture.CaptureScreenshot($"Temp/BossThrow{step++}.png");
+                    if(battle.GoblinCounters>0 && !captured && beat>60.25)
+                    {
+                        ScreenCapture.CaptureScreenshot("Temp/BossDefeatGoblin.png");captured=true;
+                    }
+                    if(beat>83)
+                    {
+                        Check(captured && step>0 && battle.GoblinCounters==2 && battle.MissedNotes==0,"Throws "+battle.GoblinCounters+" misses "+battle.MissedNotes);
+                        File.WriteAllText("Temp/BossRhythmValidation_throw.result","PASS: two thrown goblins, zero missed notes.");
+                        Finish();
+                    }
+                    return;
                 }
                 if (beat > 48 && beat < 55 && step < 4 && beat > 48.08 + step * 2)
                 {
@@ -294,6 +341,20 @@ namespace RhythmHunter.FightDemoEditor
             ScreenCapture.CaptureScreenshot($"Temp/BossArc{index}-end.png");
             submitted.Add(index);
         }
+        static float parryPeak;
+        static void MeasureParry()
+        {
+            if (FMODUnity.RuntimeManager.StudioSystem.getEvent("event:/SoundEffects/InCombat/Paladin_NormalParry",out var desc)!=FMOD.RESULT.OK ||
+                desc.getInstanceList(out var voices)!=FMOD.RESULT.OK) return;
+            foreach(var voice in voices)
+            {
+                if(voice.getChannelGroup(out var group)!=FMOD.RESULT.OK ||
+                    group.getDSP((int)FMOD.CHANNELCONTROL_DSP_INDEX.HEAD,out var dsp)!=FMOD.RESULT.OK) continue;
+                dsp.setMeteringEnabled(false,true);
+                if(dsp.getMeteringInfo(IntPtr.Zero,out var meter)==FMOD.RESULT.OK)
+                    for(int c=0;c<meter.numchannels;c++)parryPeak=Mathf.Max(parryPeak,meter.rmslevel[c]);
+            }
+        }
         static Keyboard relayKeyboard;
         static double firstArrival;
         static void ValidateRelay(FightCombatController fight, FightBossRhythmBattle battle, double beat)
@@ -301,47 +362,58 @@ namespace RhythmHunter.FightDemoEditor
             if (step == 0)
             {
                 typeof(FightBossRhythmBattle).GetProperty("CounterPreviewRequested", Flags).SetValue(battle,true);
+                // Keyboard input is routed to the editor UI if the Game view is unfocused.
+                Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(w=>w.GetType().Name=="GameView")?.Focus();
+                parryPeak=0;
                 relayKeyboard = InputSystem.AddDevice<Keyboard>();
                 initialHp = fight.PartyHp;
                 step = 1;
                 return;
             }
-            if (step == 1 && beat >= 96.2)
+            Check(!GameObject.Find("BossPhaseTwoHealth"),"Top survival bar still visible");
+            if(beat>=107 && beat<111)MeasureParry();
+            if(beat<110)Check(battle.CounterHits==0,"Early automatic strike");
+            if (step==1 && beat>=107.6 && beat<109)
             {
-                ScreenCapture.CaptureScreenshot("Temp/BossGoldApproach.png");
+                ScreenCapture.CaptureScreenshot("Temp/BossRedCharge.png");
                 step++;
             }
-            // Chapter 2's three holds start at 99/103/107. Release each old key
-            // immediately after the handoff, well before its remaining six pulses.
-            if (mode == "relay")
+            bool escape=mode=="relay-miss" || mode=="relay-early";
+            if (escape && !battle.Running && !captured && (float)typeof(FightBossRhythmBattle).GetField("outroElapsed",Flags).GetValue(battle)>.46f)
             {
-                void Press(double when, int index, params Key[] keys)
-                {
-                    if (step != index || beat < when) return;
-                    InputSystem.QueueStateEvent(relayKeyboard, new KeyboardState(keys));
-                    step++;
-                }
-                Press(98.91,2,Key.Q);
-                Press(102.91,3,Key.Q,Key.W);
-                Press(103.09,4,Key.W);
-                Press(106.91,5,Key.W,Key.E);
-                Press(107.09,6,Key.E);
-                if (!captured && beat >= 103.16)
-                {
-                    ScreenCapture.CaptureScreenshot("Temp/BossRelay.png");
-                    captured = true;
-                }
-                if (step == 7 && beat >= 112.1)
-                {
-                    ScreenCapture.CaptureScreenshot("Temp/BossTeamFinish.png");
-                    step++;
-                }
+                var king=(FightUnitSlot)typeof(FightBossRhythmBattle).GetField("boss",Flags).GetValue(battle);
+                var camera=(Camera)typeof(FightBossRhythmBattle).GetField("view",Flags).GetValue(battle);
+                Check(king.CurrentHp>0 && !king.DeathPresentationPending &&
+                    !(bool)typeof(FightBossRhythmBattle).GetField("deathStarted",Flags).GetValue(battle) &&
+                    camera.WorldToViewportPoint(king.ActorRoot.position).y>1,"Boss failed to escape alive");
+                ScreenCapture.CaptureScreenshot("Temp/BossEscaped.png");
+                captured=true;
+            }
+            // Never press lane keys. Test sustained resistance, one tap and a wrong key.
+            if(beat>=106.6)
+            {
+                bool tap=mode=="relay-alt" && beat>=109.15 && !pauseChecked;
+                if(tap)pauseChecked=true;
+                var state=mode=="relay-miss" ? new KeyboardState(Key.A) :
+                    tap || (mode=="relay" && beat<110) || (mode=="relay-early" && beat<108.7) ? new KeyboardState(Key.R) : new KeyboardState();
+                InputSystem.QueueStateEvent(relayKeyboard,state);
+            }
+            if (!escape)
+            {
+                if(step==2 && beat>=109.58){ScreenCapture.CaptureScreenshot("Temp/BossChargeTail.png");step++;}
+                if(step==3 && beat>=110.32){ScreenCapture.CaptureScreenshot("Temp/BossFront.png");step++;}
+                if(step==4 && beat>=111.32){ScreenCapture.CaptureScreenshot("Temp/BossMiddle.png");step++;}
+                if(step==5 && beat>=112.32){ScreenCapture.CaptureScreenshot("Temp/BossBack.png");step++;}
+                if(step==6 && !battle.Running && (float)typeof(FightBossRhythmBattle).GetField("outroElapsed",Flags).GetValue(battle)>.23f){ScreenCapture.CaptureScreenshot("Temp/BossSmallBurst.png");step++;}
+                if(step==7 && !battle.Running && (float)typeof(FightBossRhythmBattle).GetField("outroElapsed",Flags).GetValue(battle)>.67f){ScreenCapture.CaptureScreenshot("Temp/BossBurst.png");step++;}
             }
             if (!fight.BattleEnded) return;
-            int hits = mode == "relay" ? 72 : 0;
-            string report = $"hits={battle.CounterHits}, misses={battle.CounterMisses}, relays={battle.CounterRelays}, HP={fight.PartyHp}/{initialHp}, step={step}";
-            Check(fight.BattleWon && battle.CounterHits == hits && battle.CounterMisses == 72-hits &&
-                battle.CounterRelays == (hits > 0 ? 2 : 0) && fight.PartyHp == initialHp, report);
+            int hits = escape ? 0 : 3;
+            int pulses = mode=="relay-alt" ? 1 : mode=="relay-early" ? 4 : mode=="relay-miss" ? 0 : 6;
+            string report = $"hits={battle.CounterHits}, misses={battle.CounterMisses}, charge={battle.ChargePulses}, parrySfx={battle.ChargeSounds}, peakRms={parryPeak:F5}, strikeSfx={battle.StrikeSounds}, grade={battle.FinishGrade}, HP={fight.PartyHp}/{initialHp}, step={step}";
+            Check(fight.BattleWon && battle.CounterHits == hits && battle.CounterMisses == 3-hits &&
+                battle.ChargePulses==pulses && battle.ChargeSounds==pulses && battle.StrikeSounds==hits &&
+                (hits==0 ? captured && battle.FinishGrade==0 : (int)typeof(FightBossRhythmBattle).GetField("smallBlasts",Flags).GetValue(battle)==3 && parryPeak>.00001f && battle.FinishGrade==(pulses==6?2:1) ) && fight.PartyHp == initialHp, report);
             File.WriteAllText("Temp/BossRhythmValidation_" + mode + ".result", "PASS: " + report);
             Finish();
         }

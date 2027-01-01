@@ -17,6 +17,8 @@ namespace RhythmHunter.RhythmDemo
         [Header("Music Sections")]
         [Tooltip("Testing only. Off leaves battle music unchanged until stage integration.")]
         [SerializeField] private SectionPreview sectionPreview;
+        [Tooltip("Length of an unconditional FMOD loop in milliseconds. Leave zero for combat events.")]
+        [SerializeField, Min(0)] private int ambientLoopMs;
         [Tooltip("Fade duration when stopping music. Native overtime loops keep full volume.")]
         [SerializeField, Min(0)] private float sectionFadeOutSeconds = .15f;
         [SerializeField] private string overtimeParameter = "Overtime";
@@ -120,20 +122,27 @@ namespace RhythmHunter.RhythmDemo
             }
         }
 
+        private double WrappedDuration(int raw)
+        {
+            if (lastRawBeat < 0 || raw >= lastRawBeat - 2) return 0;
+            if (OvertimeMusicEnabled) return LoopLengthMs;
+            // An ambient loop may contain several tempos. Use the whole authored
+            // region, and ignore small discrepancies between the audio and callback threads.
+            return ambientLoopMs > 0 && lastRawBeat - raw > ambientLoopMs / 2 ? ambientLoopMs : 0;
+        }
+
         // The FMOD timeline wraps; gameplay time does not. No second beat timer is introduced.
         private int ContinuousPosition(int raw)
         {
             if (bossJumpAwaitingNative) return bossJumpFadeStart;
-            double offset = loopOffsetMs;
-            if (OvertimeMusicEnabled && lastRawBeat >= 0 && raw < lastRawBeat - 2 && LoopLengthMs > 0)
-                offset += LoopLengthMs; // audio thread wrapped before its next beat callback was drained
-            return (int)Math.Round(raw + offset);
+            return (int)Math.Round(raw + loopOffsetMs + WrappedDuration(raw));
         }
         private int MapBeatPosition(int raw)
         {
-            if (OvertimeMusicEnabled && lastRawBeat >= 0 && raw < lastRawBeat - 2 && LoopLengthMs > 0)
+            double wrapped = WrappedDuration(raw);
+            if (wrapped > 0)
             {
-                loopOffsetMs += LoopLengthMs;
+                loopOffsetMs += wrapped;
                 CompletedMusicLoops++;
             }
             lastRawBeat = raw;

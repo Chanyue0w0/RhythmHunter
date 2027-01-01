@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.02.00">
+	<object class="EncodingSetting" id="{0beba658-3fe0-5673-927d-8849f5b727ca}">
+		<property name="encodingFormat">
+			<value>0</value>
+		</property>
+		<property name="sampleRate"><value>48000</value></property>
+		<relationship name="platform">
+			<destination>{687e558a-9ce6-4a5c-9bb5-aeef626659a6}</destination>
+		</relationship>
+		<relationship name="encodable">
+			<destination>{fb81632f-d301-54d6-b5f5-34a95f6bf5ad}</destination>
+		</relationship>
+	</object>
+</objects>

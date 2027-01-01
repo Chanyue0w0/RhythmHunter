@@ -31,6 +31,8 @@ namespace RhythmHunter.FightDemo
             new Rect(219, 511, 104, 70), new Rect(299, 531, 155, 70), new Rect(431, 511, 103, 70)
         };
 
+        readonly WoodSteps steps = new();
+        float stride;
         Vector2 feet;
         long beat;
         float phase;
@@ -102,10 +104,54 @@ namespace RhythmHunter.FightDemo
                 if (Clear(feet + new Vector2(0, delta.y))) feet.y += delta.y;
             }
             IsWalking = before != feet;
+            stride = IsWalking ? (feet - before).magnitude / (speed * Time.deltaTime) : 0f;
         }
 
         // Sample after FmodBeatClock.Update has drained this frame's callbacks.
-        void LateUpdate() => Pose();
+        void LateUpdate()
+        {
+            Pose();
+            if (!IsWalking || Interacting || Time.timeScale == 0 || SceneTransitionManager.Busy) return;
+            string path = steps.Contact(beat, phase, stride);
+            if (path != null) FMODUnity.RuntimeManager.PlayOneShot(path, transform.position);
+        }
+
+        // Pose plants alternate feet on the first half of each music beat.
+        sealed class WoodSteps
+        {
+            readonly System.Random random = new();
+            readonly int[,] variants = { { 1, 2, 3, 4 }, { 1, 2, 3, 4 }, { 1, 2, 3, 4 } };
+            readonly int[] remaining = new int[3];
+            readonly int[] last = new int[3];
+            long lastBeat = long.MinValue;
+            int previousLevel = 1;
+
+            public string Contact(long beat, float phase, float stride)
+            {
+                if (stride <= 0 || phase >= .5f || beat == lastBeat) return null;
+                lastBeat = beat;
+
+                // Stick pressure follows actual movement. Vary full-speed keyboard strides gently.
+                int level = stride < .55f ? 0 : 1;
+                if (stride > .9f && previousLevel == 1)
+                {
+                    int accent = random.Next(8);
+                    if (accent == 0) level = 0;
+                    else if (accent == 1) level = 2;
+                }
+                previousLevel = level;
+                if (remaining[level] == 0) remaining[level] = 4;
+                int count = remaining[level];
+                int pick = random.Next(count);
+                if (count == 4 && variants[level, pick] == last[level])
+                    pick = (pick + 1 + random.Next(3)) % 4;
+                int value = variants[level, pick];
+                int end = --remaining[level];
+                variants[level, pick] = variants[level, end];
+                variants[level, end] = last[level] = value;
+                return "event:/SoundEffects/Tavern/Tavern_TW03_" + "LMH"[level] + value;
+            }
+        }
 
         void Pose()
         {

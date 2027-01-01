@@ -62,7 +62,7 @@ namespace RhythmHunter.FightDemo
         [SerializeField, Range(0, 1)] float pulseStrength = .46f;
         Vector4 lanePulse;
         // Determine the lane from the actual hero destination. Camera left can be local +X.
-        internal void PulseLane(Vector3 target)
+        internal void PulseLane(Vector3 target,float strength=1)
         {
             if (!fan || !separators) return;
             Vector3 local = fan.transform.InverseTransformPoint(target);
@@ -70,7 +70,7 @@ namespace RhythmHunter.FightDemo
             Vector4 edges = LaneEdges();
             int lane = local.x < Mathf.Lerp(edges.x, edges.z, t) ? 0 :
                        local.x < Mathf.Lerp(edges.y, edges.w, t) ? 1 : 2;
-            lanePulse[lane] = 1;
+            lanePulse[lane] = Mathf.Max(lanePulse[lane],strength);
         }
         Vector4 LaneEdges() => new(
             (separatorVertices[0].x + separatorVertices[1].x) * .5f,
@@ -172,6 +172,8 @@ namespace RhythmHunter.FightDemo
                 material.SetVector("_FireMotion",new Vector4(fireTime,fireFlickerEnabled?fireFlickerAmount:0,0,0));
                 material.SetVector("_LaneEdges", LaneEdges());
                 var battle = fight.BossRhythm;
+                material.SetVector("_ChargeRibbon", battle ? battle.ChargeRibbon : Vector4.zero);
+                material.SetFloat("_GoldSweep", battle ? battle.GoldSweep : 0);
                 bool showGuides = battle && battle.Running;
                 double beat = battle ? battle.CurrentBeat : 0;
                 float beatPulse = Mathf.Pow(1 - Mathf.Repeat((float)beat, 1), 5);

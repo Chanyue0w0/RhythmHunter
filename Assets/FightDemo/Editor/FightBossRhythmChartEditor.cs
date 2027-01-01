@@ -192,13 +192,6 @@ namespace RhythmHunter.FightDemoEditor
             {
                 var n = chart.notes[i]; float x = area.x + 50 + SecondsToPx(Seconds(n));
                 var rect = new Rect(x - 7, area.y + 124 + (int)n.lane * 36, 14, 26);
-                if (n.counter)
-                {
-                    float length = SecondsToPx(n.Duration * MsPerBeat / 1000);
-                    EditorGUI.DrawRect(new Rect(x, rect.y + 7, length, 12), new Color(1, .7f, .08f, .5f));
-                    for (int tick = 1; tick < n.TickCount; tick++)
-                        EditorGUI.DrawRect(new Rect(x + length * tick / (n.TickCount - 1) - 2, rect.y + 5, 4, 16), Color.yellow);
-                }
                 EditorGUI.DrawRect(rect, selection.Contains(i) || i == selected ? Color.yellow : n.counter ? new Color(1,.68f,.09f) : n.useFreeTime ? Color.cyan : new Color(.95f,.3f,.15f));
                 GUI.Label(rect,new GUIContent("",$"#{i+1} · {Seconds(n):F3}s · {Seconds(n)*1000/MsPerBeat:F3}拍 · {n.offsetMs:+0.0;-0.0;0}ms"));
                 if (e.type == EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
@@ -242,12 +235,8 @@ namespace RhythmHunter.FightDemoEditor
             var n = chart.notes[selected]; EditorGUILayout.LabelField($"選取音符 #{selected + 1} · 抵達 {Seconds(n):F3}s");
             EditorGUI.BeginChangeCheck();
             n.lane = (FightBossRhythmChart.Lane)EditorGUILayout.EnumPopup("方向", n.lane);
-            n.counter = EditorGUILayout.Toggle("金色長按反擊", n.counter);
-            if (n.counter)
-            {
-                n.holdTicks = EditorGUILayout.IntSlider("反擊次數（每 1/4 拍）", n.TickCount, 1, 32);
-                EditorGUILayout.LabelField($"長按時間 {n.Duration:0.#} 拍");
-            }
+            n.counter = EditorGUILayout.Toggle("金色終結拍", n.counter);
+            if (n.counter) n.holdTicks = 1;
             bool free = EditorGUILayout.Toggle("自由時間模式", n.useFreeTime);
             if (free != n.useFreeTime)
             {
@@ -257,7 +246,7 @@ namespace RhythmHunter.FightDemoEditor
                 else { n.arrivalBeat = Mathf.RoundToInt((float)(seconds * 1000 / MsPerBeat)); n.offsetMs = (float)(seconds * 1000 - n.arrivalBeat * MsPerBeat); }
             }
             if (n.useFreeTime) n.timeSeconds = Math.Max(0, EditorGUILayout.DoubleField("二階段秒數", n.timeSeconds));
-            else n.arrivalBeat = Math.Max(0, EditorGUILayout.IntField("基準拍", n.arrivalBeat));
+            else n.arrivalBeat = Math.Max(0, EditorGUILayout.FloatField("基準拍", n.arrivalBeat));
             n.offsetMs = EditorGUILayout.FloatField("抵達偏移（ms）", n.offsetMs);
             if (EditorGUI.EndChangeCheck()) { Undo.RecordObject(chart, "Adjust note timing"); chart.notes[selected] = n; EditorUtility.SetDirty(chart); }
             EditorGUILayout.BeginHorizontal();

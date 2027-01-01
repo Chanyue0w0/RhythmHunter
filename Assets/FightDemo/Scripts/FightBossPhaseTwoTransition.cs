@@ -12,6 +12,8 @@ namespace RhythmHunter.FightDemo
         [SerializeField] private FightCombatController fight;
         [Header("World-space foot destinations")]
         [SerializeField] private Transform bossDestination;
+        [Tooltip("Compensate the phase-two frontal pose relative to the side-view foot anchor.")]
+        [SerializeField] private float bossPoseOffsetX=.18f;
         [Tooltip("Left / middle / right correspond to the current front / middle / rear party members.")]
         [SerializeField] private Transform[] heroDestinations = new Transform[3];
         [Header("Beat movement")]
@@ -44,7 +46,22 @@ namespace RhythmHunter.FightDemo
         private readonly List<Actor> bosses = new(), heroes = new();
         private double elapsed;
         private int previousMs;
-        private bool hasTime;
+        private bool hasTime, escaping;
+        internal void BeginEscape(FightUnitSlot slot)
+        {
+            escaping = true;
+            slot.CombatAnimator?.InterruptPlayback();
+            PlayJump(slot);
+        }
+        private void PlayJump(FightUnitSlot slot)
+        {
+            var animator = slot.CombatAnimator;
+            animator?.EndOpeningPresentation();
+            var sequence = animator?.FindSequence(bossJumpAnimation);
+            if (sequence != null && sequence.Frames.Count > 0)
+                animator.PlayVisualSequence(animator.TargetRenderer, sequence, false);
+            else Debug.LogWarning("[Boss Phase Two] Missing Jump animation; proceeding with movement.", slot);
+        }
         private void OnEnable()
         {
             if (!fight) fight = GetComponent<FightCombatController>();
@@ -57,21 +74,32 @@ namespace RhythmHunter.FightDemo
                 Array.Exists(heroDestinations, t => !t))
             { Debug.LogError("[Boss Phase Two] Assign the Boss and all three hero foot destinations.", this); return; }
             foreach (var slot in fight.RosterManager.ActiveEnemies)
-                if (slot && slot.BossPhaseOneProtected) Add(bosses, slot, bossDestination, bossDestinationScale);
+                if (slot && slot.BossPhaseOneProtected) Add(bosses, slot, bossDestination, bossDestinationScale, bossPoseOffsetX);
             Add(heroes, fight.FrontHero.UnitSlot, heroDestinations[0], 1);
             Add(heroes, fight.SecondHero.UnitSlot, heroDestinations[1], 1);
             Add(heroes, fight.ThirdHero.UnitSlot, heroDestinations[2], 1);
             Phase = TransitionPhase.WaitingForMusic;
             fight.RecoverPartyArmor(FightCharacterDefinition.ArmorRestoreMode.Full);
         }
-        private static void Add(List<Actor> list, FightUnitSlot slot, Transform target, float scale)
+        internal void PlaceImmediately()
+        {
+            if (Phase != TransitionPhase.WaitingForMusic) return;
+            Move(bosses, 1, 0);
+            Move(heroes, 1, 0);
+            foreach (var actor in heroes) Idle(actor, heroIdleAnimation);
+            foreach (var actor in bosses) Idle(actor, bossIdleAnimation);
+            Phase = TransitionPhase.Ready;
+            Completed?.Invoke();
+        }
+
+        private static void Add(List<Actor> list, FightUnitSlot slot, Transform target, float scale, float poseOffsetX=0)
         {
             if (!slot || !slot.ActorRoot || !slot.ActorInstance) return;
             var root = slot.ActorRoot;
             var foot = slot.ActorInstance.transform.Find("FootAnchor");
             list.Add(new Actor { slot = slot, root = root, target = target, originalLocal = root.localPosition,
                 originalScale = root.localScale, from = root.position,
-                footOffset = (foot ? foot.position : slot.ActorInstance.transform.position) - root.position, scale = scale });
+                footOffset = (foot ? foot.position : slot.ActorInstance.transform.position) - root.position - Vector3.right * (poseOffsetX / Mathf.Max(.05f,scale)), scale = scale });
         }
         private void LateUpdate()
         {
@@ -91,15 +119,7 @@ namespace RhythmHunter.FightDemo
             cameraController?.SetBossPhaseTwoShake(weight > 0 ? Vector2.Scale(landingShakeAmplitude, new Vector2(Mathf.Sin(phase), Mathf.Cos(phase * 1.23f))) * weight : Vector2.zero);
             if (Phase == TransitionPhase.WaitingForMusic)
             {
-                foreach (var actor in bosses)
-                {
-                    var animator = actor.slot.CombatAnimator;
-                    animator?.EndOpeningPresentation();
-                    var sequence = animator?.FindSequence(bossJumpAnimation);
-                    if (sequence != null && sequence.Frames.Count > 0)
-                        animator.PlayVisualSequence(animator.TargetRenderer, sequence, false);
-                    else Debug.LogWarning("[Boss Phase Two] Missing Jump animation; proceeding with movement.", actor.slot);
-                }
+                foreach (var actor in bosses) PlayJump(actor.slot);
                 Phase = TransitionPhase.BossAnimation;
                 return;
             }
@@ -137,7 +157,7 @@ namespace RhythmHunter.FightDemo
                 foreach (var actor in bosses) Idle(actor, bossIdleAnimation);
                 Phase = TransitionPhase.Ready; Completed?.Invoke();
             }
-            if (Ready) { Move(bosses, 1, 0); if(!fight.BossRhythm || !fight.BossRhythm.FinaleActive)Move(heroes, 1, 0); }
+            if (Ready) { if (!escaping) Move(bosses, 1, 0); if(!fight.BossRhythm || !fight.BossRhythm.FinaleActive)Move(heroes, 1, 0); }
         }
         private static void Idle(Actor actor, string name)
         {
@@ -194,7 +214,7 @@ namespace RhythmHunter.FightDemo
                 }
                 list.Clear();
             }
-            Phase = TransitionPhase.Inactive; hasTime = false; elapsed = 0;
+            Phase = TransitionPhase.Inactive; escaping = hasTime = false; elapsed = 0;
             shakeElapsed = double.PositiveInfinity;
             cameraController?.SetBossPhaseTwoShake(Vector2.zero);
         }

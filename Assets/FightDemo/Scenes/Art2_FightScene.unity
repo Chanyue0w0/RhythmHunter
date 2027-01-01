@@ -21095,7 +21095,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3686a9e83f96b84b904c1223cd7b674, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.FightDemo.FightScenePresenter
-  showBossSurvivalHud: 1
+  showBossSurvivalHud: 0
   showComboSpectrum: 1
   spectrumFullCombo: 16
   spectrumMaxHeight: 0.14
@@ -21688,6 +21688,14 @@ MonoBehaviour:
   chopIdle: Chop_Idle
   slashPrefab: {fileID: 8462109766123456702, guid: 6f8ae3104d60d1c4caf474de6ebd1946, type: 3}
   usePixelArc: 1
+  throwFrames:
+  - {fileID: 21300000, guid: 20b884669a8bd924fb1fc26bbd6e4166, type: 3}
+  - {fileID: 21300000, guid: 238b49c0824a5044482c2bb559a6c709, type: 3}
+  shatterFrames:
+  - {fileID: 21300000, guid: 1e68121e14b9c434ba672e9c6a20d3db, type: 3}
+  - {fileID: 21300000, guid: 7c12fc7dc5158fb42bc5ca79946b73e4, type: 3}
+  promptA: {fileID: 9175740741870258806, guid: c10e13f9db15ef44ab7cf696aa22b5a8, type: 3}
+  promptHeldA: {fileID: -442752999194576732, guid: 02a99567790ef3145844ae87b565cfac, type: 3}
   counterDamage: 10
   counterFlash: 0.72
   counterFlashSeconds: 0.065

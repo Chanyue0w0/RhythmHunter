@@ -237,7 +237,26 @@ namespace RhythmHunter.FightDemo
             }
             return inFront && max.x>=0 && min.x<=1 && max.y>=0 && min.y<=1;
         }
-        private void OnDisable()
+        internal void SkipOpening()
+        {
+            if (!BlocksBattle) return;
+            started=false;
+            complete=true;
+            Phase="Complete";
+            RestoreOpening();
+            foreach(var entry in entries)
+                if(entry.slot && entry.slot.CombatAnimator)
+                {
+                    entry.slot.CombatAnimator.SetPlaybackPaused(false);
+                    entry.slot.CombatAnimator.InterruptPlayback();
+                }
+            entries.Clear();
+            roster.SpawnBossOpeningEnemies();
+        }
+
+        private void OnDisable() => RestoreOpening();
+
+        private void RestoreOpening()
         {
             ClearPresentation();
             foreach(var entry in entries)

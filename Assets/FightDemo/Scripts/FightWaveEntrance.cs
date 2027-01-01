@@ -47,6 +47,11 @@ namespace RhythmHunter.FightDemo
             if (initialStarted || roster == null) return;
             initialStarted = true; Begin(true);
         }
+        internal void SkipFirstWave()
+        {
+            initialStarted = true;
+            Clear();
+        }
         private void OnWaveStarted(int wave) => Begin(false);
         private void Update() => RefreshProgress();
 

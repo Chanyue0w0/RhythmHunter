@@ -39,7 +39,7 @@ namespace RhythmHunter.FightDemoEditor
         static void Rules() => RequestTest(Test.Rules);
         [MenuItem("Rhythm Hunter/Diagnostics/Pulse battles/Normal turns")]
         static void Normal() => RequestTest(Test.Normal);
-        [MenuItem("Rhythm Hunter/Diagnostics/Pulse battles/Counter holds")]
+        [MenuItem("Rhythm Hunter/Diagnostics/Pulse battles/Counter finishers")]
         static void Counters() => RequestTest(Test.Counters);
         [MenuItem("Rhythm Hunter/Diagnostics/Pulse battles/Early clear")]
         static void Early() => RequestTest(Test.Early);
@@ -135,7 +135,7 @@ namespace RhythmHunter.FightDemoEditor
                 var f = UnityEngine.Object.FindFirstObjectByType<FightCombatController>();
                 if (!f) return;
                 var pause = f.GetComponent<FightPauseController>();
-                int slot = IsPractice ? 2 : test == Test.Rules ? RuleStages[index] : index + (test == Test.Normal ? 0 : 3);
+                int slot = test == Test.Counters && index == 3 ? 7 : IsPractice ? 2 : test == Test.Rules ? RuleStages[index] : index + (test == Test.Normal ? 0 : 3);
                 var stage = chapter.Stages[slot];
                 if (step == 0)
                 {
@@ -150,21 +150,21 @@ namespace RhythmHunter.FightDemoEditor
                     return;
                 }
                 if (f.GetComponent<FightLevelPlanner>().ActiveStage != stage) return;
-                if (f.AwaitingBattleStart)
+                if (f.AwaitingBattleStart && test!=Test.Counters)
                 {
                     f.TryBeginBattle();
                     return;
                 }
                 var clock = f.BeatClock;
-                if (step == 1 && (f.BattleEntranceRunning || f.WaveTransitionActive || !clock.HasTimingAnchor)) return;
-                if (step == 1)
+                if (step == 1 && test!=Test.Counters && (f.BattleEntranceRunning || f.WaveTransitionActive || !clock.HasTimingAnchor)) return;
+                if (step == 1 && test!=Test.Counters)
                     Require(clock.HasSectionMarkers && clock.OvertimeMusicEnabled &&
                         clock.MusicEventPath == stage.MusicEventPath, "Track not armed");
                 bool done = IsPractice ? Practice(f, pause, now) : test == Test.Rules ? TestRules(f) : test == Test.Normal ? TestTurns(f, pause, now) :
-                    test == Test.Counters ? TestHolds(f, pause, stage) : TestTransition(f);
+                    test == Test.Counters ? TestFinishers(f, pause, stage) : TestTransition(f);
                 if (!done) return;
                 step = 0;
-                if (IsPractice || ++index == (test == Test.Rules ? RuleStages.Length : 3)) Finish("PASS " + test);
+                if (IsPractice || ++index == (test == Test.Rules ? RuleStages.Length : test == Test.Counters ? 4 : 3)) Finish("PASS " + test);
             }
             catch (Exception ex) { Finish("FAIL " + ex); }
         }
@@ -220,15 +220,13 @@ namespace RhythmHunter.FightDemoEditor
             return step == 4 && f.NormalBattleBeatCount > frozen;
         }
 
-        static bool TestHolds(FightCombatController f, FightPauseController pause, FightStageDefinition stage)
+        static bool TestFinishers(FightCombatController f, FightPauseController pause, FightStageDefinition stage)
         {
             var b = f.BossRhythm;
             if (step == 1)
             {
                 var chart = stage.PulseChart ? stage.PulseChart :
                     AssetDatabase.LoadAssetAtPath<FightBossRhythmChart>(Root + "GoblinKing_PhaseTwo_Chart.asset");
-                if (!chart.ValidateTiming(f.BeatClock.ChartBeatMilliseconds, 0, 0, 100, out string why))
-                    throw new Exception(why);
                 holds = chart.notes.Where(n => n.counter).ToArray();
                 pause.SetPaused(true);
                 UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
@@ -237,35 +235,44 @@ namespace RhythmHunter.FightDemoEditor
                 return false;
             }
             Require(string.IsNullOrEmpty(b.ChartError), b.ChartError);
+            if (!f.BeatClock.HasTimingAnchor || f.BeatClock.BossSectionJumpInProgress) return false;
+            double unit = 1d / f.BeatClock.MusicBeatsPerChartBeat;
+            double charge = holds[0].arrivalBeat - 3 * unit;
+            Require(holds.Length==3 && Math.Abs(holds[1].arrivalBeat-holds[0].arrivalBeat-unit)<.001 &&
+                Math.Abs(holds[2].arrivalBeat-holds[1].arrivalBeat-unit)<.001,"Expected one music beat between finishers");
             if (step == 2)
             {
-                if (!b.Running || b.CurrentBeat < holds[0].arrivalBeat - 4.2 ||
+                if (!b.Running || b.CurrentBeat < charge - 4.1*unit ||
                     f.BeatClock.BossSectionJumpInProgress) return false;
-                Require(b.CurrentBeat < holds[0].arrivalBeat - 2.5, "Counter lead-in");
+                var chart = stage.PulseChart ? stage.PulseChart :
+                    AssetDatabase.LoadAssetAtPath<FightBossRhythmChart>(Root + "GoblinKing_PhaseTwo_Chart.asset");
+                Require(chart.ValidateTiming(f.BeatClock.ChartBeatMilliseconds,0,0,100,out string why),why);
+                Require(b.CurrentBeat < charge - unit, "Counter lead-in");
+                Require(!f.BattleEntranceRunning && f.GetComponent<FightBossPhaseTwoTransition>().Ready, "Preview not placed");
                 pad = InputSystem.AddDevice<Gamepad>();
                 mask = -1;
                 step = 3;
             }
             if (!b.Running)
             {
-                Log($"End {b.CurrentBeat:F3} hits {b.CounterHits} missed {b.CounterMisses}");
+                Log($"End {b.CurrentBeat:F3} hits {b.CounterHits} missed {b.CounterMisses} charge {b.ChargePulses} parrySfx {b.ChargeSounds} strikeSfx {b.StrikeSounds}");
                 InputSystem.RemoveDevice(pad);
                 pad = null;
-                Require(b.CounterHits == holds.Sum(n => n.TickCount) && b.CounterMisses == 0, "Counter total");
+                Require(b.CounterHits == 3 && b.CounterMisses == 0 && b.ChargePulses==6 && b.ChargeSounds==6 && b.StrikeSounds==3, "Counter total");
                 return true;
             }
-            int buttons = 0;
-            foreach (var h in holds)
-                if (b.CurrentBeat >= h.arrivalBeat - (index == 1 ? .075 : .13) &&
-                    b.CurrentBeat < h.arrivalBeat + h.Duration + .1)
-                    buttons |= 1 << (int)h.lane;
+            if(step==3 && b.CurrentBeat>=charge+.6*unit && b.CurrentBeat<charge+3*unit)
+            {
+                Require(b.HoldingCounter && b.ChargePulses>=1,$"A not detected at {b.CurrentBeat:F2}, start={charge}, pad={pad.buttonSouth.isPressed}, active={b.CounterActive}, mask={mask}, hits={b.ChargePulses}");
+                ScreenCapture.CaptureScreenshot($"Temp/BossPadHold{index}.png");
+                step=4;
+            }
+            int buttons = b.CurrentBeat>=charge-.35*unit && b.CurrentBeat<charge+3*unit ? 8 : 0;
             if (buttons != mask)
             {
                 mask = buttons;
                 var state = new GamepadState();
-                if ((buttons & 1) != 0) state = state.WithButton(GamepadButton.West);
-                if ((buttons & 2) != 0) state = state.WithButton(GamepadButton.North);
-                if ((buttons & 4) != 0) state = state.WithButton(GamepadButton.East);
+                if ((buttons & 8) != 0) state = state.WithButton(GamepadButton.South);
                 InputSystem.QueueStateEvent(pad, state);
             }
             return false;

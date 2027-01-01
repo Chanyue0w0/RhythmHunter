@@ -11,12 +11,12 @@ namespace RhythmHunter.FightDemo
         public enum Lane { Left, Middle, Right }
         [Serializable] public struct Note
         {
-            [Min(0)] public int arrivalBeat;
+            [Min(0)] public float arrivalBeat; // Heavy uses half a chart step per music beat.
             public Lane lane;
             public bool counter;
-            [Tooltip("Gold hold pulses, including the head. One pulse every quarter beat.")]
+            [HideInInspector] // Legacy chart data. Each gold gem now resolves exactly once.
             [Range(1, 32)] public int holdTicks;
-            public int TickCount => counter ? Mathf.Clamp(holdTicks, 1, 32) : 1;
+            public int TickCount => 1;
             public double Duration => (TickCount - 1) * CounterIntervalBeats;
             [Tooltip("Positive = later, negative = earlier. Song milliseconds, separate from input calibration.")]
             public float offsetMs;
@@ -35,7 +35,7 @@ namespace RhythmHunter.FightDemo
         {
             var occupied = new HashSet<string>();
             foreach (var note in notes)
-                if (note.arrivalBeat < 0 || (int)note.lane < 0 || (int)note.lane > 2 ||
+                if (float.IsNaN(note.arrivalBeat) || float.IsInfinity(note.arrivalBeat) || note.arrivalBeat < 0 || (int)note.lane < 0 || (int)note.lane > 2 ||
                     float.IsNaN(note.offsetMs) || float.IsInfinity(note.offsetMs) ||
                     double.IsNaN(note.timeSeconds) || double.IsInfinity(note.timeSeconds) || note.timeSeconds < 0 ||
                     !occupied.Add(note.useFreeTime ? $"time:{note.timeSeconds:R}:{note.offsetMs:R}" : $"beat:{note.arrivalBeat}:{note.offsetMs:R}"))

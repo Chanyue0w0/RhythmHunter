@@ -6,7 +6,7 @@ namespace RhythmHunter.FightDemo
     public sealed partial class FightScenePresenter
     {
         [Header("Boss Phase Two")]
-        [SerializeField] private bool showBossSurvivalHud = true;
+        [SerializeField] private bool showBossSurvivalHud = false;
         private RectTransform bossSurvivalRoot;
         private Image bossSurvivalFill;
         private void UpdateBossSurvivalHud()

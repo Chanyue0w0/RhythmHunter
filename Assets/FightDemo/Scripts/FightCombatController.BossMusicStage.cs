@@ -36,6 +36,18 @@ namespace RhythmHunter.FightDemo
             return found;
         }
 
+        internal bool StartBossPreview()
+        {
+            if (!IsBossMusicStage || IsPaused || TimingCalibrationActive || battleEnded) return false;
+            if (!AwaitingBattleStart) return true;
+            waveEntrance?.SkipFirstWave();
+            bossEntrance?.SkipOpening();
+            entrancePending = false;
+            if (!TryBeginBattle()) return false;
+            foreach (var hero in rosterManager.ActiveHeroes) hero.CombatAnimator?.EndOpeningPresentation();
+            return true;
+        }
+
         private void UpdateBossMusicStage()
         {
             if (!IsBossMusicStage || beatClock == null || !beatClock.IsPlaying || IsPaused ||
@@ -74,6 +86,7 @@ namespace RhythmHunter.FightDemo
                 if (needsJump ? !beatClock.JumpToBossSection() : !beatClock.DisableOvertimeMusic()) return;
                 if (skip) debug.ConsumePhaseTwoSkipRequest();
                 EnterBossPhaseTwoMusic((bossEnd - normalEnd) / 1000f);
+                if (skip && debug.DirectPreview) GetComponent<FightBossPhaseTwoTransition>()?.PlaceImmediately();
                 return;
             }
             if (succeeded)

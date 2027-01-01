@@ -256,7 +256,7 @@ MonoBehaviour:
   characterScale: 0.8
   stickDeadZone: 0.16
   stepLift: 3
-  fallbackBpm: 120
+  fallbackBpm: 114
   spawn: {x: 650, y: 570}
   obstacles:
   - serializedVersion: 2
@@ -940,21 +940,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RhythmHunter.RhythmDemo.FmodBeatClock
   progressionLowCutoffHz: 6500
   progressionLowGainDb: -2.5
-  sectionPreview: 2
+  sectionPreview: 0
+  ambientLoopMs: 67397
   sectionFadeOutSeconds: 0.15
   overtimeParameter: Overtime
-  songMarkers:
-  - name: Overtime_Start
-    positionMs: 47603
-  - name: Normal_End
-    positionMs: 63471
-  - name: Overtime_End
-    positionMs: 63471
-  - name: Boss_End
-    positionMs: 119713
-  markerEventPath: event:/Ritual Slam _120_3
+  songMarkers: []
+  markerEventPath: event:/Tavern
   bossSectionJumpFadeSeconds: 0.08
-  musicEventPath: event:/Ritual Slam _120_3
+  musicEventPath: event:/Tavern
   musicStartDelaySeconds: 0
   musicVolume: 0.5
   musicPitch: 1
@@ -962,8 +955,8 @@ MonoBehaviour:
   enableBeatTapping: 0
   beatTappingEventPath: event:/SoundEffects/BeatTapping
   beatTappingVolume: 0.5
-  openingSongTempo: 0
-  openingTempoEventPath: 
+  openingSongTempo: 114
+  openingTempoEventPath: event:/Tavern
 --- !u!4 &2001733459
 Transform:
   m_ObjectHideFlags: 0

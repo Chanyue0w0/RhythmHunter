@@ -7,7 +7,7 @@ using UnityEngine;
 namespace RhythmHunter.FightDemo
 {
     [DisallowMultipleComponent]
-    public sealed class FightBossRhythmBattle : MonoBehaviour
+    public sealed partial class FightBossRhythmBattle : MonoBehaviour
     {
         [SerializeField] private FightCombatController fight;
         [SerializeField] private FightBossPhaseTwoTransition transition;
@@ -27,32 +27,23 @@ namespace RhythmHunter.FightDemo
         [SerializeField, Range(0,1)] private float counterFlash = .72f;
         [SerializeField, Min(.01f)] private float counterFlashSeconds = .065f;
         [SerializeField, Min(0)] private float counterRecoil = .23f;
-        private FightBossHoldRibbon ribbon;
+        private FightBossFinalePixels pixels;
         private FightBossArcShards counterSparks;
         private FightHitFlashController bossFlash;
         private bool hasCounters;
         private double counterStart;
-        private Note endingHold;
-        private double musicEndBeat;
         public bool CounterActive => hasCounters && started && CurrentBeat >= counterStart;
         internal bool CounterApproaching => hasCounters && started &&
-            CurrentBeat >= counterStart + chart.travelBeats - (GuideCount - 1 + slideBeats);
+            CurrentBeat >= counterStart - (GuideCount - 1 + slideBeats) * unit;
         internal bool HasCounterChart => chart && chart.notes.Exists(n => n.counter);
         internal bool CounterPreviewRequested { get; set; }
         public int CounterHits { get; private set; }
         public int CounterRelays { get; private set; }
-        double lastCounterSound;
         public int CounterMisses { get; private set; }
-        public bool CounterFinished => CounterActive && endingHold == null && notes.All(n => !n.source.counter || n.resolved);
-        public bool HoldingCounter
-        {
-            get
-            {
-                foreach (var note in notes)
-                    if (!note.resolved && Sustained(note)) return true;
-                return false;
-            }
-        }
+        public bool CounterFinished => CounterActive && notes.All(n => !n.source.counter || n.resolved);
+        // Read the gameplay input state once in Update. Editor/late callbacks may see a different input buffer.
+        public bool HoldingCounter => CounterActive && CurrentBeat < chargeEnd && heldThisFrame;
+        private bool heldThisFrame;
         private FightBossPixelArc pixelArc;
         private FightBossArcShards shards;
         private FightBossPhaseTwoChartLight chartLight;
@@ -106,12 +97,11 @@ namespace RhythmHunter.FightDemo
         private sealed class Note
         {
             public double beat;
-            public int tick;
-            public double NextBeat => beat + tick * FightBossRhythmChart.CounterIntervalBeats;
+            public double NextBeat => beat;
             public int lane;
             public FightBossRhythmChart.Note source;
-            public bool animationStarted, accepted, resolved, skipped, launched, holding, rapid;
-            public bool assisted, relayHead;
+            public bool animationStarted, accepted, resolved, skipped, launched, rapid;
+            public bool goblin, perfect;
             public FightBossRhythmVisual visual;
         }
         private readonly List<Note> notes = new();
@@ -154,7 +144,7 @@ namespace RhythmHunter.FightDemo
             // A counter chart owns the ending even if a legacy scene still has gem charging enabled.
             finale = hasCounters ? null : GetComponent<FightBossGemFinale>();
             CounterHits = CounterMisses = CounterRelays = 0;
-            lastCounterSound = double.NegativeInfinity;
+            ResetFinishing();
             counterStart = double.PositiveInfinity;
             boss = fight.RosterManager.ActiveEnemies.FirstOrDefault(x => x && x.BossPhaseOneProtected);
             if (!boss) { ChartError = "Protected Boss missing."; Debug.LogError(ChartError, this); return; }
@@ -178,10 +168,10 @@ namespace RhythmHunter.FightDemo
             started = true;
             Prewarm(false); Prewarm(true);
             if (pixelArc != null) shards ??= pixelArc.CreateShards(transform);
+            pixels ??= new FightBossFinalePixels(transform, view);
             if (hasCounters)
             {
-                ribbon ??= new FightBossHoldRibbon(transform);
-                counterSparks ??= new FightBossArcShards(transform, ribbon.Material);
+                counterSparks ??= new FightBossArcShards(transform, pixels.Material);
                 bossFlash = boss.GetComponentInChildren<FightHitFlashController>(true);
             }
         }
@@ -213,7 +203,7 @@ namespace RhythmHunter.FightDemo
             foreach (var note in notes)
             {
                 note.beat = note.source.EffectiveBeat(clock.ChartBeatMilliseconds, beat, raw - start);
-                if (note.source.counter) counterStart = Math.Min(counterStart, note.beat - chart.travelBeats);
+                if (note.source.counter) counterStart = Math.Min(counterStart, note.beat - ResistBeats * unit);
             }
             notes.Sort((a, b) => a.beat.CompareTo(b.beat));
             // Free-time notes need their calibrated order, not the rounded beat in the asset.
@@ -229,19 +219,7 @@ namespace RhythmHunter.FightDemo
                             current.rapid = notes[j].rapid = true;
                 }
             }
-            // The music marker may fall between quarter beats. Sustain the final keycap
-            // across that fraction without adding an off-grid hit.
-            endingHold = null;
-            if (hasCounters && notes.Count > 0 && clock.TryGetMarkerPosition("Boss_End", out int end))
-            {
-                var last = notes[notes.Count - 1];
-                musicEndBeat = variableTempo
-                    ? (track.Beat(end / 1000d) - track.BossBeat) / clock.MusicBeatsPerChartBeat
-                    : (end - start) / clock.MillisecondsPerBeat;
-                double gap = musicEndBeat - last.beat - last.source.Duration;
-                if (!last.skipped && last.source.Duration > 0 && gap > 0 && gap < FightBossRhythmChart.CounterIntervalBeats)
-                    endingHold = last;
-            }
+
             return true;
         }
         private void Update()
@@ -254,8 +232,10 @@ namespace RhythmHunter.FightDemo
             counterSparks?.Tick(Time.deltaTime);
             if (outro)
             {
-                outroElapsed += Time.deltaTime;
-                if (outroElapsed >= victoryWaitSeconds && (!boss || !boss.DeathPresentationPending)) fight.CompleteBossRhythmBattle();
+                // Stretch the entire explosion sequence, leaving the native death animation untouched.
+                outroElapsed += Time.deltaTime / (hasCounters && finishGrade>0 ? victoryDurationScale : 1f);
+                DrawVictory();
+                if (outroElapsed >= (Escaping ? EscapeDuration+.12f : BlastLead+victoryWaitSeconds) && (!boss || !boss.DeathPresentationPending)) fight.CompleteBossRhythmBattle();
                 return;
             }
             if (!ReadBeat(out double beat)) return;
@@ -271,6 +251,7 @@ namespace RhythmHunter.FightDemo
             if (!readySeen)
             {
                 readySeen = true;
+                SelectThrows();
                 if (fight.BeatClock.TryGetRawTimelinePositionMs(out int raw) && fight.BeatClock.TryGetMarkerPosition("Normal_End", out int start) &&
                     !chart.ValidateTiming(fight.BeatClock.ChartBeatMilliseconds, beat, raw - start, fight.BossRhythmJudge.PerfectWindowMs, out string timingError))
                 { Debug.LogWarning("[Boss chart] " + timingError, this); }
@@ -296,8 +277,8 @@ namespace RhythmHunter.FightDemo
         {
             // Seek on the native song timeline. ReadBeat will rebuild the continuous beat origin.
             var clock = fight.BeatClock;
-            double leadIn = Math.Max(GuideCount, chart.travelBeats + 1);
-            double first = counterStart + chart.travelBeats;
+            double leadIn = GuideCount * unit;
+            double first = counterStart;
             double target = Math.Max(0, first - leadIn);
             var track = clock.BattleTrack;
             int offset = track == PulseTrack.Heavy || track == PulseTrack.Swift
@@ -316,13 +297,12 @@ namespace RhythmHunter.FightDemo
             Hits = MissedNotes = BadInputs = SkippedTransitionNotes = LaunchedNotes = 0;
             CounterHits = CounterMisses = errorCount = 0;
             CounterRelays = 0;
-            lastCounterSound = double.NegativeInfinity;
+            ResetFinishing();
             errorSum = errorSquareSum = LastInputErrorMs = 0;
             LastJudgement = "";
             foreach (var note in notes)
             {
-                note.tick = 0;
-                note.assisted = note.relayHead = note.holding = false;
+                note.perfect = note.goblin = false;
                 note.accepted = note.resolved = note.skipped = note.animationStarted = note.launched = false;
             }
             return true;
@@ -352,10 +332,16 @@ namespace RhythmHunter.FightDemo
         private void AdvanceNotes(double beat)
         {
             double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.ChartBeatMilliseconds;
-            ribbon?.BeginFrame();
+            pixels.Begin();
+            DrawFinale(beat);
             foreach (var note in notes)
             {
-                if ((note.resolved && note != endingHold) || (finale && finale.WillReplaceNote(note.beat))) continue;
+                if (note.resolved || (finale && finale.WillReplaceNote(note.beat))) continue;
+                if (note.source.counter)
+                {
+                    if (beat >= note.beat) ResolveFinisher(note);
+                    continue;
+                }
                 double launch = LaunchBeat(note);
                 if (launch - animationLeadBeats[note.lane] > beat) continue;
                 if (!note.animationStarted)
@@ -364,14 +350,13 @@ namespace RhythmHunter.FightDemo
                     if (beat < launch + .01)
                     { boss.CombatAnimator.PlayVisualSequence(boss.CombatAnimator.TargetRenderer, animations[note.lane], false, true); displayedAttack = note; animationPlaying = true; }
                 }
-                if (note.source.counter)
+                if (beat >= launch && !note.launched)
                 {
-                    if (beat >= launch) AdvanceHold(note, beat, window);
-                    continue;
+                    if (!note.goblin) note.visual = Rent(false);
+                    note.launched = true;
+                    LaunchedNotes++;
                 }
-                if (beat >= launch && note.visual == null)
-                { note.visual = Rent(false); LaunchedNotes++; }
-                if (note.visual)
+                if (note.launched)
                 {
                     var origin = boss.CastEffectAnchor ? boss.CastEffectAnchor.position : boss.ActorRoot.position;
                     float t = GuideProgress(note.beat - beat, slideBeats, note.rapid);
@@ -381,7 +366,8 @@ namespace RhythmHunter.FightDemo
                     float scale = 1;
                     if (chartLight && chartLight.TryFitLane(view, target, t, ref position, ref direction, out float width, true))
                         scale = pixelArc?.ScaleToFit(width, t) ?? 1;
-                    note.visual.PresentFlight(position, direction, view.transform.rotation, scale,
+                    if (note.goblin) DrawGoblin(note, position, t, beat);
+                    else note.visual.PresentFlight(position, direction, view.transform.rotation, scale,
                         note.accepted ? new Color(1, .85f, .25f, 1) : new Color(1, .2f, .12f, 1),
                         t, chartLight ? chartLight.FloorHeight : 0, beat, note.rapid);
                 }
@@ -391,43 +377,8 @@ namespace RhythmHunter.FightDemo
                     Resolve(note, false);
                 if (fight.DefeatSlowMotionActive || fight.BattleEnded) break;
             }
-            ribbon?.EndFrame();
-        }
-
-        bool Sustained(Note note) => note.assisted || (note.holding && fight.IsBossLaneHeld(note.lane));
-
-        // A clean handoff lets the departing hero finish just the overlapping tail.
-        // The new hero still needs to be held. Never grant ticks prior to the handoff.
-        private void TryRelay(Note next, double beat, double window)
-        {
-            if (next.tick != 0 || next.relayHead || Math.Abs(next.beat - beat) > window) return;
-            foreach (var previous in notes)
-            {
-                if (!previous.source.counter || previous.resolved || previous.lane == next.lane ||
-                    previous.beat >= next.beat || previous.beat + previous.source.Duration < next.beat ||
-                    previous.assisted || !previous.holding || !fight.IsBossLaneHeld(previous.lane)) continue;
-                previous.assisted = true;
-                next.relayHead = true;
-                CounterRelays++;
-                break;
-            }
-        }
-
-        private void AdvanceHold(Note note, double beat, double window)
-        {
-            if (!note.launched) { note.launched = true; LaunchedNotes++; }
-            bool held = Sustained(note);
-            note.holding = held;
-            double late = window + Math.Max(0, -fight.BossRhythmJudge.JudgementOffsetMs) / fight.BeatClock.ChartBeatMilliseconds;
-            while (!note.resolved && beat >= note.NextBeat)
-            {
-                if (held || note.accepted) Resolve(note, true);
-                else if (beat > note.NextBeat + late) Resolve(note, false);
-                else break;
-            }
-            if (!note.resolved || note == endingHold)
-                ribbon.Draw(view, chartLight, Target(note.lane), beat - note.beat,
-                    note == endingHold ? musicEndBeat - note.beat : note.source.Duration, slideBeats, held, note.assisted);
+            if(!CounterApproaching)DrawGuardImpacts(beat);
+            pixels.End();
         }
 
         public void Submit(FightInputRouter.HeroCommand command, double inputAgeMs, string profile)
@@ -448,35 +399,12 @@ namespace RhythmHunter.FightDemo
         }
         private void JudgeLane(int lane, double beat)
         {
-            // Visual input feedback is independent of timing and the miss lock.
-            heroes[lane]?.CombatAnimator?.Play("Defence_back");
-            if (beat < lockedUntil) return;
+            // Gold notes and goblins own their counter pose. Do not overwrite it with a guard.
             double window = fight.BossRhythmJudge.PerfectWindowMs / fight.BeatClock.ChartBeatMilliseconds;
             var note = FindNearestNote(lane, beat, window);
-            // During mixed chart transitions, a visible ordinary wave still owns its guard input.
-            if (CounterActive || (CounterApproaching && note == null &&
-                !notes.Exists(n => !n.source.counter && !n.resolved)))
-            {
-                // A fresh press starts or rejoins a hold. Extra presses never add pulses.
-                foreach (var hold in notes)
-                    if (hold.source.counter && !hold.resolved && hold.lane == lane &&
-                        beat >= hold.beat - Math.Max(.5, window) && beat <= hold.beat + hold.source.Duration + window)
-                    {
-                        // Rejoining cannot recover a pulse whose judgement window has closed.
-                        while (!hold.resolved && beat > hold.NextBeat + window)
-                            Resolve(hold, false);
-                        if (!hold.resolved) hold.holding = true;
-                        break;
-                    }
-                if (note == null) return;
-                if (note.source.counter)
-                {
-                    TryRelay(note, beat, window);
-                    note.accepted = true;
-                    if (CurrentBeat >= note.NextBeat) Resolve(note, true);
-                    return;
-                }
-            }
+            if (CounterApproaching && note == null) return;
+            if (note == null || !note.goblin) heroes[lane]?.CombatAnimator?.Play("Defence_back");
+            if (beat < lockedUntil) return;
             // Retrigger one shield per hero without stacking translucent particles.
             for (int i = guards.Count - 1; i >= 0; i--)
             {
@@ -484,11 +412,14 @@ namespace RhythmHunter.FightDemo
                 Return(guards[i].visual, true);
                 guards.RemoveAt(i);
             }
-            var guard = Rent(true);
-            double end = Math.Max(CurrentBeat, note != null ? note.beat : CurrentBeat) + guardDurationBeats;
-            guards.Add((guard, lane, end, note != null));
-            guard.SetGuardLifetime((float)((end - CurrentBeat) * fight.BeatClock.ChartBeatMilliseconds * .001));
-            guard.Present(GuardTarget(lane), view.transform.rotation, guardScale, note != null ? Color.cyan : new Color(.5f,.75f,1,.6f));
+            if (note == null || !note.goblin)
+            {
+                var guard = Rent(true);
+                double end = Math.Max(CurrentBeat, note != null ? note.beat : CurrentBeat) + guardDurationBeats;
+                guards.Add((guard, lane, end, note != null));
+                guard.SetGuardLifetime((float)((end - CurrentBeat) * fight.BeatClock.ChartBeatMilliseconds * .001));
+                guard.Present(GuardTarget(lane), view.transform.rotation, guardScale, note != null ? Color.cyan : new Color(.5f,.75f,1,.6f));
+            }
             if (note == null)
             { BadInputs++; LastJudgement = "MISS"; lockedUntil = beat + missLockMilliseconds / fight.BeatClock.ChartBeatMilliseconds; return; }
             note.accepted = true; LastJudgement = "BLOCK";
@@ -507,7 +438,7 @@ namespace RhythmHunter.FightDemo
             double bestDistance = double.PositiveInfinity;
             foreach (var candidate in notes)
             {
-                if (candidate.resolved || candidate.accepted || candidate.lane != lane || (finale && finale.WillReplaceNote(candidate.beat))) continue;
+                if (candidate.source.counter || candidate.resolved || candidate.accepted || candidate.lane != lane || (finale && finale.WillReplaceNote(candidate.beat))) continue;
                 double distance = Math.Abs(candidate.NextBeat - beat);
                 if (distance > window + 1e-6) continue;
                 if (best == null || distance < bestDistance - 1e-9 ||
@@ -520,9 +451,9 @@ namespace RhythmHunter.FightDemo
         {
             if (note.resolved) return;
             double arrival = note.NextBeat;
-            note.resolved = ++note.tick >= note.source.TickCount;
+            note.resolved = true;
             note.accepted = false;
-            if (note.resolved && note != endingHold) note.holding = false;
+            if (note.goblin && blocked) KillThrow(note);
             if (note.visual)
             {
                 if (blocked) shards?.Burst(note.visual.transform, view.transform);
@@ -533,7 +464,11 @@ namespace RhythmHunter.FightDemo
             {
                 Hits++;
                 if (note.source.counter) Counter(note);
-                else fight.ReportBossGuard(heroes[note.lane]);
+                else
+                {
+                    GuardImpact(note.lane);
+                    fight.ReportBossGuard(note.goblin ? null : heroes[note.lane]);
+                }
             }
             else if (note.source.counter)
             {
@@ -550,38 +485,18 @@ namespace RhythmHunter.FightDemo
         private void Counter(Note note)
         {
             LastJudgement = "COUNTER";
-            // Last full beat of the final hold. This is a team animation, not three extra ticks.
-            bool teamFinish = CounterRelays >= 2 && note == notes[notes.Count - 1] &&
-                              note.tick - 1 == Mathf.Max(0, note.source.TickCount / 4 - 1) * 4;
-            if (teamFinish)
-            {
-                foreach (var hero in heroes) hero?.CombatAnimator?.Play("Attack_back");
-            }
-            else heroes[note.lane]?.CombatAnimator?.Play("Attack_back");
-            double at = note.beat + (note.tick - 1) * FightBossRhythmChart.CounterIntervalBeats;
-            bool relay = note.relayHead && note.tick == 1;
-            bool accent = teamFinish || relay || note.resolved || (note.tick - 1) % 4 == 0;
-            if (at > lastCounterSound + .001)
-            {
-                fight.AudioPlayer.PlayBeatSound(fight.BossHitSoundPath, fight.BossHitSoundVolume * (accent ? 1 : .72f), 0, false, 0);
-                lastCounterSound = at;
-            }
+            Strike(note);
             CounterHits++;
-            Vector3 target = Target(note.lane);
-            if (teamFinish)
-            {
-                for (int lane = 0; lane < 3; lane++) chartLight?.PulseLane(Target(lane));
-            }
-            else chartLight?.PulseLane(target);
+            if (CounterHits > 1) CounterRelays++;
+            chartLight?.PulseLane(Target(note.lane));
             var renderer = boss.CombatAnimator.TargetRenderer;
             Vector3 center = renderer ? renderer.bounds.center : boss.ImpactEffectAnchor.position;
-            counterSparks.CounterImpact(center, view.transform, teamFinish ? 2.4f : relay ? 2 : accent ? 1.45f : .8f);
-            if (relay || teamFinish) chartLight?.RelayBurst();
+            counterSparks.CounterImpact(center, view.transform, note.perfect ? 2.2f : 1.45f);
+            chartLight?.RelayBurst();
             // HP follows the music until Boss_End, even when every gold note is hit.
             if (counterDamage > 0) fight.ShowCounterNumber(boss, counterDamage);
-            // Resolve advances the tick exactly once, including the offbeat of a hold.
             Vector3 away = Vector3.ProjectOnPlane(center - Target(1), Vector3.up).normalized;
-            if (bossFlash) bossFlash.CounterHit(counterFlash, counterFlashSeconds, away * counterRecoil * (accent ? 1.45f : .7f));
+            if (bossFlash) bossFlash.CounterHit(counterFlash, counterFlashSeconds, away * counterRecoil * (note.perfect ? 1.45f : .8f));
         }
 
         private Vector3 Target(int lane)
@@ -636,24 +551,27 @@ namespace RhythmHunter.FightDemo
         {
             if (!started || outro || fight.BattleEnded || fight.DefeatSlowMotionActive) return;
             if (ReadBeat(out double beat)) { CurrentBeat = beat; if(!finale || !finale.Advance(beat))AdvanceNotes(beat); }
-            // The late window for the final tick closes when the song ends.
-            if (endingHold != null && !endingHold.resolved && endingHold.NextBeat <= musicEndBeat)
-                Resolve(endingHold, Sustained(endingHold));
+            if (hasCounters)
+                foreach (var note in notes)
+                    if (note.source.counter && !note.resolved) ResolveFinisher(note);
             if (fight.DefeatSlowMotionActive || fight.BattleEnded) return;
             outro = true; outroElapsed = 0; ClearVisuals();
-            if (boss)
+            if (boss) BeginVictory();
+        }
+        void StartOriginalDeath()
+        {
+            if (deathStarted || !boss) return;
+            deathStarted=true;
+            if (victoryExplosion && (!hasCounters || finishGrade > 0))
             {
-                if (victoryExplosion)
-                {
-                    var effect = Instantiate(victoryExplosion, boss.ActorRoot.position, victoryExplosion.transform.rotation);
-                    (effect.GetComponent<FightBattleEffect>() ?? effect.AddComponent<FightBattleEffect>()).Configure(fight, false, 5);
-                }
-                bool gemFinish=finale&&finale.Active;
-                if(gemFinish&&!finale.HasDisplayedBeamDamageThisBeat&&finale.BeamDamage>0)fight.ShowEnemyDamageNumber(boss,finale.BeamDamage);
-                // Music-end execution is independent of participation, including zero presses.
-                boss.ReleaseBossPhaseOneProtection(); boss.TakeDamage(Mathf.Max(99999,boss.CurrentHp), FightUnitSlot.DamageKind.Direct, true, !gemFinish && !hasCounters);
-                finale?.BossDied();
+                var effect = Instantiate(victoryExplosion, boss.ActorRoot.position, victoryExplosion.transform.rotation);
+                (effect.GetComponent<FightBattleEffect>() ?? effect.AddComponent<FightBattleEffect>()).Configure(fight, false, 5);
             }
+            bool gemFinish=finale&&finale.Active;
+            if(gemFinish&&!finale.HasDisplayedBeamDamageThisBeat&&finale.BeamDamage>0)fight.ShowEnemyDamageNumber(boss,finale.BeamDamage);
+            // A missed relay escapes without entering this death path.
+            boss.ReleaseBossPhaseOneProtection(); boss.TakeDamage(Mathf.Max(99999,boss.CurrentHp), FightUnitSlot.DamageKind.Direct, true, !gemFinish && !hasCounters);
+            finale?.BossDied();
         }
         internal void SkipRemainingNotes()
         {
@@ -671,9 +589,9 @@ namespace RhythmHunter.FightDemo
         {
             shards?.Clear();
             counterSparks?.Clear();
-            ribbon?.Clear();
-            foreach (var note in notes) note.holding = false;
-            endingHold = null;
+            pixels?.Begin();
+            pixels?.End();
+            ResetCamera();
             if (bossFlash && CounterHits > 0) bossFlash.ClearFlash();
             foreach (var note in notes) if (note.visual) { Return(note.visual, false); note.visual = null; }
             foreach (var guard in guards) Return(guard.visual, true); guards.Clear();
@@ -694,8 +612,8 @@ namespace RhythmHunter.FightDemo
             shards = null;
             counterSparks?.Dispose();
             counterSparks = null;
-            ribbon?.Dispose();
-            ribbon = null;
+            pixels?.Dispose();
+            pixels = null;
             pixelArc?.Dispose();
             pixelArc = null;
         }

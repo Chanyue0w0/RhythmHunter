@@ -26,6 +26,8 @@ Shader "RhythmHunter/Art2/BossDoorFan"
             float4 _DoorLightPosition, _DoorLightForward, _DoorCone, _FireMotion;
             // Start/end width, revealed length, edge feather. Zero keeps entrance lighting unchanged.
             float4 _ChartGeometry, _LaneEdges, _LanePulse, _LaneGold;
+            float _GoldSweep;
+            float4 _ChargeRibbon;
             float4 _BeatGuides, _OccupiedGuides, _BeatLamps;
             CBUFFER_END
             struct A { float3 positionOS:POSITION; float2 uv:TEXCOORD0; };
@@ -94,6 +96,22 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                     float x=(floor(dash)+.5)*.24;
                     float spacing=max(.001,_BeatGuides.x/_BeatGuides.w);
                     float depth=p.y+_BeatGuides.y*x*x;
+                    // Clip the two-tone field to the same curved guides as the impact.
+                    if (_ChargeRibbon.w > 0)
+                    {
+                        float travel = depth / max(.001, _BeatGuides.x);
+                        float inside = step(_ChargeRibbon.y,travel) * step(travel,_ChargeRibbon.x);
+                        float side = min(uv.x,1-uv.x);
+                        float rail = 1-step(.016,side);
+                        float tail = step(.001,_ChargeRibbon.y)*(1-step(.012,abs(travel-_ChargeRibbon.y)));
+                        float intensity = 1 + _ChargeRibbon.z*.35*_BeatLamps.x;
+                        // W stores 1 + gold leading edge, reserving zero for an inactive ribbon.
+                        float finalBeat = step(travel, _ChargeRibbon.w-1);
+                        half3 redField = color*half3(.83,.32,.39)+half3(.26,.008,.02)*weight;
+                        half3 goldField = color*half3(.92,.58,.13)+half3(.56,.25,.003)*weight;
+                        color = lerp(color,lerp(redField,goldField,finalBeat),inside);
+                        color += lerp(half3(.78,.045,.025),half3(1,.66,.035),finalBeat)*max(rail,tail)*inside*intensity;
+                    }
                     float row=clamp(round(depth/spacing),1,_BeatGuides.w);
                     float guard=step(_BeatGuides.w-.5,row);
                     float aa=max(.001,fwidth(p.y)*.5);
@@ -112,6 +130,11 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                     float3 lampColor=lerp(float3(.98,.53,.13),float3(.32,.85,1),_BeatLamps.z);
                     color+=lampColor*step(lamp,radius)*(.27+.95*_BeatLamps.x+.22*_BeatLamps.w)
                         *_BeatLamps.y*_BeatGuides.z;
+                    // Local Z starts at the boss. Sweep back from the guard line.
+                    float front = (1 - _GoldSweep) * (_BeatGuides.x + .6) - .3;
+                    float gold = smoothstep(front-.13,front+.13,i.chartPosition.y);
+                    color = lerp(color, color.r * half3(.8,.45,.08) + half3(.33,.145,.016)*weight + _LaneGold.rgb*pulse*weight, gold * step(.001,_GoldSweep));
+                    color += half3(1,.64,.15)*saturate(1-abs(i.chartPosition.y-front)*4)*weight*step(.001,_GoldSweep);
                     color+=half3(.045,.19,.24)*_BeatLamps.z*weight;
                 }
                 return half4(color,0);
