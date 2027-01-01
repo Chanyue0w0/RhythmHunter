@@ -30,9 +30,9 @@ namespace RhythmHunter.FightDemo
         bool guardShake;
         double unit => 1d/fight.BeatClock.MusicBeatsPerChartBeat;
         const int ResistBeats=3;
-        const int GoldBeat=ResistBeats-1;
+        const int FinalGuardBeat=ResistBeats-1;
         // chargeTicks stores the last accepted half-beat slot plus one, even across gaps.
-        bool FinalGuardHit => chargeTicks>GoldBeat*2;
+        bool FinalGuardHit => chargeTicks>FinalGuardBeat*2;
         double chargeEnd => counterStart+ResistBeats*unit;
         // Head and tail share the chart's four stops, measured in music beats.
         internal Vector4 ChargeRibbon
@@ -42,8 +42,7 @@ namespace RhythmHunter.FightDemo
                 double elapsed=(CurrentBeat-counterStart)/unit;
                 if(!CounterApproaching || elapsed>=ResistBeats)return Vector4.zero;
                 return new Vector4(GuideProgress(-elapsed,slideBeats),
-                    GuideProgress(ResistBeats-elapsed,slideBeats),HoldingCounter?1:0,
-                    1+GuideProgress(GoldBeat-elapsed,slideBeats));
+                    GuideProgress(ResistBeats-elapsed,slideBeats),HoldingCounter?1:0,1);
             }
         }
         internal float GoldSweep => !CounterActive || !FinalGuardHit ? 0 : Mathf.Clamp01((float)((CurrentBeat-chargeEnd)/unit)*1.9f);
@@ -225,37 +224,28 @@ namespace RhythmHunter.FightDemo
                 float height=width*.115f;
                 pixels.Stamp(pixels.halo,Center,4+1.2f*pulse,3.4f,Fade(Red,.55f+.27f*pulse),1);
                 m+=y*(height*.23f); // The low centre sits on the guard line.
-                float goldT=GuideProgress(GoldBeat-elapsed,slideBeats);
-                bool onGold=elapsed>=GoldBeat;
-                var edgeColor=onGold?Gold:Red;
-                var edge=onGold?pixels.goldWave:pixels.wave;
-                if(goldT>0 && !onGold)
+                // The gold cap follows the ribbon tail, independently of the final beat input window.
+                float tailT=ChargeRibbon.y;
+                if(tailT>0)
                 {
-                    var left=LanePosition(0,goldT,out float leftWidth);
-                    var right=LanePosition(2,goldT,out float rightWidth);
+                    var left=LanePosition(0,tailT,out float leftWidth);
+                    var right=LanePosition(2,tailT,out float rightWidth);
                     float span=Mathf.Abs(Vector3.Dot(right-left,x))+(leftWidth+rightWidth)*.48f;
                     float h=span*.115f;
-                    var seam=LanePosition(1,goldT,out _)+y*(h*.23f);
-                    pixels.Stamp(pixels.goldWave,seam,span,h,Color.white,4);
-                    for(int j=0;j<12;j++)
-                    {
-                        float u=Mathf.Repeat(j*.618f+elapsed*1.35f,1);
-                        float side=(j-5.5f)/12;
-                        pixels.Stamp(pixels.chip,seam+x*span*side+y*h*(side*side+u*.85f),
-                            .07f,.09f,Fade(Gold,1-u),5);
-                    }
+                    var tail=LanePosition(1,tailT,out _)+y*(h*.23f);
+                    pixels.Stamp(pixels.goldWave,tail,span,h,Color.white,4);
                 }
-                pixels.Stamp(edge,m,width,height,Color.white,-2);
-                pixels.Stamp(edge,m+y*(.19f+.1f*pulse),width*.97f,height,Fade(edgeColor,.32f),-3);
+                pixels.Stamp(pixels.wave,m,width,height,Color.white,-2);
+                pixels.Stamp(pixels.wave,m+y*(.19f+.1f*pulse),width*.97f,height,Fade(Red,.32f),-3);
                 for(int i=0;i<22;i++)
                 {
                     float u=Mathf.Repeat(i*.618f+elapsed*1.35f,1);
                     float side=(i%2==0?1:-1)*(i/2+.4f)/22;
-                    pixels.Stamp(pixels.chip,m+x*width*side+y*(height*(-.09f+side*side*1.24f)+u*.67f),.075f,.23f*(1-u),Fade(i%3==0?Gold:edgeColor,1-u),3);
+                    pixels.Stamp(pixels.chip,m+x*width*side+y*(height*(-.09f+side*side*1.24f)+u*.67f),.075f,.23f*(1-u),Fade(i%3==0?Gold:Red,1-u),3);
                 }
                 if(hit>0)
                 {
-                    pixels.Stamp(edge,m+y*((1-hit)*.29f),width,height,Fade(onGold?Color.white:Gold,hit*.9f),3);
+                    pixels.Stamp(pixels.wave,m+y*((1-hit)*.29f),width,height,Fade(Gold,hit*.9f),3);
                     for(int i=0;i<3;i++)
                     {
                         var point=GuardTarget(i)+y*.52f;
@@ -266,7 +256,7 @@ namespace RhythmHunter.FightDemo
                 float key=1.08f+.12f*pulse+.32f*hit;
                 // Keep the prompt above the mage and leave the timing line visible.
                 var button=m+y*(height*.26f+Mathf.Lerp(.32f,1.98f,t));
-                pixels.Stamp(pixels.halo,button,key*1.9f,key*1.9f,Fade(held?Gold:edgeColor,.85f),15);
+                pixels.Stamp(pixels.halo,button,key*1.9f,key*1.9f,Fade(held?Gold:Red,.85f),15);
                 pixels.Stamp(Prompt(held),button,key,key,held && !padInput && !joyInput ? new Color(1,.8f,.35f):Color.white,16);
                 if(rig && elapsed>=0)rig.SetGemFinaleShake(hit>0 ? new Vector2(Mathf.Sin(hitAge*51),Mathf.Cos(hitAge*43))*(.1f*hit*hit) : Vector2.zero);
             }

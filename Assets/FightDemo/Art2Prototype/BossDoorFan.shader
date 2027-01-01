@@ -96,21 +96,17 @@ Shader "RhythmHunter/Art2/BossDoorFan"
                     float x=(floor(dash)+.5)*.24;
                     float spacing=max(.001,_BeatGuides.x/_BeatGuides.w);
                     float depth=p.y+_BeatGuides.y*x*x;
-                    // Clip the two-tone field to the same curved guides as the impact.
+                    // Clip the red field to the same curved guides as the impact.
                     if (_ChargeRibbon.w > 0)
                     {
                         float travel = depth / max(.001, _BeatGuides.x);
                         float inside = step(_ChargeRibbon.y,travel) * step(travel,_ChargeRibbon.x);
                         float side = min(uv.x,1-uv.x);
                         float rail = 1-step(.016,side);
-                        float tail = step(.001,_ChargeRibbon.y)*(1-step(.012,abs(travel-_ChargeRibbon.y)));
                         float intensity = 1 + _ChargeRibbon.z*.35*_BeatLamps.x;
-                        // W stores 1 + gold leading edge, reserving zero for an inactive ribbon.
-                        float finalBeat = step(travel, _ChargeRibbon.w-1);
                         half3 redField = color*half3(.83,.32,.39)+half3(.26,.008,.02)*weight;
-                        half3 goldField = color*half3(.92,.58,.13)+half3(.56,.25,.003)*weight;
-                        color = lerp(color,lerp(redField,goldField,finalBeat),inside);
-                        color += lerp(half3(.78,.045,.025),half3(1,.66,.035),finalBeat)*max(rail,tail)*inside*intensity;
+                        color = lerp(color,redField,inside);
+                        color += half3(.78,.045,.025)*rail*inside*intensity;
                     }
                     float row=clamp(round(depth/spacing),1,_BeatGuides.w);
                     float guard=step(_BeatGuides.w-.5,row);
