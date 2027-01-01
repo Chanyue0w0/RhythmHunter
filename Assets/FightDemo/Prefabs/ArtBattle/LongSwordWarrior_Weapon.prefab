@@ -351,23 +351,23 @@ PrefabInstance:
     - target: {fileID: 3407039145525527734, guid: 5eeb010da4d140879ecb19ab67f75810, type: 3}
       propertyPath: 'sequences.Array.data[12].frames.Array.data[0]'
       value: 
-      objectReference: {fileID: 21300000, guid: ab2040073bf542d49b70549166768be2, type: 3}
+      objectReference: {fileID: 21300000, guid: af3e3abe1bf075a4d8a6eaf2efdf0824, type: 3}
     - target: {fileID: 3407039145525527734, guid: 5eeb010da4d140879ecb19ab67f75810, type: 3}
       propertyPath: 'sequences.Array.data[12].frames.Array.data[1]'
       value: 
-      objectReference: {fileID: 21300000, guid: 3def7f48635fb004286e65064c607fc0, type: 3}
+      objectReference: {fileID: 21300000, guid: bad4c3b5d7225c04a9f1ae312af9fb9a, type: 3}
     - target: {fileID: 3407039145525527734, guid: 5eeb010da4d140879ecb19ab67f75810, type: 3}
       propertyPath: 'sequences.Array.data[12].frames.Array.data[2]'
       value: 
-      objectReference: {fileID: 21300000, guid: 6ce3c325f3fe0704785bfb3f0a900384, type: 3}
+      objectReference: {fileID: 21300000, guid: ed8308613f8065848bab78353495ff77, type: 3}
     - target: {fileID: 3407039145525527734, guid: 5eeb010da4d140879ecb19ab67f75810, type: 3}
       propertyPath: 'sequences.Array.data[12].frames.Array.data[3]'
       value: 
-      objectReference: {fileID: 21300000, guid: 9ca71e6ec3e39bf4ab9c59396202857f, type: 3}
+      objectReference: {fileID: 21300000, guid: a3b594ef88a58ad4b88da0d381cd8a59, type: 3}
     - target: {fileID: 3407039145525527734, guid: 5eeb010da4d140879ecb19ab67f75810, type: 3}
       propertyPath: 'sequences.Array.data[12].frames.Array.data[4]'
       value: 
-      objectReference: {fileID: 21300000, guid: 4a93e2b53fe751e438fce08058876c46, type: 3}
+      objectReference: {fileID: 21300000, guid: 5a1bb9065b724774496491b7ae3b8d7a, type: 3}
     - target: {fileID: 3407039145525527734, guid: 5eeb010da4d140879ecb19ab67f75810, type: 3}
       propertyPath: 'sequences.Array.data[13].frames.Array.data[0]'
       value:

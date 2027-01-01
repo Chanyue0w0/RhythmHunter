@@ -90,6 +90,8 @@ namespace RhythmHunter.FightDemo
             long elapsed = turn - lastBrewTurn;
             lastBrewTurn = turn;
             AddPotionProgress(elapsed);
+            // One motion per brewing beat, even if a call also adds progress this turn.
+            if (!PotionReady) HeroMotion(brewer, false);
         }
 
         void AddPotionProgress(long amount)
@@ -112,13 +114,13 @@ namespace RhythmHunter.FightDemo
 
         string Brew(FightUnitSlot actor, long beat)
         {
-            HeroMotion(actor, false);
             long turn = NormalBattleBeatCount + Math.Max(0, beat - latestCombatBeat);
             if (!brewer)
             {
                 brewer = actor;
                 lastBrewTurn = turn;
                 PotionAge = 1;
+                HeroMotion(actor, false);
                 PlayBrewCall(actor);
                 return "開始調製";
             }
@@ -130,6 +132,7 @@ namespace RhythmHunter.FightDemo
                 return PotionReady ? "藥水完成" : $"調製中 {PotionAge}/{BrewDuration}";
             }
             bool refined = PotionRefined;
+            HeroMotion(actor, false);
             PulseCraft(actor, PotionKind, true);
             brewer = null;
             PotionAge = 0;

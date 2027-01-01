@@ -626,7 +626,9 @@ namespace RhythmHunter.FightDemo
             bool perfect = judgement.Judgement == FmodRhythmJudge.Grade.Perfect;
             TrackAimedShotJudgement(hero.UnitSlot, judgement);
             TrackSwordJudgement(hero.UnitSlot, judgement);
-            hero.UnitSlot.PlayInputFeedback(perfect, GetSwordChargeStage(hero.UnitSlot) == 3);
+            bool brewing = hero.UnitSlot.NormalAbilityBehavior == FightCharacterDefinition.AbilityBehavior.BrewPotion &&
+                !PotionReady && !WaveTransitionActive;
+            hero.UnitSlot.PlayInputFeedback(perfect, brewing || GetSwordChargeStage(hero.UnitSlot) == 3);
             if (!perfect)
             {
                 HeroCalled?.Invoke(new HeroCallResult(command, judgement, false, false, judgement.Message));
